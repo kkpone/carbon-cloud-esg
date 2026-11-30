@@ -61,12 +61,6 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
       dataIndex: 'peerName',
       width: 240,
     },
-    {
-      title: I18N.esg.preResearchLanguageCol,
-      dataIndex: 'language',
-      width: 140,
-      render: (language: string) => <Tag color='blue'>{language}</Tag>,
-    },
   ];
 
   const visibleRows = useMemo(
