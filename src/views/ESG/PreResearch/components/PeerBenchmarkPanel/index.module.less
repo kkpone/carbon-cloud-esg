@@ -92,14 +92,38 @@
   line-height: 1.5;
 }
 
+.companyCaseList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.companyCaseGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.companyCaseHeader {
+  display: flex;
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.companyCaseName {
+  font-size: 14px;
+  font-weight: 600;
+  color: #04252b;
+}
+
 .caseGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 12px;
 }
 
-.caseCard,
-.caseCardAdopted {
+.caseCard {
   padding: 14px;
   border-radius: 8px;
   border: 1px solid #e5e7eb;
@@ -107,11 +131,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.caseCardAdopted {
-  border-color: #026961;
-  background: #f5fbfa;
+  user-select: text;
 }
 
 .caseHead {
@@ -120,15 +140,11 @@
   gap: 6px;
 }
 
-.casePeer {
-  font-size: 12px;
-  color: #64748b;
-}
-
 .caseTitle {
   font-size: 14px;
   font-weight: 600;
   color: #04252b;
+  user-select: text;
 }
 
 .caseSummary {
@@ -136,6 +152,7 @@
   color: #475569;
   line-height: 1.6;
   flex: 1;
+  user-select: text;
 }
 
 .caseFooter {

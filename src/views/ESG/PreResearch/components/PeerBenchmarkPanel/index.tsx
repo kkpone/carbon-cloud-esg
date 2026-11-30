@@ -1,5 +1,5 @@
 import {
-  CheckOutlined,
+  CopyOutlined,
   DownloadOutlined,
   FilePdfOutlined,
   FileWordOutlined,
@@ -9,6 +9,9 @@ import I18N from '@src/lang/I18N';
 import { Button, Card, Empty, Input, Spin, Switch, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
+
+import { Toast } from '@/utils';
+import { copyToClipboard } from '@/utils/clipboard';
 
 import styles from './index.module.less';
 import {
@@ -26,14 +29,12 @@ export interface IPeerBenchmarkPanelProps {
   project: PreResearchProject;
   generating?: boolean;
   onChangeRows: (rows: PeerBenchmarkRow[]) => void;
-  onChangeCases: (cases: HighlightCaseItem[]) => void;
 }
 
 export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
   project,
   generating = false,
   onChangeRows,
-  onChangeCases,
 }) => {
   const [blindOnly, setBlindOnly] = useState(false);
 
@@ -87,12 +88,24 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
     );
   };
 
-  const toggleCaseAdopted = (caseId: string) => {
-    onChangeCases(
-      project.highlightCases.map(c =>
-        c.id === caseId ? { ...c, adoptedForReport: !c.adoptedForReport } : c,
-      ),
-    );
+  const groupedCases = useMemo(() => {
+    const map = new Map<string, HighlightCaseItem[]>();
+    project.highlightCases.forEach(item => {
+      const list = map.get(item.peerName) || [];
+      list.push(item);
+      map.set(item.peerName, list);
+    });
+    return Array.from(map.entries()).map(([peerName, cases]) => ({
+      peerName,
+      cases,
+    }));
+  }, [project.highlightCases]);
+
+  const handleCopyCase = (item: HighlightCaseItem) => {
+    const textBlock = `[${item.peerName}][${item.esgPillar}] ${item.title}\n${item.summary}`;
+    copyToClipboard(textBlock).then(() => {
+      Toast('success', I18N.common.feedback.copySuccess);
+    });
   };
 
   const columns: ColumnsType<PeerBenchmarkRow> = [
@@ -239,35 +252,33 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
           />
 
           <Card size='small' title={I18N.esg.preResearchHighlightPool}>
-            <div className={styles.caseGrid}>
-              {project.highlightCases.map(item => (
-                <div
-                  key={item.id}
-                  className={
-                    item.adoptedForReport
-                      ? styles.caseCardAdopted
-                      : styles.caseCard
-                  }
-                >
-                  <div className={styles.caseHead}>
-                    <Tag color='cyan'>{item.esgPillar}</Tag>
-                    <span className={styles.casePeer}>{item.peerName}</span>
+            <div className={styles.companyCaseList}>
+              {groupedCases.map(group => (
+                <div key={group.peerName} className={styles.companyCaseGroup}>
+                  <div className={styles.companyCaseHeader}>
+                    <span className={styles.companyCaseName}>
+                      {group.peerName}
+                    </span>
                   </div>
-                  <div className={styles.caseTitle}>{item.title}</div>
-                  <div className={styles.caseSummary}>{item.summary}</div>
-                  <div className={styles.caseFooter}>
-                    <Button
-                      size='small'
-                      type={item.adoptedForReport ? 'primary' : 'default'}
-                      icon={
-                        item.adoptedForReport ? <CheckOutlined /> : undefined
-                      }
-                      onClick={() => toggleCaseAdopted(item.id)}
-                    >
-                      {item.adoptedForReport
-                        ? I18N.esg.preResearchAdoptedTag
-                        : I18N.esg.preResearchAdoptBtn}
-                    </Button>
+                  <div className={styles.caseGrid}>
+                    {group.cases.map(item => (
+                      <div key={item.id} className={styles.caseCard}>
+                        <div className={styles.caseHead}>
+                          <Tag color='cyan'>{item.esgPillar}</Tag>
+                          <span className={styles.caseTitle}>{item.title}</span>
+                        </div>
+                        <div className={styles.caseSummary}>{item.summary}</div>
+                        <div className={styles.caseFooter}>
+                          <Button
+                            size='small'
+                            icon={<CopyOutlined />}
+                            onClick={() => handleCopyCase(item)}
+                          >
+                            {I18N.common.shared.copy}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}

@@ -419,7 +419,7 @@ export default {
   preResearchStatusMissing: '完全缺失',
   preResearchStatusNa: '不适用',
   preResearchBlindSpotOnly: '仅看同业盲区',
-  preResearchBlindSpotTag: '同业盲区-建议跟进',
+  preResearchBlindSpotTag: '建议跟进',
   preResearchHighlightPool: '亮点案例与年度专题借鉴池',
   preResearchAdoptedTag: '已采纳',
   preResearchAdoptBtn: '采纳借鉴',
