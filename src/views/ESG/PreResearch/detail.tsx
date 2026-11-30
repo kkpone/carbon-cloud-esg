@@ -1,9 +1,4 @@
-import {
-  ArrowLeftOutlined,
-  RocketOutlined,
-  SaveOutlined,
-  SendOutlined,
-} from '@ant-design/icons';
+import { ArrowLeftOutlined, RocketOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import { Button, Card, Collapse, Empty, Spin, Tabs, Tag } from 'antd';
 import { FC, useCallback, useEffect, useState } from 'react';
@@ -22,7 +17,6 @@ import {
   buildGeneratedBenchmarks,
   buildGeneratedGaps,
   buildGeneratedInterviews,
-  buildRecommendedPeers,
   createDefaultSampleProject,
   getLocalPreResearchById,
   saveLocalPreResearchProject,
@@ -93,12 +87,6 @@ export const PreResearchDetail: FC = () => {
     }
     return saved;
   }, []);
-
-  const handleSaveManual = async () => {
-    if (!project) return;
-    await persistProject(project);
-    Toast('success', I18N.esg.preResearchSavedTip);
-  };
 
   const handleGenerateGap = async () => {
     if (!project) return;
@@ -198,113 +186,6 @@ export const PreResearchDetail: FC = () => {
     }
   };
 
-  const handleGenerateAll = async () => {
-    if (!project) return;
-    setGenerating(true);
-    try {
-      const peers =
-        project.peers.length > 0
-          ? project.peers
-          : buildRecommendedPeers(project);
-      const projectWithPeers = { ...project, peers };
-      let crawledReports = buildCrawledPeerReports(projectWithPeers, 'done');
-      let gapItems = buildGeneratedGaps(project);
-      let bm = buildGeneratedBenchmarks(projectWithPeers);
-      let interviewQuestions = buildGeneratedInterviews({
-        ...project,
-        gapItems,
-      });
-      if (!isEsgMockModeEnabled()) {
-        const [gapRes, bmRes, ivRes] = await Promise.all([
-          generatePreResearchGapApi(project.id, {
-            silentResponseError: true,
-          }).catch(() => null),
-          generatePreResearchBenchmarkApi(project.id, {
-            silentResponseError: true,
-          }).catch(() => null),
-          generatePreResearchInterviewApi(project.id, {
-            silentResponseError: true,
-          }).catch(() => null),
-        ]);
-        if (gapRes?.data?.data?.length) {
-          gapItems = gapRes.data.data;
-        }
-        if (bmRes?.data?.data?.benchmarkRows?.length) {
-          bm = bmRes.data.data;
-        }
-        if (bmRes?.data?.data?.crawledPeerReports?.length) {
-          crawledReports = bmRes.data.data.crawledPeerReports;
-        }
-        if (ivRes?.data?.data?.length) {
-          interviewQuestions = ivRes.data.data;
-        }
-      }
-      await persistProject({
-        ...project,
-        status: 'completed',
-        peers,
-        crawledPeerReports: crawledReports,
-        gapItems,
-        benchmarkRows: bm.benchmarkRows,
-        highlightCases: bm.highlightCases,
-        interviewQuestions,
-      });
-      Toast('success', I18N.esg.preResearchGeneratedTip);
-      setActiveTab('gap');
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  const handleSendToReport = () => {
-    if (!project) return;
-    const p0Gaps = project.gapItems
-      .filter(g => g.priority === 'P0' || g.selectedForInterview)
-      .map(g => `${g.gap_id} ${g.topic_name}: ${g.action_suggestion}`);
-    const adoptedCases = project.highlightCases
-      .filter(c => c.adoptedForReport)
-      .map(c =>
-        I18N.template(I18N.esg.preResearchHandoffCaseItem, {
-          val1: c.title,
-          val2: c.peerName,
-        }),
-      );
-    const expectedMaterials = Array.from(
-      new Set(project.interviewQuestions.flatMap(q => q.expected_materials)),
-    ).slice(0, 12);
-    const summaryNote = [
-      I18N.template(I18N.esg.preResearchHandoffTitle, {
-        val1: project.companyName,
-        val2: project.period,
-      }),
-      I18N.template(I18N.esg.preResearchHandoffGaps, {
-        val1: p0Gaps.length,
-      }),
-      ...p0Gaps.slice(0, 8),
-      I18N.template(I18N.esg.preResearchHandoffCases, {
-        val1: adoptedCases.join('; ') || '-',
-      }),
-      I18N.template(I18N.esg.preResearchHandoffMaterials, {
-        val1: expectedMaterials.join(', '),
-      }),
-    ].join('\n');
-    try {
-      window.sessionStorage.setItem(
-        PRE_RESEARCH_HANDOFF_KEY,
-        JSON.stringify({
-          companyName: project.companyName,
-          period: project.period,
-          userContent: summaryNote,
-        }),
-      );
-    } catch {
-      // ignore storage error
-    }
-    history.push(
-      resolveEsgRoute(RouteMaps.ESGAiGenerateHome, location.pathname),
-    );
-  };
-
   if (!loading && !project) {
     return (
       <div className={styles.wrapper}>
@@ -353,35 +234,7 @@ export const PreResearchDetail: FC = () => {
               <Tag color='cyan'>{project.period}</Tag>
               <Tag color='geekblue'>{project.listingType}</Tag>
             </div>
-            <div className={styles.projectMeta}>
-              {[
-                project.companyName,
-                project.industry,
-                project.standards.join(' / '),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </div>
           </div>
-        </div>
-        <div className={styles.headerActions}>
-          <Button icon={<SaveOutlined />} onClick={handleSaveManual}>
-            {I18N.carbonFootprint.save}
-          </Button>
-          <Button
-            icon={<RocketOutlined />}
-            loading={generating}
-            onClick={handleGenerateAll}
-          >
-            {I18N.esg.preResearchGenerateAll}
-          </Button>
-          <Button
-            type='primary'
-            icon={<SendOutlined />}
-            onClick={handleSendToReport}
-          >
-            {I18N.esg.preResearchSyncToReport}
-          </Button>
         </div>
       </div>
 
