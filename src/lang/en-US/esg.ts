@@ -441,7 +441,7 @@ export default {
   preResearchStatusMissing: 'Missing',
   preResearchStatusNa: 'N/A',
   preResearchBlindSpotOnly: 'Peer Blind Spots Only',
-  preResearchBlindSpotTag: 'Peer Blind Spot - Follow Up',
+  preResearchBlindSpotTag: 'Follow Up',
   preResearchHighlightPool: 'Spotlight Cases & Theme Reference Pool',
   preResearchAdoptedTag: 'Adopted',
   preResearchAdoptBtn: 'Adopt Theme',

@@ -333,9 +333,6 @@ export const PreResearchDetail: FC = () => {
                       onChangeRows={benchmarkRows =>
                         persistProject({ ...project, benchmarkRows })
                       }
-                      onChangeCases={highlightCases =>
-                        persistProject({ ...project, highlightCases })
-                      }
                     />
                   </div>
                 ),
