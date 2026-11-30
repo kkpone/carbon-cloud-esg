@@ -1,12 +1,19 @@
 import I18N from '@src/lang/I18N';
-import * as React from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   EditorContent,
   EditorContext,
   useEditor,
   BubbleMenu,
 } from '@tiptap/react';
-import aiSvg from '@src/assets/icon/esg/ai.svg';
 import type { HocuspocusProvider } from '@hocuspocus/provider';
 import { Collaboration } from '@tiptap/extension-collaboration';
 import { Markdown } from 'tiptap-markdown';
@@ -42,7 +49,6 @@ import {
 import { Button } from '@/components/tiptap-ui-primitive/button';
 import { MarkButton } from '@/components/tiptap-ui/mark-button';
 import { HeadingDropdownMenu } from '@/components/tiptap-ui/heading-dropdown-menu';
-import { LinkPopover } from '@/components/tiptap-ui/link-popover';
 
 // --- Tiptap Node ---
 import { ImageUploadNode } from '@/components/tiptap-node/image-upload-node/image-upload-node-extension';
@@ -74,6 +80,7 @@ import classNames from 'classnames';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { AiDrawerContent } from './component/AiDrawerContent';
+import { CommentOutlined, EditOutlined, LockOutlined } from '@ant-design/icons';
 import { Dropdown, Tooltip } from 'antd';
 import expandSvg from './expand.svg';
 import collapseSvg from './collapse.svg';
@@ -160,7 +167,7 @@ const commands: { key: SelectTextType; label: string; icon: string }[] = [
   },
 ];
 
-export const SimpleEditor = React.forwardRef(function SimpleEditor(
+export const SimpleEditor = forwardRef((
   props: {
     slug: string;
     provider: HocuspocusProvider;
@@ -174,9 +181,22 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     canEditHeader?: boolean;
     reportVersion?: string;
     reportId: number;
+    readOnlyOverride?: boolean;
+    sectionBadges?: Record<
+      string,
+      {
+        ownerName?: string;
+        ownerColor?: string;
+        locked?: boolean;
+        statusLabel?: string;
+        aiBusyBy?: string;
+      }
+    >;
+    onQuickComment?: (selectedText: string, sectionTitle: string) => void;
+    onQuickSuggest?: (selectedText: string, sectionTitle: string) => void;
   },
   ref,
-) {
+) => {
   const {
     syncToHocuspocus,
     connectStatus,
@@ -187,15 +207,19 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     canEditHeader = true,
     reportVersion = '1',
     reportId,
+    readOnlyOverride = false,
+    sectionBadges,
+    onQuickComment,
+    onQuickSuggest,
   } = props;
   const isMobile = useMobile();
   const windowSize = useWindowSize();
-  const [mobileView, setMobileView] = React.useState<
-    'main' | 'highlighter' | 'link'
-  >('main');
-  const toolbarRef = React.useRef<HTMLDivElement>(null);
+  const [mobileView, setMobileView] = useState<'main' | 'highlighter' | 'link'>(
+    'main',
+  );
+  const toolbarRef = useRef<HTMLDivElement>(null);
 
-  const [headings, setHeadings] = React.useState<
+  const [headings, setHeadings] = useState<
     { id: string; level: number; text: string }[]
   >([]);
   const userInfo = useSelector<
@@ -232,33 +256,33 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
       const nodes: { id: string; level: number; text: string }[] =
         parseMarkdownToTOC(markDown);
       setHeadings(nodes);
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // ignore heading extraction errors
     }
   };
 
   const { run } = useThrottleFn(() => updateHeadings(), { wait: 1000 });
 
-  const [selected, setSelected] = React.useState(false);
+  const [selected, setSelected] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     run();
   }, [syncToHocuspocus]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (props.reportContent) {
       run();
     }
   }, [props.reportContent]);
 
-  const selectTextRef = React.useRef<string>();
-  const [selectText, setSelectText] = React.useState<string>('');
-  const [selectTextType, setSelectTextType] =
-    React.useState<SelectTextType>('');
+  const selectTextRef = useRef<string>();
+  const [selectText, setSelectText] = useState<string>('');
+  const [selectTextType, setSelectTextType] = useState<SelectTextType>('');
 
   const enable = canEditHeader
     ? checkPermissions(true, 'esg:frameReport:edit')
     : checkPermissions(true, '/enterpriseCarbonAccounting/CdpAiReport/edit');
+  const isEditable = Boolean(enable) && !readOnlyOverride;
 
   const heading = canEditHeader ? [] : [CustomHeading];
 
@@ -272,7 +296,7 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
         'aria-label': 'Main content area, start typing to enter text.',
       },
     },
-    editable: Boolean(enable),
+    editable: isEditable,
     extensions: [
       StarterKit.configure({ heading: false }),
       HeadingWithId,
@@ -313,7 +337,7 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
         maxSize: MAX_FILE_SIZE,
         limit: 3,
         upload: handleImageUpload,
-        onError: error => console.error('Upload failed:', error),
+        onError: () => {},
       }),
       TrailingNode,
       Link.configure({ openOnClick: false }),
@@ -335,26 +359,58 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     },
   });
 
-  React.useImperativeHandle(
+  useEffect(() => {
+    if (editor) {
+      editor.setEditable(isEditable);
+    }
+  }, [editor, isEditable]);
+
+  const resolveSelectionHeading = useCallback((): string => {
+    if (!editor) return headings[0]?.text || '';
+    const pos = editor.state.selection.from;
+    let currentHeading = '';
+    editor.state.doc.descendants((node, nodePos) => {
+      if (nodePos > pos) return false;
+      if (node.type.name === 'heading') {
+        currentHeading = trimMatchedBoldMarkers(node.textContent || '').trim();
+      }
+      return true;
+    });
+    return currentHeading || trimMatchedBoldMarkers(headings[0]?.text || '');
+  }, [editor, headings]);
+
+  useImperativeHandle(
     ref,
-    () => {
-      return {
-        async submitReport() {
-          await editReport(editor?.storage.markdown.getMarkdown());
-        },
-        openDraw() {
-          setTargetOpen(true);
-        },
-      };
-    },
+    () => ({
+      async submitReport() {
+        await editReport(editor?.storage.markdown.getMarkdown());
+      },
+      openDraw() {
+        setTargetOpen(true);
+      },
+      scrollToHeading(headingText: string) {
+        const normalized = trimMatchedBoldMarkers(headingText).trim();
+        const els = document.querySelectorAll('h1, h2, h3, h4');
+        for (const el of els) {
+          if (
+            el instanceof HTMLElement &&
+            (trimMatchedBoldMarkers(el.innerText).trim() === normalized ||
+              el.innerText.includes(normalized))
+          ) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            break;
+          }
+        }
+      },
+    }),
     [props.provider, editor],
   );
 
-  const submitReportMarkdown = React.useCallback(async () => {
+  const submitReportMarkdown = useCallback(async () => {
     await editReport(editor?.storage.markdown.getMarkdown());
   }, [editor, editReport]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const applyInitialContent = () => {
       try {
         if (
@@ -364,8 +420,8 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
         ) {
           editor?.commands.setContent(props.reportContent);
         }
-      } catch (error) {
-        console.error(error);
+      } catch {
+        // ignore initial content errors
       }
     };
 
@@ -393,7 +449,7 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     };
   }, [props.provider, editor, props.reportContent, syncToHocuspocus]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!props.reportContent || !syncToHocuspocus) {
       return;
     }
@@ -406,20 +462,20 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     overlayHeight: toolbarRef.current?.getBoundingClientRect().height ?? 0,
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isMobile && mobileView !== 'main') {
       setMobileView('main');
     }
   }, [isMobile, mobileView]);
 
-  const [targetOpen, setTargetOpen] = React.useState(false);
-  const [libraryOpen, setLibraryOpen] = React.useState(false);
+  const [targetOpen, setTargetOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
-  const onClose = React.useCallback(() => {
+  const onClose = useCallback(() => {
     setTargetOpen(false);
   }, []);
 
-  const insertText = React.useCallback(
+  const insertText = useCallback(
     (text: string) => {
       if (!editor) return;
       editor.chain().focus().insertContent(text).run();
@@ -427,47 +483,31 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     [editor],
   );
 
-  const [tocExpand, setTocExpand] = React.useState(true);
+  const [tocExpand, setTocExpand] = useState(true);
 
   const size = useSize(document.body);
 
-  const paddingLeft = React.useMemo(() => {
+  const paddingLeft = useMemo(() => {
     if ((size?.width || 1440) <= 1440) {
       if (tocExpand) {
         return 300;
-      } else {
-        if (targetOpen || libraryOpen) {
-          return 80;
-        }
-        return 0;
       }
-    } else {
-      if (tocExpand && (targetOpen || libraryOpen)) {
-        return 300;
+      if (targetOpen || libraryOpen) {
+        return 80;
       }
+      return 0;
+    }
+    if (tocExpand && (targetOpen || libraryOpen)) {
+      return 300;
     }
     return 0;
   }, [tocExpand, targetOpen, size, libraryOpen]);
 
-  const element = document.querySelector('#your-element-id');
-  const rect = element?.getBoundingClientRect();
-  const distanceToRight = window.innerWidth - (rect?.right || 0);
-
-  const [showBtn, setShowBtn] = React.useState(true);
-
-  React.useEffect(() => {
-    setShowBtn(false);
-
-    setTimeout(() => {
-      setShowBtn(true);
-    }, 300);
-  }, [tocExpand, targetOpen]);
-
-  const setSelectNone = React.useCallback(() => {
+  const setSelectNone = useCallback(() => {
     editor?.chain().focus().setTextSelection(editor?.state.selection.to).run();
   }, [editor]);
 
-  const replaceContent = React.useCallback(
+  const replaceContent = useCallback(
     (targetHeader: string, content: string) => {
       if (!editor) return;
       editor.commands.command(
@@ -477,7 +517,7 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     [editor],
   );
 
-  const getContentByHeader = React.useCallback(
+  const getContentByHeader = useCallback(
     (targetHeader: string) => {
       if (!editor) return '';
       try {
@@ -489,8 +529,10 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
     [editor],
   );
 
+  const editorContextValue = useMemo(() => ({ editor }), [editor]);
+
   return (
-    <EditorContext.Provider value={{ editor }}>
+    <EditorContext.Provider value={editorContextValue}>
       {editor && (
         <NodeHoverMenuView
           editor={editor}
@@ -613,6 +655,42 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
               <HighlightPopover />
             </ToolbarGroup>
 
+            {(onQuickComment || onQuickSuggest) && (
+              <>
+                <ToolbarSeparator />
+                <ToolbarGroup>
+                  {onQuickComment && (
+                    <Button
+                      data-style='ghost'
+                      data-active-state='off'
+                      onClick={() => {
+                        const text = (selectTextRef.current || '').trim();
+                        if (!text) return;
+                        onQuickComment(text, resolveSelectionHeading());
+                      }}
+                    >
+                      <CommentOutlined />
+                      <span>{I18N.esg.collabCommentAddBtn}</span>
+                    </Button>
+                  )}
+                  {onQuickSuggest && (
+                    <Button
+                      data-style='ghost'
+                      data-active-state='off'
+                      onClick={() => {
+                        const text = (selectTextRef.current || '').trim();
+                        if (!text) return;
+                        onQuickSuggest(text, resolveSelectionHeading());
+                      }}
+                    >
+                      <EditOutlined />
+                      <span>{I18N.esg.collabSuggestAddBtn}</span>
+                    </Button>
+                  )}
+                </ToolbarGroup>
+              </>
+            )}
+
             <ToolbarSeparator />
 
             {/* 链接按钮 */}
@@ -691,48 +769,77 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
               })}
             >
               <ul className={styles.tocUl}>
-                {headings.map(({ id, level, text }) => (
-                  <li
-                    key={id}
-                    style={{
-                      marginLeft: (level - 1) * 12,
-                      cursor: 'pointer',
-                      height: 'fit-content',
-                    }}
-                    onClick={() => {
-                      console.log(text);
-                      const els = document.querySelectorAll(`h${level}`);
-                      let targetEl: HTMLElement | undefined = undefined;
-                      editor
-                        ?.chain()
-                        .focus()
-                        .setTextSelection(editor?.state.selection.to)
-                        .run();
+                {headings.map(({ id, level, text }) => {
+                  const cleanText = trimMatchedBoldMarkers(text);
+                  const badge = sectionBadges?.[cleanText];
+                  return (
+                    <li
+                      key={id}
+                      role='menuitem'
+                      style={{
+                        marginLeft: (level - 1) * 12,
+                        cursor: 'pointer',
+                        height: 'fit-content',
+                      }}
+                      onClick={() => {
+                        const els = document.querySelectorAll(`h${level}`);
+                        let targetEl: HTMLElement | undefined = undefined;
+                        editor
+                          ?.chain()
+                          .focus()
+                          .setTextSelection(editor?.state.selection.to)
+                          .run();
 
-                      for (const el of els) {
-                        if (
-                          el instanceof HTMLElement &&
-                          (el.innerText === text ||
-                            text.includes(trimMatchedBoldMarkers(el.innerText)))
-                        ) {
-                          targetEl = el;
-                          break; // 找到就退出
+                        for (const el of els) {
+                          if (
+                            el instanceof HTMLElement &&
+                            (el.innerText === text ||
+                              text.includes(
+                                trimMatchedBoldMarkers(el.innerText),
+                              ))
+                          ) {
+                            targetEl = el;
+                            break; // 找到就退出
+                          }
                         }
-                      }
-                      setTimeout(() => {
-                        targetEl?.scrollIntoView({
-                          behavior: 'smooth',
-                          block: 'start',
-                        });
-                      }, 32);
-                    }}
-                  >
-                    <TextWidthOverflow
-                      width={230 - (level - 1) * 12}
-                      value={trimMatchedBoldMarkers(text)}
-                    ></TextWidthOverflow>
-                  </li>
-                ))}
+                        setTimeout(() => {
+                          targetEl?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start',
+                          });
+                        }, 32);
+                      }}
+                    >
+                      <div className={styles.tocRow}>
+                        <TextWidthOverflow
+                          width={(badge ? 178 : 230) - (level - 1) * 12}
+                          value={cleanText}
+                        />
+                        {badge && (
+                          <span className={styles.tocCollabMeta}>
+                            {badge.locked && (
+                              <LockOutlined className={styles.tocLockIcon} />
+                            )}
+                            {badge.ownerName && (
+                              <span
+                                className={styles.tocOwnerDot}
+                                style={{
+                                  backgroundColor:
+                                    badge.ownerColor || '#026961',
+                                }}
+                                title={`${badge.ownerName} · ${
+                                  badge.statusLabel || ''
+                                }`}
+                              >
+                                {badge.ownerName.slice(0, 1)}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>
@@ -741,7 +848,7 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
               [styles.openWrapper]: true,
             })}
             style={{
-              paddingLeft: paddingLeft,
+              paddingLeft,
             }}
             onScroll={e => {
               const target = e.target as HTMLElement;
@@ -767,7 +874,7 @@ export const SimpleEditor = React.forwardRef(function SimpleEditor(
                 [styles.pointerEventsNone]: syncToHocuspocus,
               })}
             />
-            <div id='editorContent'></div>
+            <div id='editorContent' />
           </div>
           <div
             className={classNames(styles.model, {

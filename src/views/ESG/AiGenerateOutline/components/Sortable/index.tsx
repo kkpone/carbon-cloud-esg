@@ -4,6 +4,7 @@ import {
   PlusCircleOutlined,
   PlusOutlined,
   UploadOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import {
   DndContext,
@@ -21,7 +22,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import I18N from '@src/lang/I18N';
-import { Input, Spin, Tag, Tooltip, Upload } from 'antd';
+import { Input, Select, Spin, Tag, Tooltip, Upload } from 'antd';
 import classNames from 'classnames';
 import { isNil } from 'lodash-es';
 import { CSSProperties, FC, useEffect, useMemo, useRef, useState } from 'react';
@@ -52,6 +53,12 @@ import {
   postEsgAnalyzeFilesExtractImages,
 } from '../../service';
 import { SectionIndicatorModal } from '../SectionIndicatorModal';
+import {
+  buildDefaultMembers,
+  loadCollaborationState,
+  saveCollaborationState,
+} from '../../../AiGenerateDetail/collaborationStore';
+import { CollaboratorMember } from '../../../AiGenerateDetail/collaborationTypes';
 
 let preScrollTop = 0;
 
@@ -156,6 +163,13 @@ const TreeNodeItem: FC<{
   onRemoveIndicator: (sectionId: string, indicatorId: string | number) => void;
   onRemoveAttachment: (sectionId: string, index: number) => void;
   onReorderSiblings: (activeId: string, overId: string) => void;
+  members: CollaboratorMember[];
+  onUpdateAssignee: (
+    sectionId: string,
+    assigneeId?: string,
+    assigneeName?: string,
+  ) => void;
+  onUpdateDueDate: (sectionId: string, dueDate: string) => void;
 }> = ({
   node,
   depth,
@@ -170,6 +184,9 @@ const TreeNodeItem: FC<{
   onRemoveIndicator,
   onRemoveAttachment,
   onReorderSiblings,
+  members,
+  onUpdateAssignee,
+  onUpdateDueDate,
 }) => {
   const {
     attributes,
@@ -450,6 +467,31 @@ const TreeNodeItem: FC<{
                       <span>{I18N.esg.quickUploadFile}</span>
                     </button>
                   </Upload>
+                  <Select
+                    size='small'
+                    allowClear
+                    style={{ minWidth: 132 }}
+                    value={node.assigneeId}
+                    placeholder={I18N.esg.collabOwnerLabel}
+                    suffixIcon={<UserOutlined />}
+                    options={members
+                      .filter(m => m.role !== 'viewer')
+                      .map(m => ({
+                        value: m.id,
+                        label: `${m.name} (${m.dept})`,
+                      }))}
+                    onChange={val => {
+                      const target = members.find(m => m.id === val);
+                      onUpdateAssignee(node.id, val, target?.name);
+                    }}
+                  />
+                  <Input
+                    size='small'
+                    type='date'
+                    style={{ width: 126 }}
+                    value={node.dueDate || ''}
+                    onChange={e => onUpdateDueDate(node.id, e.target.value)}
+                  />
                 </>
               )}
             </div>
@@ -505,6 +547,9 @@ const TreeNodeItem: FC<{
                   onRemoveIndicator={onRemoveIndicator}
                   onRemoveAttachment={onRemoveAttachment}
                   onReorderSiblings={onReorderSiblings}
+                  members={members}
+                  onUpdateAssignee={onUpdateAssignee}
+                  onUpdateDueDate={onUpdateDueDate}
                 />
               ))}
             </ul>
@@ -543,6 +588,14 @@ const NestedTree: FC<{
   const [indicatorModalSectionId, setIndicatorModalSectionId] = useState<
     string | null
   >(null);
+  const members = useMemo(() => {
+    if (!id) return buildDefaultMembers();
+    return loadCollaborationState({
+      reportId: id,
+      markdown: outline || '',
+      lang: 'zh-CN',
+    }).members;
+  }, [id, outline]);
 
   const treeRef = useRef<OutlineSectionNode[]>([]);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -805,6 +858,50 @@ const NestedTree: FC<{
     );
   };
 
+  const syncOutlineMetaToCollab = (
+    sectionTitle: string,
+    patch: { ownerId?: string; dueDate?: string },
+  ) => {
+    if (!id || !sectionTitle) return;
+    const state = loadCollaborationState({
+      reportId: id,
+      markdown: outline || '',
+      lang: 'zh-CN',
+    });
+    const nextSections = state.sections.map(sec =>
+      sec.headingTitle === sectionTitle ? { ...sec, ...patch } : sec,
+    );
+    saveCollaborationState({ ...state, sections: nextSections });
+  };
+
+  const onUpdateAssignee = (
+    sectionId: string,
+    assigneeId?: string,
+    assigneeName?: string,
+  ) => {
+    const target = findNodeById(treeRef.current, sectionId);
+    commitTreeUpdate(prev =>
+      updateTreeNodes(prev, node =>
+        node.id === sectionId ? { ...node, assigneeId, assigneeName } : node,
+      ),
+    );
+    if (target?.title && assigneeId) {
+      syncOutlineMetaToCollab(target.title, { ownerId: assigneeId });
+    }
+  };
+
+  const onUpdateDueDate = (sectionId: string, dueDate: string) => {
+    const target = findNodeById(treeRef.current, sectionId);
+    commitTreeUpdate(prev =>
+      updateTreeNodes(prev, node =>
+        node.id === sectionId ? { ...node, dueDate } : node,
+      ),
+    );
+    if (target?.title && dueDate) {
+      syncOutlineMetaToCollab(target.title, { dueDate });
+    }
+  };
+
   const indicatorModalSection = useMemo(
     () =>
       indicatorModalSectionId
@@ -878,6 +975,9 @@ const NestedTree: FC<{
                 onRemoveIndicator={onRemoveIndicator}
                 onRemoveAttachment={onRemoveAttachment}
                 onReorderSiblings={onReorderSiblings}
+                members={members}
+                onUpdateAssignee={onUpdateAssignee}
+                onUpdateDueDate={onUpdateDueDate}
               />
             ))}
           </ul>

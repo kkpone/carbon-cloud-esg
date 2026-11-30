@@ -25,7 +25,21 @@
 
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
+      min-width: 0;
+
+      .titleText {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 300px;
+      }
+
+      .progressTag {
+        cursor: pointer;
+        margin: 0;
+        flex-shrink: 0;
+      }
 
       .back {
         cursor: pointer;
@@ -48,7 +62,16 @@
     .rightBtns {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex-shrink: 0;
+
+      .collabHeaderGroup {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-right: 8px;
+        border-right: 1px solid #ebedf0;
+      }
 
       .actionBtn {
         height: 32px;
