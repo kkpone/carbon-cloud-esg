@@ -1,6 +1,7 @@
 import { request } from '@/api/request';
 
 import {
+  CrawledPeerReportItem,
   GapDiagnosisItem,
   HighlightCaseItem,
   InterviewQuestionItem,
@@ -67,6 +68,7 @@ export const generatePreResearchBenchmarkApi = (
 ) =>
   request<{
     data: {
+      crawledPeerReports?: CrawledPeerReportItem[];
       benchmarkRows: PeerBenchmarkRow[];
       highlightCases: HighlightCaseItem[];
     };

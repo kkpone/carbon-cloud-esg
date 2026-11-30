@@ -523,9 +523,18 @@ export default {
   preResearchAiAnalyzeBtn: 'AI Analyze',
   preResearchAiRecommendPeersBtn: 'AI Recommend 3 Peers',
   preResearchAiRecommendPeersTip:
-    'Recommended 3 peer companies. Confirm selection and click AI Analyze.',
+    'Recommended 3 peer companies. Click AI Analyze to crawl current-year ESG reports and build the benchmark matrix.',
   preResearchPeersEmptyTip:
     'No benchmark peers yet. Add one manually or click AI Recommend 3 Peers.',
   preResearchBenchmarkEmptyTip:
     'Add and confirm benchmark peers above, then click AI Analyze to generate the 18-item matrix.',
+  preResearchCrawledMaterialsTitle: 'Peer ESG Reports (Materials)',
+  preResearchCrawledMaterialsCount: 'Crawled {val1} ESG reports for {val2}',
+  preResearchCrawledMaterialsEmpty:
+    'Click AI Analyze above to automatically crawl {val1} ESG reports for the selected peers.',
+  preResearchCrawlingProgressTip:
+    'Automatically crawling {val1} ESG reports for selected peers and extracting 18 benchmark metrics...',
+  preResearchCrawlingTag: 'Crawling',
+  preResearchCrawledDoneTag: 'Auto-Crawled',
+  preResearchCrawledMeta: '{val1} · {val2} pages · {val3}',
 };

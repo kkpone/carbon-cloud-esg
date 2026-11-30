@@ -1,10 +1,13 @@
 import {
+  CheckCircleOutlined,
   CheckOutlined,
   DownloadOutlined,
+  FilePdfOutlined,
   FileWordOutlined,
+  SyncOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Card, Empty, Input, Switch, Table, Tag } from 'antd';
+import { Button, Card, Empty, Input, Spin, Switch, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
 
@@ -21,21 +24,21 @@ import {
 
 export interface IPeerBenchmarkPanelProps {
   project: PreResearchProject;
+  generating?: boolean;
   onChangeRows: (rows: PeerBenchmarkRow[]) => void;
   onChangeCases: (cases: HighlightCaseItem[]) => void;
 }
 
 export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
   project,
+  generating = false,
   onChangeRows,
   onChangeCases,
 }) => {
   const [blindOnly, setBlindOnly] = useState(false);
 
-  const selectedPeers = useMemo(
-    () => project.peers.filter(p => p.selected !== false),
-    [project.peers],
-  );
+  const activePeers = project.peers;
+  const crawledReports = project.crawledPeerReports || [];
 
   const visibleRows = useMemo(
     () =>
@@ -100,7 +103,7 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
         />
       ),
     },
-    ...selectedPeers.map(peer => ({
+    ...activePeers.map(peer => ({
       title: (
         <div>
           <div>{peer.name}</div>
@@ -130,77 +133,152 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
     },
   ];
 
-  if (project.benchmarkRows.length === 0) {
-    return (
-      <div className={styles.emptyPanel}>
-        <Empty description={I18N.esg.preResearchBenchmarkEmptyTip} />
-      </div>
-    );
-  }
-
-  return (
-    <div className={styles.wrapper}>
-      <div className={styles.toolbar}>
-        <div className={styles.switchWrap}>
-          <Switch checked={blindOnly} onChange={setBlindOnly} />
-          <span>{I18N.esg.preResearchBlindSpotOnly}</span>
+  const materialsSection = (
+    <Card
+      size='small'
+      title={I18N.esg.preResearchCrawledMaterialsTitle}
+      extra={
+        crawledReports.length > 0 ? (
+          <span className={styles.materialsSummary}>
+            {I18N.template(I18N.esg.preResearchCrawledMaterialsCount, {
+              val1: crawledReports.length,
+              val2: project.period,
+            })}
+          </span>
+        ) : null
+      }
+    >
+      {crawledReports.length === 0 ? (
+        <div className={styles.materialsEmpty}>
+          {I18N.template(I18N.esg.preResearchCrawledMaterialsEmpty, {
+            val1: project.period,
+          })}
         </div>
-        <div className={styles.actions}>
-          <Button
-            icon={<DownloadOutlined />}
-            onClick={() => exportPeerBenchmarkExcel(project)}
-          >
-            {I18N.esg.preResearchExportExcel}
-          </Button>
-          <Button
-            type='primary'
-            icon={<FileWordOutlined />}
-            onClick={() => exportPeerBenchmarkWord(project)}
-          >
-            {I18N.esg.preResearchExportWord}
-          </Button>
-        </div>
-      </div>
-
-      <Table
-        rowKey='id'
-        columns={columns}
-        dataSource={visibleRows}
-        pagination={false}
-        scroll={{ x: 1150 }}
-      />
-
-      <Card size='small' title={I18N.esg.preResearchHighlightPool}>
-        <div className={styles.caseGrid}>
-          {project.highlightCases.map(item => (
-            <div
-              key={item.id}
-              className={
-                item.adoptedForReport ? styles.caseCardAdopted : styles.caseCard
-              }
-            >
-              <div className={styles.caseHead}>
-                <Tag color='cyan'>{item.esgPillar}</Tag>
-                <span className={styles.casePeer}>{item.peerName}</span>
+      ) : (
+        <div className={styles.materialsGrid}>
+          {crawledReports.map(report => (
+            <div key={report.id} className={styles.materialCard}>
+              <div className={styles.materialHead}>
+                <div className={styles.materialTitleWrap}>
+                  <FilePdfOutlined className={styles.pdfIcon} />
+                  <span className={styles.materialFileName}>
+                    {report.fileName}
+                  </span>
+                </div>
+                {report.status === 'crawling' ? (
+                  <Tag icon={<SyncOutlined spin />} color='processing'>
+                    {I18N.esg.preResearchCrawlingTag}
+                  </Tag>
+                ) : (
+                  <Tag icon={<CheckCircleOutlined />} color='success'>
+                    {I18N.esg.preResearchCrawledDoneTag}
+                  </Tag>
+                )}
               </div>
-              <div className={styles.caseTitle}>{item.title}</div>
-              <div className={styles.caseSummary}>{item.summary}</div>
-              <div className={styles.caseFooter}>
-                <Button
-                  size='small'
-                  type={item.adoptedForReport ? 'primary' : 'default'}
-                  icon={item.adoptedForReport ? <CheckOutlined /> : undefined}
-                  onClick={() => toggleCaseAdopted(item.id)}
-                >
-                  {item.adoptedForReport
-                    ? I18N.esg.preResearchAdoptedTag
-                    : I18N.esg.preResearchAdoptBtn}
-                </Button>
+              <div className={styles.materialSub}>
+                <span>{report.peerName}</span>
+                <Tag color='cyan'>{report.reportYear}</Tag>
+              </div>
+              <div className={styles.materialMeta}>
+                {I18N.template(I18N.esg.preResearchCrawledMeta, {
+                  val1: report.source,
+                  val2: report.pages,
+                  val3: report.language,
+                })}
               </div>
             </div>
           ))}
         </div>
-      </Card>
+      )}
+    </Card>
+  );
+
+  return (
+    <div className={styles.wrapper}>
+      {materialsSection}
+      {generating && project.benchmarkRows.length === 0 ? (
+        <div className={styles.emptyPanel}>
+          <Spin
+            tip={I18N.template(I18N.esg.preResearchCrawlingProgressTip, {
+              val1: project.period,
+            })}
+          >
+            <div style={{ height: 80 }} />
+          </Spin>
+        </div>
+      ) : project.benchmarkRows.length === 0 ? (
+        <div className={styles.emptyPanel}>
+          <Empty description={I18N.esg.preResearchBenchmarkEmptyTip} />
+        </div>
+      ) : (
+        <>
+          <div className={styles.toolbar}>
+            <div className={styles.switchWrap}>
+              <Switch checked={blindOnly} onChange={setBlindOnly} />
+              <span>{I18N.esg.preResearchBlindSpotOnly}</span>
+            </div>
+            <div className={styles.actions}>
+              <Button
+                icon={<DownloadOutlined />}
+                onClick={() => exportPeerBenchmarkExcel(project)}
+              >
+                {I18N.esg.preResearchExportExcel}
+              </Button>
+              <Button
+                type='primary'
+                icon={<FileWordOutlined />}
+                onClick={() => exportPeerBenchmarkWord(project)}
+              >
+                {I18N.esg.preResearchExportWord}
+              </Button>
+            </div>
+          </div>
+
+          <Table
+            rowKey='id'
+            columns={columns}
+            dataSource={visibleRows}
+            pagination={false}
+            scroll={{ x: 1150 }}
+          />
+
+          <Card size='small' title={I18N.esg.preResearchHighlightPool}>
+            <div className={styles.caseGrid}>
+              {project.highlightCases.map(item => (
+                <div
+                  key={item.id}
+                  className={
+                    item.adoptedForReport
+                      ? styles.caseCardAdopted
+                      : styles.caseCard
+                  }
+                >
+                  <div className={styles.caseHead}>
+                    <Tag color='cyan'>{item.esgPillar}</Tag>
+                    <span className={styles.casePeer}>{item.peerName}</span>
+                  </div>
+                  <div className={styles.caseTitle}>{item.title}</div>
+                  <div className={styles.caseSummary}>{item.summary}</div>
+                  <div className={styles.caseFooter}>
+                    <Button
+                      size='small'
+                      type={item.adoptedForReport ? 'primary' : 'default'}
+                      icon={
+                        item.adoptedForReport ? <CheckOutlined /> : undefined
+                      }
+                      onClick={() => toggleCaseAdopted(item.id)}
+                    >
+                      {item.adoptedForReport
+                        ? I18N.esg.preResearchAdoptedTag
+                        : I18N.esg.preResearchAdoptBtn}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 };

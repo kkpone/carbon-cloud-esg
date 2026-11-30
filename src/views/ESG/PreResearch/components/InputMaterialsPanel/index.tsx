@@ -5,16 +5,7 @@ import {
   UploadOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import {
-  Button,
-  Card,
-  Checkbox,
-  Input,
-  Select,
-  Table,
-  Tag,
-  Upload,
-} from 'antd';
+import { Button, Card, Input, Select, Table, Tag, Upload } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { FC, useState } from 'react';
@@ -109,7 +100,6 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       tag: I18N.esg.preResearchDefaultPeerTagFallback,
       listingMarket: I18N.esg.preResearchDefaultPeerMarket,
       ratingSummary: '-',
-      selected: true,
     };
     updateField('peers', [...project.peers, peer]);
     setNewPeerName('');
@@ -120,9 +110,7 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
     const existingNames = new Set(project.peers.map(p => p.name));
     const toAppend = recommended.filter(p => !existingNames.has(p.name));
     const nextPeers =
-      toAppend.length > 0
-        ? [...project.peers, ...toAppend]
-        : project.peers.map(p => ({ ...p, selected: true }));
+      toAppend.length > 0 ? [...project.peers, ...toAppend] : project.peers;
     updateField('peers', nextPeers);
     Toast('success', I18N.esg.preResearchAiRecommendPeersTip);
   };
@@ -394,21 +382,7 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
               {project.peers.map(peer => (
                 <div key={peer.id} className={styles.peerCard}>
                   <div className={styles.peerCardHead}>
-                    <Checkbox
-                      checked={peer.selected !== false}
-                      onChange={e =>
-                        updateField(
-                          'peers',
-                          project.peers.map(p =>
-                            p.id === peer.id
-                              ? { ...p, selected: e.target.checked }
-                              : p,
-                          ),
-                        )
-                      }
-                    >
-                      <span className={styles.peerName}>{peer.name}</span>
-                    </Checkbox>
+                    <span className={styles.peerName}>{peer.name}</span>
                     <Button
                       type='text'
                       danger

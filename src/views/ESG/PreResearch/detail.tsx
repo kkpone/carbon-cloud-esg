@@ -18,6 +18,7 @@ import { InterviewOutlinePanel } from './components/InterviewOutlinePanel';
 import { PeerBenchmarkPanel } from './components/PeerBenchmarkPanel';
 import styles from './detail.module.less';
 import {
+  buildCrawledPeerReports,
   buildGeneratedBenchmarks,
   buildGeneratedGaps,
   buildGeneratedInterviews,
@@ -125,13 +126,21 @@ export const PreResearchDetail: FC = () => {
 
   const handleGenerateBenchmark = async () => {
     if (!project) return;
-    const selectedPeers = project.peers.filter(p => p.selected !== false);
-    if (selectedPeers.length === 0) {
+    if (project.peers.length === 0) {
       Toast('warn', I18N.esg.preResearchSelectAtLeastOnePeer);
       return;
     }
     setGenerating(true);
     try {
+      const crawlingReports = buildCrawledPeerReports(project, 'crawling');
+      setProject({
+        ...project,
+        crawledPeerReports: crawlingReports,
+      });
+      await new Promise<void>(resolve => {
+        window.setTimeout(resolve, 650);
+      });
+      let crawledReports = buildCrawledPeerReports(project, 'done');
       let bm = buildGeneratedBenchmarks(project);
       if (!isEsgMockModeEnabled()) {
         const res = await generatePreResearchBenchmarkApi(project.id, {
@@ -140,10 +149,22 @@ export const PreResearchDetail: FC = () => {
         if (res?.data?.data?.benchmarkRows?.length) {
           bm = res.data.data;
         }
+        if (res?.data?.data?.crawledPeerReports?.length) {
+          crawledReports = res.data.data.crawledPeerReports;
+        }
       }
+      const reportByPeer = new Map(
+        crawledReports.map(item => [item.peerId, item]),
+      );
+      const updatedPeers = project.peers.map(peer => {
+        const crawled = reportByPeer.get(peer.id);
+        return crawled ? { ...peer, reportFileName: crawled.fileName } : peer;
+      });
       await persistProject({
         ...project,
         status: 'in_progress',
+        peers: updatedPeers,
+        crawledPeerReports: crawledReports,
         benchmarkRows: bm.benchmarkRows,
         highlightCases: bm.highlightCases,
       });
@@ -186,6 +207,7 @@ export const PreResearchDetail: FC = () => {
           ? project.peers
           : buildRecommendedPeers(project);
       const projectWithPeers = { ...project, peers };
+      let crawledReports = buildCrawledPeerReports(projectWithPeers, 'done');
       let gapItems = buildGeneratedGaps(project);
       let bm = buildGeneratedBenchmarks(projectWithPeers);
       let interviewQuestions = buildGeneratedInterviews({
@@ -210,6 +232,9 @@ export const PreResearchDetail: FC = () => {
         if (bmRes?.data?.data?.benchmarkRows?.length) {
           bm = bmRes.data.data;
         }
+        if (bmRes?.data?.data?.crawledPeerReports?.length) {
+          crawledReports = bmRes.data.data.crawledPeerReports;
+        }
         if (ivRes?.data?.data?.length) {
           interviewQuestions = ivRes.data.data;
         }
@@ -218,6 +243,7 @@ export const PreResearchDetail: FC = () => {
         ...project,
         status: 'completed',
         peers,
+        crawledPeerReports: crawledReports,
         gapItems,
         benchmarkRows: bm.benchmarkRows,
         highlightCases: bm.highlightCases,
@@ -425,10 +451,7 @@ export const PreResearchDetail: FC = () => {
                           size='small'
                           icon={<RocketOutlined />}
                           loading={generating}
-                          disabled={
-                            project.peers.filter(p => p.selected !== false)
-                              .length === 0
-                          }
+                          disabled={project.peers.length === 0}
                           onClick={handleGenerateBenchmark}
                         >
                           {I18N.esg.preResearchAiAnalyzeBtn}
@@ -437,13 +460,23 @@ export const PreResearchDetail: FC = () => {
                     >
                       <InputMaterialsPanel
                         project={project}
-                        onChange={next => persistProject(next)}
+                        onChange={next => {
+                          const peerIds = new Set(next.peers.map(p => p.id));
+                          const nextCrawled = (
+                            next.crawledPeerReports || []
+                          ).filter(item => peerIds.has(item.peerId));
+                          persistProject({
+                            ...next,
+                            crawledPeerReports: nextCrawled,
+                          });
+                        }}
                         generating={generating}
                         sections={['peer']}
                       />
                     </Card>
                     <PeerBenchmarkPanel
                       project={project}
+                      generating={generating}
                       onChangeRows={benchmarkRows =>
                         persistProject({ ...project, benchmarkRows })
                       }
