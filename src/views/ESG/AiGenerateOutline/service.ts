@@ -45,6 +45,11 @@ export type OutlineSectionNode = {
   sectionPrompt?: string;
   /** 本章节/小节采用的写作模板（默认 auto，由全局规则与章节属性自动适配） */
   writingTemplate?: SectionWritingTemplate;
+  /** 协同：章节负责人 ID 与名称 */
+  assigneeId?: string;
+  assigneeName?: string;
+  /** 协同：章节截止日期 */
+  dueDate?: string;
   children?: OutlineSectionNode[];
 };
 

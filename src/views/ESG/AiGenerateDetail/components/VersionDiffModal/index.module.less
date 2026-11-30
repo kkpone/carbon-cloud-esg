@@ -1,0 +1,60 @@
+.summaryBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sectionRestoreBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.diffBox {
+  max-height: 460px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  background: #fafafa;
+}
+
+.diffLine {
+  display: flex;
+  gap: 8px;
+  padding: 2px 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.added {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.removed {
+  background: #fef2f2;
+  color: #991b1b;
+  text-decoration: line-through;
+}
+
+.same {
+  color: #475569;
+}
+
+.sign {
+  width: 14px;
+  flex-shrink: 0;
+  font-weight: 600;
+}

@@ -2,9 +2,12 @@
 import {
   CheckOutlined,
   DownloadOutlined,
+  EditOutlined,
   FilePdfOutlined,
   FileWordOutlined,
+  TeamOutlined,
   TranslationOutlined,
+  UsergroupAddOutlined,
 } from '@ant-design/icons';
 import qrCodeImg from '@assets/svg/service_qr_code.png';
 import {
@@ -14,10 +17,23 @@ import {
 import aiSvg from '@src/assets/icon/esg/ai.svg';
 import I18N, { getCurrentLocale } from '@src/lang/I18N';
 import { useMount, useThrottleFn, useUnmount } from 'ahooks';
-import { Button, Dropdown, Spin, theme, Tooltip } from 'antd';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Dropdown,
+  Segmented,
+  Spin,
+  Tag,
+  theme,
+  Tooltip,
+} from 'antd';
 import classNames from 'classnames';
+import dayjs from 'dayjs';
 import { saveAs } from 'file-saver';
-import { FC, useEffect, useRef, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useHistory, useLocation } from 'react-router-dom';
 
 import { streamFetch } from '@/api/streamFetch';
@@ -25,8 +41,29 @@ import { FullscreenModal } from '@/components/FullscreenModal';
 import { IconAlibaba } from '@/components/iconfont';
 import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor';
 import { RouteMaps } from '@/router/route-paths';
-import { Toast } from '@/utils';
+import { RootState } from '@/store';
+import { Toast, uuid } from '@/utils';
 
+import {
+  loadCollaborationState,
+  replaceSectionInMarkdown,
+  saveCollaborationState,
+  syncCollaboratorsFromPreResearch,
+  syncHeadingsIntoState,
+} from './collaborationStore';
+import {
+  CollaborationDrawerTab,
+  CollaboratorMember,
+  CollaboratorRole,
+  ReportCollaborationState,
+  ReportCommentThread,
+  ReportVersionSnapshot,
+  SectionAssignment,
+  TrackChangeSuggestion,
+} from './collaborationTypes';
+import { CollaborationDrawer } from './components/CollaborationDrawer';
+import { MemberShareModal, getRoleLabel } from './components/MemberShareModal';
+import { VersionDiffModal } from './components/VersionDiffModal';
 import styles from './index.module.less';
 import {
   buildWordBlobFromHtml,
@@ -60,7 +97,14 @@ import { resolveEsgRoute } from '../routeUtils';
 
 const { useToken } = theme;
 
-const hocuspocusId = (id: string) => `esgReport${id}`;
+const hocuspocusId = (id: string, lang: ReportTranslateLang) =>
+  `esgReport_${id}_${lang}`;
+
+const escapeHtml = (value: string) =>
+  String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 
 export interface IAiGenerateDetailProps {}
 
@@ -89,8 +133,373 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
     Partial<Record<ReportTranslateLang, string>>
   >({});
 
-  const editorRef = useRef<{ submitReport: () => Promise<void> }>();
+  const editorRef = useRef<{
+    submitReport: () => Promise<void>;
+    scrollToHeading?: (headingText: string) => void;
+  }>();
   const [editorVersion, setEditorVersion] = useState(0);
+
+  const userInfo = useSelector<
+    RootState,
+    RootState['companyUserInfo']['userInfo']
+  >(s => s.companyUserInfo.userInfo);
+  const [collabState, setCollabState] =
+    useState<ReportCollaborationState | null>(null);
+  const [collabDrawerOpen, setCollabDrawerOpen] = useState(false);
+  const [collabDrawerTab, setCollabDrawerTab] =
+    useState<CollaborationDrawerTab>('sections');
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [diffSnapshot, setDiffSnapshot] =
+    useState<ReportVersionSnapshot | null>(null);
+  const [draftQuote, setDraftQuote] = useState<{
+    text: string;
+    sectionTitle: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    const numericId = Number(id);
+    const loaded = loadCollaborationState({
+      reportId: numericId,
+      markdown: reportContent || latestContentRef.current || '',
+      lang: currentLang,
+      currentUserName: userInfo?.user?.nickName,
+    });
+    setCollabState(loaded);
+  }, [id, userInfo?.user?.nickName]);
+
+  useEffect(() => {
+    if (!reportContent) return;
+    setCollabState(prev => {
+      if (!prev) return prev;
+      const synced = syncHeadingsIntoState(prev, reportContent);
+      if (synced !== prev) {
+        saveCollaborationState(synced);
+      }
+      return synced;
+    });
+  }, [reportContent]);
+
+  const updateCollabState = (
+    updater: (prev: ReportCollaborationState) => ReportCollaborationState,
+  ) => {
+    setCollabState(prev => {
+      if (!prev) return prev;
+      const next = updater(prev);
+      saveCollaborationState(next);
+      return next;
+    });
+  };
+
+  const currentActor = useMemo<CollaboratorMember | null>(() => {
+    if (!collabState) return null;
+    return (
+      collabState.members.find(m => m.id === collabState.currentActorId) ||
+      collabState.members[0] ||
+      null
+    );
+  }, [collabState]);
+
+  const onlineMembers = useMemo(
+    () => (collabState?.members || []).filter(m => m.online),
+    [collabState?.members],
+  );
+
+  const openCollabBadgeCount = useMemo(() => {
+    if (!collabState) return 0;
+    const openComments = collabState.comments.filter(c => !c.resolved).length;
+    const pendingSug = collabState.suggestions.filter(
+      s => s.status === 'pending',
+    ).length;
+    return openComments + pendingSug;
+  }, [collabState]);
+
+  const sectionBadges = useMemo(() => {
+    if (!collabState) return undefined;
+    const memberMap = new Map(collabState.members.map(m => [m.id, m]));
+    const statusLabelMap = {
+      todo: I18N.esg.collabStatusTodo,
+      editing: I18N.esg.collabStatusEditing,
+      in_review: I18N.esg.collabStatusReview,
+      locked: I18N.esg.collabStatusLocked,
+    };
+    return collabState.sections.reduce<
+      Record<
+        string,
+        {
+          ownerName?: string;
+          ownerColor?: string;
+          locked?: boolean;
+          statusLabel?: string;
+          aiBusyBy?: string;
+        }
+      >
+    >((acc, sec) => {
+      const owner = memberMap.get(sec.ownerId);
+      acc[sec.headingTitle] = {
+        ownerName: owner?.name,
+        ownerColor: owner?.color,
+        locked: sec.locked,
+        statusLabel: statusLabelMap[sec.status],
+        aiBusyBy: sec.aiBusyBy,
+      };
+      return acc;
+    }, {});
+  }, [collabState]);
+
+  const isReadOnlyRole =
+    currentActor?.role === 'viewer' || currentActor?.role === 'reviewer';
+
+  const roomName = id ? hocuspocusId(id, currentLang) : '';
+
+  const pushSnapshot = (
+    label: string,
+    trigger: ReportVersionSnapshot['trigger'],
+    summary: string,
+  ) => {
+    const md =
+      latestContentRef.current ||
+      reportContent ||
+      reportInfo?.reportContent ||
+      '';
+    const snap: ReportVersionSnapshot = {
+      id: `snap-${uuid().slice(0, 6)}`,
+      label,
+      createdBy: currentActor?.name || userInfo?.user?.nickName || '-',
+      createdAt: dayjs().format('YYYY-MM-DD HH:mm'),
+      trigger,
+      summary,
+      content: md,
+      lang: currentLang,
+    };
+    updateCollabState(prev => ({
+      ...prev,
+      snapshots: [snap, ...prev.snapshots],
+    }));
+  };
+
+  const handleLocateSection = (headingTitle: string) => {
+    editorRef.current?.scrollToHeading?.(headingTitle);
+  };
+
+  const handleFollowMember = (member: CollaboratorMember) => {
+    const target =
+      member.activeHeading || collabState?.sections[0]?.headingTitle;
+    if (!target) return;
+    handleLocateSection(target);
+    Toast(
+      'info',
+      I18N.template(I18N.esg.collabFollowMemberTip, {
+        val1: member.name,
+        val2: target,
+      }),
+    );
+  };
+
+  const handleUpdateSection = (
+    headingKey: string,
+    patch: Partial<SectionAssignment>,
+  ) => {
+    const target = collabState?.sections.find(s => s.headingKey === headingKey);
+    updateCollabState(prev => ({
+      ...prev,
+      sections: prev.sections.map(s =>
+        s.headingKey === headingKey ? { ...s, ...patch } : s,
+      ),
+    }));
+    if (target && patch.status === 'locked') {
+      pushSnapshot(
+        `${target.headingTitle} · ${I18N.esg.collabStatusLocked}`,
+        'lock',
+        target.headingTitle,
+      );
+    } else if (target && patch.status === 'in_review') {
+      pushSnapshot(
+        `${target.headingTitle} · ${I18N.esg.collabStatusReview}`,
+        'review',
+        target.headingTitle,
+      );
+    }
+  };
+
+  const handleRemindOwner = (
+    section: SectionAssignment,
+    owner?: CollaboratorMember,
+  ) => {
+    updateCollabState(prev => ({
+      ...prev,
+      sections: prev.sections.map(s =>
+        s.headingKey === section.headingKey
+          ? { ...s, remindedAt: dayjs().format('HH:mm') }
+          : s,
+      ),
+    }));
+    Toast(
+      'success',
+      I18N.template(I18N.esg.collabRemindedTip, {
+        val1: owner?.name || section.headingTitle,
+      }),
+    );
+  };
+
+  const handleSimulateAiLock = (section: SectionAssignment) => {
+    const actorName = currentActor?.name || 'AI';
+    pushSnapshot(
+      `${section.headingTitle} · ${I18N.esg.collabVersionTriggerAi}`,
+      'ai_before',
+      section.headingTitle,
+    );
+    updateCollabState(prev => ({
+      ...prev,
+      sections: prev.sections.map(s =>
+        s.headingKey === section.headingKey ? { ...s, aiBusyBy: actorName } : s,
+      ),
+    }));
+    Toast(
+      'info',
+      I18N.template(I18N.esg.collabAiLockTip, { val1: section.headingTitle }),
+    );
+    window.setTimeout(() => {
+      updateCollabState(prev => ({
+        ...prev,
+        sections: prev.sections.map(s =>
+          s.headingKey === section.headingKey
+            ? { ...s, aiBusyBy: undefined }
+            : s,
+        ),
+      }));
+    }, 3000);
+  };
+
+  const handleSyncPreResearch = () => {
+    if (!collabState) return;
+    const { nextState, addedMembers, remappedSections } =
+      syncCollaboratorsFromPreResearch(collabState);
+    setCollabState(nextState);
+    saveCollaborationState(nextState);
+    Toast(
+      'success',
+      I18N.template(I18N.esg.collabSyncPreResearchTip, {
+        val1: addedMembers,
+        val2: remappedSections,
+      }),
+    );
+  };
+
+  const handleResolveSuggestion = async (
+    suggestion: TrackChangeSuggestion,
+    decision: 'accepted' | 'rejected',
+  ) => {
+    updateCollabState(prev => ({
+      ...prev,
+      suggestions: prev.suggestions.map(s =>
+        s.id === suggestion.id ? { ...s, status: decision } : s,
+      ),
+    }));
+    if (decision === 'accepted') {
+      const currentMd =
+        latestContentRef.current ||
+        reportContent ||
+        reportInfo?.reportContent ||
+        '';
+      let nextMd = currentMd;
+      if (
+        suggestion.originalText &&
+        currentMd.includes(suggestion.originalText)
+      ) {
+        nextMd = currentMd.replace(
+          suggestion.originalText,
+          suggestion.suggestedText,
+        );
+      } else {
+        nextMd = `${currentMd}\n\n> [${suggestion.sectionTitle}] ${suggestion.suggestedText}`;
+      }
+      syncEditorContent(nextMd);
+      await editReport(nextMd);
+      Toast('success', I18N.esg.collabSuggestionAcceptedTip);
+    } else {
+      Toast('info', I18N.esg.collabSuggestionRejectedTip);
+    }
+  };
+
+  const handleRestoreAll = async (snapshot: ReportVersionSnapshot) => {
+    if (!snapshot.content) return;
+    syncEditorContent(snapshot.content);
+    await editReport(snapshot.content);
+    setDiffSnapshot(null);
+    Toast(
+      'success',
+      I18N.template(I18N.esg.collabVersionRestoreAllSuccess, {
+        val1: snapshot.label,
+      }),
+    );
+  };
+
+  const handleRestoreSection = async (
+    snapshot: ReportVersionSnapshot,
+    sectionTitle: string,
+  ) => {
+    const currentMd =
+      latestContentRef.current ||
+      reportContent ||
+      reportInfo?.reportContent ||
+      '';
+    const replaced = replaceSectionInMarkdown(
+      currentMd,
+      snapshot.content,
+      sectionTitle,
+    );
+    const nextMd = replaced || snapshot.content;
+    syncEditorContent(nextMd);
+    await editReport(nextMd);
+    setDiffSnapshot(null);
+    Toast(
+      'success',
+      I18N.template(I18N.esg.collabVersionRestoreSectionSuccess, {
+        val1: sectionTitle,
+        val2: snapshot.label,
+      }),
+    );
+  };
+
+  const exportReviewWord = async () => {
+    await editorRef.current?.submitReport?.().catch(() => {});
+    const fileBaseName = `${reportName || 'ESGReport'}_review`;
+    const editorHtml = readCurrentEditorHtml();
+    const commentsHtml = (collabState?.comments || [])
+      .map(
+        c =>
+          `<tr><td>${escapeHtml(c.sectionTitle)}</td><td>${escapeHtml(
+            c.authorName,
+          )}</td><td>${escapeHtml(c.quoteText || '-')}</td><td>${escapeHtml(
+            c.content,
+          )}</td><td>${c.resolved ? 'Resolved' : 'Open'}</td></tr>`,
+      )
+      .join('');
+    const suggestionsHtml = (collabState?.suggestions || [])
+      .map(
+        s =>
+          `<tr><td>${escapeHtml(s.sectionTitle)}</td><td>${escapeHtml(
+            s.authorName,
+          )}</td><td style="text-decoration:line-through;color:#991b1b;">${escapeHtml(
+            s.originalText,
+          )}</td><td style="color:#065f46;">${escapeHtml(
+            s.suggestedText,
+          )}</td><td>${escapeHtml(s.status)}</td></tr>`,
+      )
+      .join('');
+    const appendixHtml = `<hr/><h2>${escapeHtml(
+      I18N.esg.collabTabComments,
+    )}</h2><table><thead><tr><th>Section</th><th>Author</th><th>Quote</th><th>Comment</th><th>Status</th></tr></thead><tbody>${commentsHtml}</tbody></table><h2>${escapeHtml(
+      I18N.esg.collabTabRevisions,
+    )}</h2><table><thead><tr><th>Section</th><th>Author</th><th>Original</th><th>Suggested</th><th>Status</th></tr></thead><tbody>${suggestionsHtml}</tbody></table>`;
+    const blob = buildWordBlobFromHtml(
+      fileBaseName,
+      `${editorHtml}${appendixHtml}`,
+    );
+    saveAs(blob, `${fileBaseName}.docx`);
+    Toast('success', I18N.esg.collabExportReviewSuccess);
+  };
 
   const getLangLabel = (lang: ReportTranslateLang) => {
     if (lang === 'en-US') return I18N.esg.translateToEnUs;
@@ -400,7 +809,7 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
 
     const p = new HocuspocusProvider({
       websocketProvider: socket,
-      name: hocuspocusId(id),
+      name: hocuspocusId(id, currentLang),
     });
 
     setProvider(p);
@@ -408,7 +817,7 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
     return () => {
       p.detach();
     };
-  }, [socket, id]);
+  }, [socket, id, currentLang]);
 
   if (!provider) {
     return false;
@@ -467,9 +876,100 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
             >
               <IconAlibaba type='icon-a-icon_return' />
             </div>
-            {reportName}
+            <span className={styles.titleText}>{reportName}</span>
+            {collabState && collabState.sections.length > 0 && (
+              <Tag
+                color='cyan'
+                className={styles.progressTag}
+                onClick={() => {
+                  setCollabDrawerTab('sections');
+                  setCollabDrawerOpen(true);
+                }}
+              >
+                {I18N.template(I18N.esg.collabProgressText, {
+                  val1: collabState.sections.filter(s => s.status === 'locked')
+                    .length,
+                  val2: collabState.sections.length,
+                })}
+              </Tag>
+            )}
           </div>
           <div className={styles.rightBtns}>
+            {!syncToHocuspocus && collabState && currentActor && (
+              <div className={styles.collabHeaderGroup}>
+                <Avatar.Group maxCount={4} size={28}>
+                  {onlineMembers.map(member => (
+                    <Tooltip
+                      key={member.id}
+                      title={`${member.name} (${getRoleLabel(member.role)})${
+                        member.activeHeading ? ` · ${member.activeHeading}` : ''
+                      }`}
+                    >
+                      <Avatar
+                        size={28}
+                        style={{
+                          backgroundColor: member.color,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => handleFollowMember(member)}
+                      >
+                        {member.name.slice(0, 1)}
+                      </Avatar>
+                    </Tooltip>
+                  ))}
+                </Avatar.Group>
+                <Segmented
+                  size='small'
+                  disabled={isReadOnlyRole}
+                  value={
+                    isReadOnlyRole
+                      ? 'readonly'
+                      : collabState.suggestingMode
+                      ? 'suggest'
+                      : 'edit'
+                  }
+                  onChange={val => {
+                    updateCollabState(prev => ({
+                      ...prev,
+                      suggestingMode: val === 'suggest',
+                    }));
+                  }}
+                  options={
+                    isReadOnlyRole
+                      ? [
+                          {
+                            label: I18N.esg.collabModeReadOnly,
+                            value: 'readonly',
+                          },
+                        ]
+                      : [
+                          { label: I18N.esg.collabModeEdit, value: 'edit' },
+                          {
+                            label: I18N.esg.collabModeSuggest,
+                            value: 'suggest',
+                          },
+                        ]
+                  }
+                />
+                <Button
+                  className={styles.actionBtn}
+                  icon={<UsergroupAddOutlined />}
+                  onClick={() => setShareModalOpen(true)}
+                >
+                  {I18N.esg.collabShareBtn}
+                </Button>
+                <Badge count={openCollabBadgeCount} size='small'>
+                  <Button
+                    className={styles.actionBtn}
+                    type={collabDrawerOpen ? 'primary' : 'default'}
+                    icon={<TeamOutlined />}
+                    onClick={() => setCollabDrawerOpen(prev => !prev)}
+                  >
+                    {I18N.esg.collabBtn}
+                  </Button>
+                </Badge>
+              </div>
+            )}
             {!syncToHocuspocus && (
               <Dropdown
                 trigger={['click']}
@@ -542,6 +1042,12 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
                         onClick: () => downloadReport('word'),
                       },
                       {
+                        key: 'word-review',
+                        icon: <EditOutlined />,
+                        label: I18N.esg.collabExportReviewOpt,
+                        onClick: () => exportReviewWord(),
+                      },
+                      {
                         key: 'pdf',
                         icon: <FilePdfOutlined />,
                         label: I18N.esg.exportPdf,
@@ -567,6 +1073,25 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
             {I18N.esg.inAiGeneration}
           </div>
         )}
+        {!syncToHocuspocus && currentActor && isReadOnlyRole && (
+          <Alert
+            banner
+            type='info'
+            message={I18N.template(I18N.esg.collabReadOnlyBanner, {
+              val1: `${currentActor.name} · ${getRoleLabel(currentActor.role)}`,
+            })}
+          />
+        )}
+        {!syncToHocuspocus &&
+          currentActor &&
+          !isReadOnlyRole &&
+          collabState?.suggestingMode && (
+            <Alert
+              banner
+              type='warning'
+              message={I18N.esg.collabSuggestBanner}
+            />
+          )}
         {socket && provider && !!reportContent && (
           <SimpleEditor
             key={`editor-${editorVersion}`}
@@ -581,7 +1106,156 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
             }}
             editReport={editReport}
             reportContent={reportContent}
+            readOnlyOverride={isReadOnlyRole}
+            sectionBadges={sectionBadges}
+            onQuickComment={
+              currentActor?.role === 'viewer'
+                ? undefined
+                : (text, sectionTitle) => {
+                    setDraftQuote({ text, sectionTitle });
+                    setCollabDrawerTab('comments');
+                    setCollabDrawerOpen(true);
+                  }
+            }
+            onQuickSuggest={
+              currentActor?.role === 'viewer'
+                ? undefined
+                : (text, sectionTitle) => {
+                    setDraftQuote({ text, sectionTitle });
+                    setCollabDrawerTab('revisions');
+                    setCollabDrawerOpen(true);
+                  }
+            }
           />
+        )}
+        {collabState && currentActor && (
+          <>
+            <CollaborationDrawer
+              open={collabDrawerOpen}
+              activeTab={collabDrawerTab}
+              state={collabState}
+              currentActor={currentActor}
+              draftQuote={draftQuote}
+              onClearDraftQuote={() => setDraftQuote(null)}
+              onChangeTab={setCollabDrawerTab}
+              onClose={() => setCollabDrawerOpen(false)}
+              onSwitchActor={memberId =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  currentActorId: memberId,
+                }))
+              }
+              onLocateSection={handleLocateSection}
+              onUpdateSection={handleUpdateSection}
+              onRemindOwner={handleRemindOwner}
+              onSimulateAiLock={handleSimulateAiLock}
+              onSyncPreResearch={handleSyncPreResearch}
+              onCreateComment={(comment: ReportCommentThread) =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  comments: [comment, ...prev.comments],
+                }))
+              }
+              onReplyComment={(commentId, content) =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  comments: prev.comments.map(c =>
+                    c.id === commentId
+                      ? {
+                          ...c,
+                          replies: [
+                            ...c.replies,
+                            {
+                              id: `rep-${uuid().slice(0, 6)}`,
+                              authorId: currentActor.id,
+                              authorName: currentActor.name,
+                              content,
+                              createdAt: dayjs().format('MM-DD HH:mm'),
+                            },
+                          ],
+                        }
+                      : c,
+                  ),
+                }))
+              }
+              onToggleResolveComment={commentId =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  comments: prev.comments.map(c =>
+                    c.id === commentId ? { ...c, resolved: !c.resolved } : c,
+                  ),
+                }))
+              }
+              onCreateSuggestion={(suggestion: TrackChangeSuggestion) =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  suggestions: [suggestion, ...prev.suggestions],
+                }))
+              }
+              onResolveSuggestion={handleResolveSuggestion}
+              onSaveSnapshot={label => {
+                pushSnapshot(
+                  label,
+                  'manual',
+                  I18N.template(I18N.esg.collabCurrentActorTip, {
+                    val1: currentActor.name,
+                    val2: getRoleLabel(currentActor.role),
+                  }),
+                );
+                Toast(
+                  'success',
+                  I18N.template(I18N.esg.collabVersionSavedTip, {
+                    val1: label,
+                  }),
+                );
+              }}
+              onOpenDiff={snapshot => setDiffSnapshot(snapshot)}
+              onRestoreAll={handleRestoreAll}
+            />
+            <MemberShareModal
+              open={shareModalOpen}
+              reportId={Number(id)}
+              roomName={roomName}
+              members={collabState.members}
+              canManage={currentActor.role === 'admin'}
+              onClose={() => setShareModalOpen(false)}
+              onAddMember={member =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  members: [...prev.members, member],
+                }))
+              }
+              onChangeRole={(memberId: string, role: CollaboratorRole) =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  members: prev.members.map(m =>
+                    m.id === memberId ? { ...m, role } : m,
+                  ),
+                }))
+              }
+              onRemoveMember={memberId =>
+                updateCollabState(prev => ({
+                  ...prev,
+                  members: prev.members.filter(m => m.id !== memberId),
+                }))
+              }
+              onSyncPreResearch={handleSyncPreResearch}
+            />
+            <VersionDiffModal
+              open={Boolean(diffSnapshot)}
+              snapshot={diffSnapshot}
+              currentMarkdown={
+                latestContentRef.current ||
+                reportContent ||
+                reportInfo?.reportContent ||
+                ''
+              }
+              canRestore={currentActor.role === 'admin'}
+              onClose={() => setDiffSnapshot(null)}
+              onRestoreAll={handleRestoreAll}
+              onRestoreSection={handleRestoreSection}
+            />
+          </>
         )}
       </div>
     </FullscreenModal>
