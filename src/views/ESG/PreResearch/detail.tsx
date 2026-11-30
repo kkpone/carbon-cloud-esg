@@ -321,9 +321,13 @@ export const PreResearchDetail: FC = () => {
               <Tag color='geekblue'>{project.listingType}</Tag>
             </div>
             <div className={styles.projectMeta}>
-              {`${project.companyName} · ${
-                project.industry
-              } · ${project.standards.join(' / ')}`}
+              {[
+                project.companyName,
+                project.industry,
+                project.standards.join(' / '),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </div>
           </div>
         </div>

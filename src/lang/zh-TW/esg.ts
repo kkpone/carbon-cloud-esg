@@ -361,7 +361,7 @@ export default {
   exportWord: '導出 Word (.docx)',
   exportPdf: '導出 PDF (.pdf)',
   exportPdfPrintTip: '已打開 PDF 導出列印視窗，請選擇「另存為 PDF」',
-  preResearchMenu: '前期調研與訪談',
+  preResearchMenu: '調研訪談',
   preResearchTitle: 'ESG 報告階段一：前期調研與訪談',
   preResearchSubtitle:
     '先摸底（看自身/看監管/看同業），再訪談，自動沉澱差距診斷、同業對標與分部門訪談提綱',

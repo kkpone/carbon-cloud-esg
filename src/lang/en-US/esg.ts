@@ -382,7 +382,7 @@ export default {
   exportWord: 'Export Word (.docx)',
   exportPdf: 'Export PDF (.pdf)',
   exportPdfPrintTip: 'Opened print dialog; choose "Save as PDF" to export',
-  preResearchMenu: 'Pre-Research & Interviews',
+  preResearchMenu: 'Research & Interviews',
   preResearchTitle: 'ESG Stage 1: Pre-Research & Stakeholder Interviews',
   preResearchSubtitle:
     'Assess internal baselines, regulations, and peers to generate gap diagnosis, peer benchmarks, and department interview guides',
