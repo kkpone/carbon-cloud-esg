@@ -10,7 +10,7 @@ import {
   PreResearchProject,
 } from './types';
 
-const STORAGE_KEY = 'esg_pre_research_projects_v1';
+const STORAGE_KEY = 'esg_pre_research_projects_v2';
 
 export const DEFAULT_STANDARD_OPTIONS = [
   '沪深北交易所《可持续发展报告指引》',
@@ -90,35 +90,47 @@ export const DEFAULT_DEPARTMENTS: DepartmentDutyItem[] = [
   },
 ];
 
-const buildSamplePeers = (): PeerCompanyItem[] => [
-  {
-    id: 'peer-a',
-    name: '行业龙头A（A+H股）',
-    tag: '行业龙头·A+H股',
-    listingMarket: 'A+H股',
-    ratingSummary: 'MSCI AA / CSA 68分',
-    reportFileName: '标杆A_2025年度ESG报告.pdf',
-    selected: true,
-  },
-  {
-    id: 'peer-b',
-    name: '直接竞对B（A股）',
-    tag: '直接竞对·A股',
-    listingMarket: '上交所主板',
-    ratingSummary: 'Wind AA / EcoVadis 银牌',
-    reportFileName: '标杆B_2025可持续发展报告.pdf',
-    selected: true,
-  },
-  {
-    id: 'peer-c',
-    name: '出海标杆C（科创板）',
-    tag: '出海标杆·科创板',
-    listingMarket: '科创板',
-    ratingSummary: 'MSCI A / EcoVadis 金牌',
-    reportFileName: '标杆C_2025ESG及气候报告.pdf',
-    selected: true,
-  },
-];
+export const buildRecommendedPeers = (
+  project?: Pick<
+    PreResearchProject,
+    'companyName' | 'industry' | 'listingType'
+  >,
+): PeerCompanyItem[] => {
+  const market =
+    project?.listingType?.includes('港') ||
+    project?.listingType?.includes('HKEX')
+      ? '港股'
+      : 'A股';
+  return [
+    {
+      id: 'peer-a',
+      name: '行业龙头A（A+H股）',
+      tag: '行业龙头·A+H股',
+      listingMarket: 'A+H股',
+      ratingSummary: 'MSCI AA / CSA 68分',
+      reportFileName: '标杆A_2025年度ESG报告.pdf',
+      selected: true,
+    },
+    {
+      id: 'peer-b',
+      name: '直接竞对B（A股）',
+      tag: `直接竞对·${market}`,
+      listingMarket: market === '港股' ? '港交所主板' : '上交所主板',
+      ratingSummary: 'Wind AA / EcoVadis 银牌',
+      reportFileName: '标杆B_2025可持续发展报告.pdf',
+      selected: true,
+    },
+    {
+      id: 'peer-c',
+      name: '出海标杆C（科创板）',
+      tag: '出海标杆·科创板',
+      listingMarket: '科创板',
+      ratingSummary: 'MSCI A / EcoVadis 金牌',
+      reportFileName: '标杆C_2025ESG及气候报告.pdf',
+      selected: true,
+    },
+  ];
+};
 
 export const buildGeneratedGaps = (
   project: Pick<
@@ -308,7 +320,7 @@ export const buildGeneratedBenchmarks = (
   highlightCases: HighlightCaseItem[];
 } => {
   const basePeers =
-    project.peers.length > 0 ? project.peers : buildSamplePeers();
+    project.peers.length > 0 ? project.peers : buildRecommendedPeers();
   const selectedPeers = basePeers.filter(p => p.selected !== false);
   const peers = selectedPeers.length > 0 ? selectedPeers : basePeers;
   const val = (idx: number, vals: string[]) =>
@@ -874,7 +886,6 @@ export const buildGeneratedInterviews = (
 };
 
 export const createDefaultSampleProject = (): PreResearchProject => {
-  const peers = buildSamplePeers();
   const base: PreResearchProject = {
     id: 'pr-sample-9001',
     projectName: '绿源智造 2025年度 ESG 阶段一调研（示例）',
@@ -918,16 +929,13 @@ export const createDefaultSampleProject = (): PreResearchProject => {
       'ISSB (IFRS S1/S2)',
     ],
     ratings: ['MSCI', 'S&P CSA', 'EcoVadis'],
-    peers,
+    peers: [],
     gapItems: [],
     benchmarkRows: [],
     highlightCases: [],
     interviewQuestions: [],
   };
   base.gapItems = buildGeneratedGaps(base);
-  const bm = buildGeneratedBenchmarks(base);
-  base.benchmarkRows = bm.benchmarkRows;
-  base.highlightCases = bm.highlightCases;
   base.interviewQuestions = buildGeneratedInterviews(base);
   return base;
 };
@@ -949,26 +957,7 @@ const readStore = (): PreResearchProject[] => {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
-    let migrated = false;
-    const next = parsed.map(item => {
-      if (
-        item.id === 'pr-sample-9001' &&
-        (item.benchmarkRows?.length || 0) < 18
-      ) {
-        migrated = true;
-        const refreshed = buildGeneratedBenchmarks(item);
-        return {
-          ...item,
-          benchmarkRows: refreshed.benchmarkRows,
-          highlightCases: refreshed.highlightCases,
-        };
-      }
-      return item;
-    });
-    if (migrated) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    }
-    return next;
+    return parsed;
   } catch {
     return [createDefaultSampleProject()];
   }

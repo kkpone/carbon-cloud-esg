@@ -495,4 +495,11 @@ export default {
   preResearchCluesSummary: '官网及年报线索（用于免问已知信息）',
   preResearchSelectPeersTitle: '选择对标企业',
   preResearchAiAnalyzeBtn: 'AI分析',
+  preResearchAiRecommendPeersBtn: 'AI 推荐 3 家对标企业',
+  preResearchAiRecommendPeersTip:
+    '已为您推荐 3 家同业对标企业，确认勾选后点击「AI分析」生成对标矩阵',
+  preResearchPeersEmptyTip:
+    '尚未添加对标企业，可手动输入企业名称添加或点击「AI 推荐 3 家对标企业」',
+  preResearchBenchmarkEmptyTip:
+    '请先添加并确认对标企业，再点击右上角「AI分析」生成 18 项同业对标矩阵',
 };

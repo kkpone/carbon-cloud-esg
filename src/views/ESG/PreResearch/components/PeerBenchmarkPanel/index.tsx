@@ -2,14 +2,11 @@ import {
   CheckOutlined,
   DownloadOutlined,
   FileWordOutlined,
-  SyncOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import { Button, Card, Empty, Input, Switch, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
-
-import { Toast } from '@/utils';
 
 import styles from './index.module.less';
 import {
@@ -26,16 +23,12 @@ export interface IPeerBenchmarkPanelProps {
   project: PreResearchProject;
   onChangeRows: (rows: PeerBenchmarkRow[]) => void;
   onChangeCases: (cases: HighlightCaseItem[]) => void;
-  onRegenerate: () => void;
-  generating: boolean;
 }
 
 export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
   project,
   onChangeRows,
   onChangeCases,
-  onRegenerate,
-  generating,
 }) => {
   const [blindOnly, setBlindOnly] = useState(false);
 
@@ -43,14 +36,6 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
     () => project.peers.filter(p => p.selected !== false),
     [project.peers],
   );
-
-  const handleConfirmGenerate = () => {
-    if (selectedPeers.length === 0) {
-      Toast('warn', I18N.esg.preResearchSelectAtLeastOnePeer);
-      return;
-    }
-    onRegenerate();
-  };
 
   const visibleRows = useMemo(
     () =>
@@ -145,6 +130,14 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
     },
   ];
 
+  if (project.benchmarkRows.length === 0) {
+    return (
+      <div className={styles.emptyPanel}>
+        <Empty description={I18N.esg.preResearchBenchmarkEmptyTip} />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.toolbar}>
@@ -153,13 +146,6 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
           <span>{I18N.esg.preResearchBlindSpotOnly}</span>
         </div>
         <div className={styles.actions}>
-          <Button
-            icon={<SyncOutlined />}
-            loading={generating}
-            onClick={handleConfirmGenerate}
-          >
-            {I18N.esg.preResearchGenerateBenchmark}
-          </Button>
           <Button
             icon={<DownloadOutlined />}
             onClick={() => exportPeerBenchmarkExcel(project)}
@@ -176,17 +162,13 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
         </div>
       </div>
 
-      {visibleRows.length === 0 ? (
-        <Empty description={I18N.esg.preResearchConfirmPeersTip} />
-      ) : (
-        <Table
-          rowKey='id'
-          columns={columns}
-          dataSource={visibleRows}
-          pagination={false}
-          scroll={{ x: 1150 }}
-        />
-      )}
+      <Table
+        rowKey='id'
+        columns={columns}
+        dataSource={visibleRows}
+        pagination={false}
+        scroll={{ x: 1150 }}
+      />
 
       <Card size='small' title={I18N.esg.preResearchHighlightPool}>
         <div className={styles.caseGrid}>

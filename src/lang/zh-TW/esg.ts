@@ -495,4 +495,11 @@ export default {
   preResearchCluesSummary: '官網及年報線索（用於免問已知資訊）',
   preResearchSelectPeersTitle: '選擇對標企業',
   preResearchAiAnalyzeBtn: 'AI分析',
+  preResearchAiRecommendPeersBtn: 'AI 推薦 3 家對標企業',
+  preResearchAiRecommendPeersTip:
+    '已為您推薦 3 家同業對標企業，確認勾選後點擊「AI分析」生成對標矩陣',
+  preResearchPeersEmptyTip:
+    '尚未添加對標企業，可手動輸入企業名稱添加或點擊「AI 推薦 3 家對標企業」',
+  preResearchBenchmarkEmptyTip:
+    '請先添加並確認對標企業，再點擊右上角「AI分析」生成 18 項同業對標矩陣',
 };

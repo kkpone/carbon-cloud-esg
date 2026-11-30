@@ -1,6 +1,7 @@
 import {
   DeleteOutlined,
   PlusOutlined,
+  RobotOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
@@ -22,6 +23,7 @@ import { Toast, uuid } from '@/utils';
 
 import styles from './index.module.less';
 import {
+  buildRecommendedPeers,
   DEFAULT_RATING_OPTIONS,
   DEFAULT_STANDARD_OPTIONS,
 } from '../../mockService';
@@ -111,6 +113,18 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
     };
     updateField('peers', [...project.peers, peer]);
     setNewPeerName('');
+  };
+
+  const handleRecommendPeers = () => {
+    const recommended = buildRecommendedPeers(project);
+    const existingNames = new Set(project.peers.map(p => p.name));
+    const toAppend = recommended.filter(p => !existingNames.has(p.name));
+    const nextPeers =
+      toAppend.length > 0
+        ? [...project.peers, ...toAppend]
+        : project.peers.map(p => ({ ...p, selected: true }));
+    updateField('peers', nextPeers);
+    Toast('success', I18N.esg.preResearchAiRecommendPeersTip);
   };
 
   const deptColumns: ColumnsType<DepartmentDutyItem> = [
@@ -360,52 +374,62 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
             <Input
               value={newPeerName}
               onChange={e => setNewPeerName(e.target.value)}
+              onPressEnter={handleAddPeer}
               placeholder={I18N.esg.preResearchCompanyName}
               style={{ width: 220 }}
             />
             <Button icon={<PlusOutlined />} onClick={handleAddPeer}>
               {I18N.esg.preResearchAddPeer}
             </Button>
+            <Button icon={<RobotOutlined />} onClick={handleRecommendPeers}>
+              {I18N.esg.preResearchAiRecommendPeersBtn}
+            </Button>
           </div>
-          <div className={styles.peerCards}>
-            {project.peers.map(peer => (
-              <div key={peer.id} className={styles.peerCard}>
-                <div className={styles.peerCardHead}>
-                  <Checkbox
-                    checked={peer.selected !== false}
-                    onChange={e =>
-                      updateField(
-                        'peers',
-                        project.peers.map(p =>
-                          p.id === peer.id
-                            ? { ...p, selected: e.target.checked }
-                            : p,
-                        ),
-                      )
-                    }
-                  >
-                    <span className={styles.peerName}>{peer.name}</span>
-                  </Checkbox>
-                  <Button
-                    type='text'
-                    danger
-                    size='small'
-                    icon={<DeleteOutlined />}
-                    onClick={() =>
-                      updateField(
-                        'peers',
-                        project.peers.filter(p => p.id !== peer.id),
-                      )
-                    }
-                  />
+          {project.peers.length === 0 ? (
+            <div className={styles.peerEmptyHint}>
+              {I18N.esg.preResearchPeersEmptyTip}
+            </div>
+          ) : (
+            <div className={styles.peerCards}>
+              {project.peers.map(peer => (
+                <div key={peer.id} className={styles.peerCard}>
+                  <div className={styles.peerCardHead}>
+                    <Checkbox
+                      checked={peer.selected !== false}
+                      onChange={e =>
+                        updateField(
+                          'peers',
+                          project.peers.map(p =>
+                            p.id === peer.id
+                              ? { ...p, selected: e.target.checked }
+                              : p,
+                          ),
+                        )
+                      }
+                    >
+                      <span className={styles.peerName}>{peer.name}</span>
+                    </Checkbox>
+                    <Button
+                      type='text'
+                      danger
+                      size='small'
+                      icon={<DeleteOutlined />}
+                      onClick={() =>
+                        updateField(
+                          'peers',
+                          project.peers.filter(p => p.id !== peer.id),
+                        )
+                      }
+                    />
+                  </div>
+                  <div className={styles.peerMeta}>
+                    <Tag color='geekblue'>{peer.tag}</Tag>
+                    <span>{peer.ratingSummary}</span>
+                  </div>
                 </div>
-                <div className={styles.peerMeta}>
-                  <Tag color='geekblue'>{peer.tag}</Tag>
-                  <span>{peer.ratingSummary}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
