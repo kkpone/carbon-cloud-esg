@@ -21,6 +21,7 @@ import {
   buildGeneratedBenchmarks,
   buildGeneratedGaps,
   buildGeneratedInterviews,
+  buildRecommendedPeers,
   createDefaultSampleProject,
   getLocalPreResearchById,
   saveLocalPreResearchProject,
@@ -180,8 +181,13 @@ export const PreResearchDetail: FC = () => {
     if (!project) return;
     setGenerating(true);
     try {
+      const peers =
+        project.peers.length > 0
+          ? project.peers
+          : buildRecommendedPeers(project);
+      const projectWithPeers = { ...project, peers };
       let gapItems = buildGeneratedGaps(project);
-      let bm = buildGeneratedBenchmarks(project);
+      let bm = buildGeneratedBenchmarks(projectWithPeers);
       let interviewQuestions = buildGeneratedInterviews({
         ...project,
         gapItems,
@@ -211,6 +217,7 @@ export const PreResearchDetail: FC = () => {
       await persistProject({
         ...project,
         status: 'completed',
+        peers,
         gapItems,
         benchmarkRows: bm.benchmarkRows,
         highlightCases: bm.highlightCases,
@@ -418,6 +425,10 @@ export const PreResearchDetail: FC = () => {
                           size='small'
                           icon={<RocketOutlined />}
                           loading={generating}
+                          disabled={
+                            project.peers.filter(p => p.selected !== false)
+                              .length === 0
+                          }
                           onClick={handleGenerateBenchmark}
                         >
                           {I18N.esg.preResearchAiAnalyzeBtn}
@@ -439,8 +450,6 @@ export const PreResearchDetail: FC = () => {
                       onChangeCases={highlightCases =>
                         persistProject({ ...project, highlightCases })
                       }
-                      onRegenerate={handleGenerateBenchmark}
-                      generating={generating}
                     />
                   </div>
                 ),

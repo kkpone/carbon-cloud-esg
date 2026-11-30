@@ -521,4 +521,11 @@ export default {
   preResearchCluesSummary: 'Website & Annual Report Clues (Skip Known Facts)',
   preResearchSelectPeersTitle: 'Select Benchmark Peers',
   preResearchAiAnalyzeBtn: 'AI Analyze',
+  preResearchAiRecommendPeersBtn: 'AI Recommend 3 Peers',
+  preResearchAiRecommendPeersTip:
+    'Recommended 3 peer companies. Confirm selection and click AI Analyze.',
+  preResearchPeersEmptyTip:
+    'No benchmark peers yet. Add one manually or click AI Recommend 3 Peers.',
+  preResearchBenchmarkEmptyTip:
+    'Add and confirm benchmark peers above, then click AI Analyze to generate the 18-item matrix.',
 };
