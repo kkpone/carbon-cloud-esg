@@ -1,5 +1,4 @@
 import {
-  CheckCircleOutlined,
   CheckOutlined,
   DownloadOutlined,
   FilePdfOutlined,
@@ -17,6 +16,7 @@ import {
   exportPeerBenchmarkWord,
 } from '../../exportUtils';
 import {
+  CrawledPeerReportItem,
   HighlightCaseItem,
   PeerBenchmarkRow,
   PreResearchProject,
@@ -39,6 +39,35 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
 
   const activePeers = project.peers;
   const crawledReports = project.crawledPeerReports || [];
+
+  const crawledColumns: ColumnsType<CrawledPeerReportItem> = [
+    {
+      title: I18N.esg.preResearchReportNameCol,
+      dataIndex: 'fileName',
+      render: (_, record) => (
+        <div className={styles.materialTitleWrap}>
+          <FilePdfOutlined className={styles.pdfIcon} />
+          <span className={styles.materialFileName}>{record.fileName}</span>
+          {record.status === 'crawling' && (
+            <Tag icon={<SyncOutlined spin />} color='processing'>
+              {I18N.esg.preResearchCrawlingTag}
+            </Tag>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: I18N.esg.preResearchCompanyCol,
+      dataIndex: 'peerName',
+      width: 240,
+    },
+    {
+      title: I18N.esg.preResearchLanguageCol,
+      dataIndex: 'language',
+      width: 140,
+      render: (language: string) => <Tag color='blue'>{language}</Tag>,
+    },
+  ];
 
   const visibleRows = useMemo(
     () =>
@@ -155,40 +184,13 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
           })}
         </div>
       ) : (
-        <div className={styles.materialsGrid}>
-          {crawledReports.map(report => (
-            <div key={report.id} className={styles.materialCard}>
-              <div className={styles.materialHead}>
-                <div className={styles.materialTitleWrap}>
-                  <FilePdfOutlined className={styles.pdfIcon} />
-                  <span className={styles.materialFileName}>
-                    {report.fileName}
-                  </span>
-                </div>
-                {report.status === 'crawling' ? (
-                  <Tag icon={<SyncOutlined spin />} color='processing'>
-                    {I18N.esg.preResearchCrawlingTag}
-                  </Tag>
-                ) : (
-                  <Tag icon={<CheckCircleOutlined />} color='success'>
-                    {I18N.esg.preResearchCrawledDoneTag}
-                  </Tag>
-                )}
-              </div>
-              <div className={styles.materialSub}>
-                <span>{report.peerName}</span>
-                <Tag color='cyan'>{report.reportYear}</Tag>
-              </div>
-              <div className={styles.materialMeta}>
-                {I18N.template(I18N.esg.preResearchCrawledMeta, {
-                  val1: report.source,
-                  val2: report.pages,
-                  val3: report.language,
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+        <Table
+          rowKey='id'
+          size='small'
+          pagination={false}
+          columns={crawledColumns}
+          dataSource={crawledReports}
+        />
       )}
     </Card>
   );

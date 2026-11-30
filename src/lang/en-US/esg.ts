@@ -537,4 +537,7 @@ export default {
   preResearchCrawlingTag: 'Crawling',
   preResearchCrawledDoneTag: 'Auto-Crawled',
   preResearchCrawledMeta: '{val1} · {val2} pages · {val3}',
+  preResearchReportNameCol: 'ESG Report Name',
+  preResearchCompanyCol: 'Company',
+  preResearchLanguageCol: 'Language',
 };

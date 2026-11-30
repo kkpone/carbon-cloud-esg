@@ -511,4 +511,7 @@ export default {
   preResearchCrawlingTag: '自动爬取中',
   preResearchCrawledDoneTag: '已自动爬取',
   preResearchCrawledMeta: '{val1} · {val2}页 · {val3}',
+  preResearchReportNameCol: 'ESG 报告名称',
+  preResearchCompanyCol: '所属公司',
+  preResearchLanguageCol: '语言',
 };
