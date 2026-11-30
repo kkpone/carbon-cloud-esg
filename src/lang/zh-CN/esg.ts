@@ -497,9 +497,18 @@ export default {
   preResearchAiAnalyzeBtn: 'AI分析',
   preResearchAiRecommendPeersBtn: 'AI 推荐 3 家对标企业',
   preResearchAiRecommendPeersTip:
-    '已为您推荐 3 家同业对标企业，确认勾选后点击「AI分析」生成对标矩阵',
+    '已为您推荐 3 家同业对标企业，确认后点击「AI分析」自动爬取当前年份 ESG 报告并生成对标矩阵',
   preResearchPeersEmptyTip:
     '尚未添加对标企业，可手动输入企业名称添加或点击「AI 推荐 3 家对标企业」',
   preResearchBenchmarkEmptyTip:
     '请先添加并确认对标企业，再点击右上角「AI分析」生成 18 项同业对标矩阵',
+  preResearchCrawledMaterialsTitle: '同业 ESG 报告资料区',
+  preResearchCrawledMaterialsCount: '已爬取 {val1} 份 {val2} 年度 ESG 报告',
+  preResearchCrawledMaterialsEmpty:
+    '点击上方「AI分析」后，将自动爬取所选企业 {val1} 年度 ESG 报告并展示在此处',
+  preResearchCrawlingProgressTip:
+    '正在自动爬取所选对标企业的 {val1} 年度 ESG 报告并提取 18 项对标指标...',
+  preResearchCrawlingTag: '自动爬取中',
+  preResearchCrawledDoneTag: '已自动爬取',
+  preResearchCrawledMeta: '{val1} · {val2}页 · {val3}',
 };

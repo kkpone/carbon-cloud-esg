@@ -497,9 +497,18 @@ export default {
   preResearchAiAnalyzeBtn: 'AI分析',
   preResearchAiRecommendPeersBtn: 'AI 推薦 3 家對標企業',
   preResearchAiRecommendPeersTip:
-    '已為您推薦 3 家同業對標企業，確認勾選後點擊「AI分析」生成對標矩陣',
+    '已為您推薦 3 家同業對標企業，確認後點擊「AI分析」自動爬取當前年份 ESG 報告並生成對標矩陣',
   preResearchPeersEmptyTip:
     '尚未添加對標企業，可手動輸入企業名稱添加或點擊「AI 推薦 3 家對標企業」',
   preResearchBenchmarkEmptyTip:
     '請先添加並確認對標企業，再點擊右上角「AI分析」生成 18 項同業對標矩陣',
+  preResearchCrawledMaterialsTitle: '同業 ESG 報告資料區',
+  preResearchCrawledMaterialsCount: '已爬取 {val1} 份 {val2} 年度 ESG 報告',
+  preResearchCrawledMaterialsEmpty:
+    '點擊上方「AI分析」後，將自動爬取所選企業 {val1} 年度 ESG 報告並展示在此處',
+  preResearchCrawlingProgressTip:
+    '正在自動爬取所選對標企業的 {val1} 年度 ESG 報告並提取 18 項對標指標...',
+  preResearchCrawlingTag: '自動爬取中',
+  preResearchCrawledDoneTag: '已自動爬取',
+  preResearchCrawledMeta: '{val1} · {val2}頁 · {val3}',
 };

@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 
 import {
+  CrawledPeerReportItem,
   DepartmentDutyItem,
   GapDiagnosisItem,
   HighlightCaseItem,
@@ -109,7 +110,6 @@ export const buildRecommendedPeers = (
       listingMarket: 'A+H股',
       ratingSummary: 'MSCI AA / CSA 68分',
       reportFileName: '标杆A_2025年度ESG报告.pdf',
-      selected: true,
     },
     {
       id: 'peer-b',
@@ -118,7 +118,6 @@ export const buildRecommendedPeers = (
       listingMarket: market === '港股' ? '港交所主板' : '上交所主板',
       ratingSummary: 'Wind AA / EcoVadis 银牌',
       reportFileName: '标杆B_2025可持续发展报告.pdf',
-      selected: true,
     },
     {
       id: 'peer-c',
@@ -127,9 +126,42 @@ export const buildRecommendedPeers = (
       listingMarket: '科创板',
       ratingSummary: 'MSCI A / EcoVadis 金牌',
       reportFileName: '标杆C_2025ESG及气候报告.pdf',
-      selected: true,
     },
   ];
+};
+
+export const buildCrawledPeerReports = (
+  project: Pick<PreResearchProject, 'period' | 'peers'>,
+  status: 'crawling' | 'done' = 'done',
+): CrawledPeerReportItem[] => {
+  const year = project.period || String(dayjs().year());
+  const now = dayjs().format('YYYY-MM-DD HH:mm');
+  const sources = [
+    '上交所/港交所公告与企业官网',
+    '巨潮资讯网 ESG 披露专区',
+    '企业官网可持续发展专栏',
+  ];
+  const pageCounts = [118, 86, 94];
+  const languages = ['中英双语', '中英双语', '中英双语'];
+  return project.peers.map((peer, idx) => {
+    const cleanName =
+      peer.name.replace(/（.*?）|(.*?)/g, '').trim() || peer.name;
+    const reportTitle = `《${peer.name} ${year}年度ESG报告》`;
+    const fileName = `${cleanName}_${year}年度ESG报告.pdf`;
+    return {
+      id: `crawl-${peer.id}-${year}`,
+      peerId: peer.id,
+      peerName: peer.name,
+      reportYear: year,
+      reportTitle,
+      fileName,
+      source: sources[idx % sources.length],
+      pages: pageCounts[idx % pageCounts.length],
+      language: languages[idx % languages.length],
+      crawledAt: now,
+      status,
+    };
+  });
 };
 
 export const buildGeneratedGaps = (
@@ -319,10 +351,8 @@ export const buildGeneratedBenchmarks = (
   benchmarkRows: PeerBenchmarkRow[];
   highlightCases: HighlightCaseItem[];
 } => {
-  const basePeers =
+  const peers =
     project.peers.length > 0 ? project.peers : buildRecommendedPeers();
-  const selectedPeers = basePeers.filter(p => p.selected !== false);
-  const peers = selectedPeers.length > 0 ? selectedPeers : basePeers;
   const val = (idx: number, vals: string[]) =>
     vals[idx] ?? vals[vals.length - 1];
   const mapPeers = (vals: string[]) =>
@@ -930,6 +960,7 @@ export const createDefaultSampleProject = (): PreResearchProject => {
     ],
     ratings: ['MSCI', 'S&P CSA', 'EcoVadis'],
     peers: [],
+    crawledPeerReports: [],
     gapItems: [],
     benchmarkRows: [],
     highlightCases: [],

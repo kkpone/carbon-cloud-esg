@@ -46,6 +46,20 @@ export interface PeerCompanyItem {
   selected?: boolean;
 }
 
+export interface CrawledPeerReportItem {
+  id: string;
+  peerId: string;
+  peerName: string;
+  reportYear: string;
+  reportTitle: string;
+  fileName: string;
+  source: string;
+  pages: number;
+  language: string;
+  crawledAt: string;
+  status: 'crawling' | 'done';
+}
+
 export interface GapDiagnosisItem {
   gap_id: string;
   esg_pillar: EsgPillar;
@@ -112,6 +126,7 @@ export interface PreResearchProject {
   ratings: string[];
   /** 看同业 */
   peers: PeerCompanyItem[];
+  crawledPeerReports?: CrawledPeerReportItem[];
   /** 交付物 1 */
   gapItems: GapDiagnosisItem[];
   /** 交付物 2 */
