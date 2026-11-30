@@ -361,7 +361,7 @@ export default {
   exportWord: '导出 Word (.docx)',
   exportPdf: '导出 PDF (.pdf)',
   exportPdfPrintTip: '已打开 PDF 导出打印窗口，请选择“另存为 PDF”',
-  preResearchMenu: '前期调研与访谈',
+  preResearchMenu: '调研访谈',
   preResearchTitle: 'ESG 报告阶段一：前期调研与访谈',
   preResearchSubtitle:
     '先摸底（看自身/看监管/看同业），再访谈，自动沉淀差距诊断、同业对标与分部门访谈提纲',

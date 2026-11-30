@@ -323,151 +323,258 @@ export const buildGeneratedBenchmarks = (
     {
       id: 'bm-1',
       dimensionGroup: '一、基本信息与鉴证',
-      metricName: '报告页数与发布语种',
-      selfValue: '62页；仅中文版',
+      metricName: '报告基础概况',
+      selfValue: `《${project.companyName}2024年度ESG报告》；62页；仅中文版（P1-P62）`,
       peerValues: mapPeers([
-        '118页；中英双语',
-        '86页；中英双语',
-        '94页；中英双语',
+        '《2025年度可持续发展报告》；118页；中英双语（P1-P118）',
+        '《2025年度ESG报告》；86页；中英双语（P1-P86）',
+        '《2025年度ESG及气候报告》；94页；中英双语（P1-P94）',
       ]),
       isPeerBlindSpot: peers.length >= 3,
       aiDiagnosis:
-        '【同业盲区】3家标杆均已同步发布中英双语版，建议本年至少配套输出英文版以支持出海客户审核',
+        '【同业盲区】3家标杆均已发布中英双语版且篇幅达86-118页，建议本年同步输出英文版回应出海客户与评级机构审核',
     },
     {
       id: 'bm-2',
       dimensionGroup: '一、基本信息与鉴证',
-      metricName: '对标披露准则矩阵',
-      selfValue: 'GRI Standards',
+      metricName: '遵循披露标准组合',
+      selfValue: 'GRI Standards（P3）',
       peerValues: mapPeers([
-        '上交所+港交所+ISSB+GRI',
-        '上交所+GRI',
-        '上交所+GRI+TCFD',
+        '上交所指引 + 港交所守则 + ISSB (S1/S2) + GRI（P4）',
+        '上交所指引 + GRI Standards + TCFD（P3）',
+        '上交所指引 + GRI + ISSB + 欧盟CSRD参考（P4）',
       ]),
       isPeerBlindSpot: false,
       aiDiagnosis:
-        '建议本年补齐《沪深北交易所指引》四支柱对标及ISSB气候财务影响披露',
+        '建议本年补齐《沪深北交易所可持续发展报告指引》与ISSB(IFRS S1/S2)对标索引，形成多准则披露组合',
     },
     {
       id: 'bm-3',
       dimensionGroup: '一、基本信息与鉴证',
-      metricName: '第三方独立鉴证 / 核查',
-      selfValue: '无第三方鉴证',
+      metricName: '第三方独立鉴证情况',
+      selfValue: '否；无第三方独立鉴证（上年报告未提及）',
       peerValues: mapPeers([
-        '毕马威有限鉴证（覆盖18项KPI）',
-        'SGS温室气体核查声明',
-        'TÜV莱茵独立鉴证',
+        '是；毕马威（KPMG）有限鉴证，覆盖18项核心KPI（P114）',
+        '是；SGS ISO 14064温室气体核查声明，覆盖范围一/二（P82）',
+        '是；TÜV莱茵独立有限鉴证，覆盖12项环境与安全指标（P90）',
       ]),
       isPeerBlindSpot: peers.length >= 3,
       aiDiagnosis:
-        '【同业盲区】竞对已全面引入外部鉴证或ISO 14064碳核查声明，建议本年优先落地温室气体核查',
+        '【同业盲区】3家标杆均已引入第三方独立鉴证或碳核查声明，建议本年优先落地温室气体排放第三方核查',
     },
     {
       id: 'bm-4',
-      dimensionGroup: '二、实质性议题与框架',
-      metricName: '双重实质性评估模型',
-      selfValue: '单维度重要性矩阵',
+      dimensionGroup: '一、基本信息与鉴证',
+      metricName: '主流ESG评级表现',
+      selfValue: 'Wind ESG BBB；暂未披露MSCI/EcoVadis/CDP得分（P6）',
       peerValues: mapPeers([
-        '财务×影响双重实质性+量化得分',
-        '双重实质性调研（回收1,200份）',
-        '双重实质性+四支柱映射主表',
+        'MSCI AA / 标普CSA 68分 / CDP气候变化B级（P8）',
+        'Wind AA / EcoVadis 银牌（66分）（P7）',
+        'MSCI A / EcoVadis 金牌（74分）/ CDP B级（P9）',
       ]),
       isPeerBlindSpot: peers.length >= 3,
       aiDiagnosis:
-        '【同业盲区】需升级为“财务实质性×影响实质性”二维评估，并在目录中显性映射核心议题四支柱',
+        '【同业盲区】标杆均在报告开篇集中展示国际主流评级得分，建议本年补齐EcoVadis与Wind ESG提分项并在首页露出',
     },
     {
       id: 'bm-5',
-      dimensionGroup: '三、双碳目标与KPI颗粒度',
-      metricName: '双碳目标与减排路径',
-      selfValue: '无定量减碳目标',
+      dimensionGroup: '二、实质性议题与目录架构',
+      metricName: '报告一级目录架构',
+      selfValue: '按传统E-S-G三章平铺：环境管理/员工与社会/公司治理（P2）',
       peerValues: mapPeers([
-        '2030年核心运营碳中和（已提交SBTi）',
-        '2030年单位产值碳排放较2023年降35%',
-        '2035年运营碳中和',
+        '按“战略专题+G-E-S”编排：可持续发展管治/双碳零碳专题/绿色制造/责任供应链/以人为本（P2）',
+        '按“G-E-S+特色专题”编排：稳健治理/绿色低碳/创新赋能/伙伴共赢（P2）',
+        '按“ISSB四支柱+业务主题”编排：ESG管治/应对气候变化/可持续产品/负责任运营（P2）',
       ]),
-      isPeerBlindSpot: peers.length >= 3,
+      isPeerBlindSpot: false,
       aiDiagnosis:
-        '【同业盲区】竞对均设立了带基准年与时间节点的量化减碳目标，访谈EHS与战略部需摸底阶段目标规划',
+        '建议优化为“管治前置（G）+年度特色专题+E/S核心章节”结构，突出业务战略融合度',
     },
     {
       id: 'bm-6',
-      dimensionGroup: '三、双碳目标与KPI颗粒度',
-      metricName: '绿电使用占比与自建光伏',
-      selfValue: '未披露绿电占比',
-      peerValues: mapPeers(['绿电占比 62%', '绿电占比 38%', '绿电占比 45%']),
+      dimensionGroup: '二、实质性议题与目录架构',
+      metricName: '双重实质性核心议题Top5',
+      selfValue: '单维度重要性矩阵；Top5未区分财务与影响维度（P16）',
+      peerValues: mapPeers([
+        '双重实质性（财务+影响）：应对气候变化、产品碳足迹、可持续供应链、职业健康安全、商业道德（P18）',
+        '双重实质性（财务+影响）：能源与碳排放、绿色研发、质量安全、员工发展、合规治理（P15）',
+        '双重实质性（财务+影响）：气候风险与CBAM、循环经济、供应链ESG、数据安全、ESG管治（P17）',
+      ]),
       isPeerBlindSpot: peers.length >= 3,
       aiDiagnosis:
-        '【同业盲区】3家竞对绿电占比均达38%以上，需在访谈中重点摸排屋顶光伏及绿证采购台账',
+        '【同业盲区】3家标杆均已升级“财务+影响”双重实质性评估，建议本年重做双重实质性调研并明确Top5核心议题',
     },
     {
       id: 'bm-7',
-      dimensionGroup: '三、双碳目标与KPI颗粒度',
-      metricName: '范围三排放与产品碳足迹',
-      selfValue: '仅披露范围一/二',
+      dimensionGroup: '二、实质性议题与目录架构',
+      metricName: '利益相关方沟通机制',
+      selfValue: '列示5类利益相关方，仅定性列出沟通渠道（P15）',
       peerValues: mapPeers([
-        '披露范围三8个类别',
-        '披露范围三3个类别',
-        '披露范围三5个类别及6款产品碳足迹',
+        '8类相关方（股东/客户/员工/供应商/政府/社区/机构/NGO），附年度沟通频次与闭环回应表（P16）',
+        '6类相关方，附1,200份问卷调研回收率及重点关切回应矩阵（P14）',
+        '7类相关方，单列欧洲大客户ESG尽调沟通机制与回应进展（P15）',
       ]),
-      isPeerBlindSpot: peers.length >= 3,
+      isPeerBlindSpot: false,
       aiDiagnosis:
-        '【同业盲区】建议本年至少启动范围三类别1（外购原料）与类别4（物流）盘查，补齐出海客户要求',
+        '建议补充客户、供应商及投资者的定量沟通频次与年度核心诉求回应结果',
     },
     {
       id: 'bm-8',
-      dimensionGroup: '四、社会与供应链亮点',
-      metricName: '供应商ESG准则签署与审核',
-      selfValue: '仅披露质量与交期考核',
+      dimensionGroup: '三、双碳目标与核心KPI颗粒度',
+      metricName: '双碳与绿电中长期目标',
+      selfValue: '仅定性倡导节能减排，无定量碳目标及绿电目标（P28）',
       peerValues: mapPeers([
-        '100%核心供应商签署，现场审计120家',
-        '85%主要供应商签环保廉洁协议',
-        '92%一级供应商完成ESG风险自评',
+        '2030年核心运营碳中和、2050年价值链净零；已提交SBTi承诺；2030年RE100绿电100%（P32）',
+        '2030年单位产值碳排放较2023年下降35%；2028年绿电占比超50%（P26）',
+        '2035年运营碳中和；2030年范围一/二排放较2022年降42%（P30）',
       ]),
       isPeerBlindSpot: peers.length >= 3,
       aiDiagnosis:
-        '【同业盲区】供应链ESG审核已是行业标配，需重点核实采购合同环保/廉洁条款覆盖率',
+        '【同业盲区】3家标杆均已设立带基准年与时间节点的量化双碳及绿电目标，访谈EHS与战略部需摸底阶段目标规划',
     },
     {
       id: 'bm-9',
-      dimensionGroup: '四、社会与供应链亮点',
-      metricName: '安全生产与ISO 45001覆盖',
-      selfValue: '仅披露零亡人定性描述',
+      dimensionGroup: '三、双碳目标与核心KPI颗粒度',
+      metricName: '范围一/二排放及核算口径',
+      selfValue: '披露范围一/二总量，未披露排放强度及因子版本来源（P31）',
       peerValues: mapPeers([
-        '100%基地通过ISO 45001，披露TRIR',
-        '95%基地认证，安全事故一票否决制',
-        '100%基地认证，AI隐患识别系统',
+        '披露范围一/二总量及万元营收排放强度；遵循GHG Protocol，注明国家生态环境部2024电网因子（P35）',
+        '披露范围一/二排放总量及单位产值强度；按ISO 14064-1核算并列示合并边界（P29）',
+        '披露基于市场与基于位置双口径范围二排放及完整排放因子表（P33）',
       ]),
       isPeerBlindSpot: false,
-      aiDiagnosis: '建议补充体系认证覆盖率百分比及千人负伤率/损工时等定量指标',
+      aiDiagnosis:
+        '建议本年补充温室气体排放强度指标、组织合并边界、核算标准及电网排放因子来源版本说明',
     },
     {
       id: 'bm-10',
-      dimensionGroup: '五、治理与特色专题',
-      metricName: 'ESG绩效与高管薪酬挂钩',
-      selfValue: '未提及高管ESG考核',
+      dimensionGroup: '三、双碳目标与核心KPI颗粒度',
+      metricName: '范围三排放披露深度',
+      selfValue: '否；未披露范围三排放（上年报告未提及）',
       peerValues: mapPeers([
-        '高管绩效10%与安全及减碳挂钩',
-        '披露安全事故一票否决制',
-        '高管考核挂钩碳目标完成率',
+        '是；覆盖8个范围三类别（含类别1外购商品、类别4运输等），披露分类核算数值（P37）',
+        '是；覆盖3个核心类别（外购原料、上游运输、商务差旅）及占比（P31）',
+        '是；覆盖5个类别并披露上游供应链减碳占比（P35）',
       ]),
       isPeerBlindSpot: peers.length >= 3,
       aiDiagnosis:
-        '【同业盲区】需向HR和董办核实厂长与高管年度KPI中安全、环保、降碳指标的实际权重',
+        '【同业盲区】3家标杆均已披露3-8个范围三类别，建议本年至少启动类别1（外购原料）与类别4（上游运输）盘查',
     },
     {
       id: 'bm-11',
-      dimensionGroup: '五、治理与特色专题',
-      metricName: '年度特色专题章节设置',
-      selfValue: '无独立专题章节',
+      dimensionGroup: '三、双碳目标与核心KPI颗粒度',
+      metricName: '可再生能源与产品碳足迹',
+      selfValue: '未披露绿电占比，暂未披露产品碳足迹认证数量（P32）',
       peerValues: mapPeers([
-        '《零碳工厂与全生命周期回收》',
-        '《绿色智造与光储微电网实践》',
-        '《应对欧盟碳关税：产品碳足迹透明化》',
+        '屋顶光伏+绿证合计绿电占比62%；12款主力产品获ISO 14067碳足迹认证（P40）',
+        '绿电使用量3,420万kWh（占比38%）；4款核心装备完成碳足迹核算（P34）',
+        '绿电占比45%；6款出口欧洲主力产品完成碳足迹核查与数字护照（P38）',
       ]),
       isPeerBlindSpot: peers.length >= 3,
       aiDiagnosis:
-        '【选题建议】建议结合公司出口及工艺改造实践，新增1—2个年度深度专题专栏',
+        '【同业盲区】标杆绿电占比均达38%-62%且均有产品碳足迹认证，访谈需摸排光伏发电量、绿证及主力产品LCA进展',
+    },
+    {
+      id: 'bm-12',
+      dimensionGroup: '三、双碳目标与核心KPI颗粒度',
+      metricName: '环境KPI历史趋势颗粒度',
+      selfValue: '仅披露单年度综合能耗与用水总量，缺近3年同比趋势（P34）',
+      peerValues: mapPeers([
+        '能源、水资源、危废/一般固废及废水排放均连续披露近3年对比数据及同比变动（P106）',
+        '关键环境KPI提供近3年趋势表与单位营收强度变化曲线（P78）',
+        '能源、水耗、三废回用率连续3年披露并附下降原因说明（P84）',
+      ]),
+      isPeerBlindSpot: peers.length >= 3,
+      aiDiagnosis:
+        '【同业盲区】3家标杆均已做到环境KPI近3年连续对比，建议本年补齐2023-2025三年历史台账并在附录呈现',
+    },
+    {
+      id: 'bm-13',
+      dimensionGroup: '四、社会与供应链亮点',
+      metricName: '员工权益与人才发展指标',
+      selfValue:
+        '披露员工总数与人均培训时长；缺女性管理者占比、流失率及ISO 45001覆盖率（P44）',
+      peerValues: mapPeers([
+        '员工1.8万人；女性管理者24%；人均培训42h；流失率6.2%；100%基地通过ISO 45001并披露TRIR（P58）',
+        '员工6,400人；女性管理者21%；人均培训36h；流失率7.5%；95%基地获ISO 45001认证（P52）',
+        '员工4,900人；女性管理者26%；人均培训48h；流失率5.8%；100%基地认证+零重大工伤（P56）',
+      ]),
+      isPeerBlindSpot: false,
+      aiDiagnosis:
+        '建议向HR与EHS补齐女性管理者占比、员工主动流失率、损工时工伤率及ISO 45001基地覆盖率等定量指标',
+    },
+    {
+      id: 'bm-14',
+      dimensionGroup: '四、社会与供应链亮点',
+      metricName: '可持续供应链与ESG审核',
+      selfValue:
+        '仅披露供应商质量与交期考核，未披露行为准则签署率及ESG审核（P54）',
+      peerValues: mapPeers([
+        '100%核心供应商签署《供应商行为准则》，年度ESG现场审核120家，推行绿色低碳采购（P68）',
+        '85%主要供应商签署环保与廉洁协议，完成68家高风险供应商评估与辅导（P61）',
+        '92%一级供应商完成ESG风险自评，核心部件推行可循环周转箱替代一次性木箱（P64）',
+      ]),
+      isPeerBlindSpot: peers.length >= 3,
+      aiDiagnosis:
+        '【同业盲区】供应链ESG准入与审核已是行业标配，访谈采购部需核实合同环保/廉洁条款签署率与绿色包装举措',
+    },
+    {
+      id: 'bm-15',
+      dimensionGroup: '四、社会与供应链亮点',
+      metricName: '产品质量、研发与隐私安全',
+      selfValue:
+        '披露研发投入3.2亿元及发明专利146项；未披露ISO 27001覆盖率与客户满意度（P49）',
+      peerValues: mapPeers([
+        '绿色研发投入占比38%/专利620项；ISO 9001/27001 100%覆盖；客户满意度97.6%；0重大数据安全事件（P74）',
+        '研发投入占比6.8%/专利290项；ISO 9001 100%覆盖、核心系统获ISO 27001；客户满意度96.2%；0泄露事件（P66）',
+        '低碳工艺专利185项；ISO 9001/27001全覆盖；客户满意度98.1%；通过TISAX信息安全评估（P70）',
+      ]),
+      isPeerBlindSpot: peers.length >= 3,
+      aiDiagnosis:
+        '【同业盲区】3家标杆均明确披露ISO 27001认证、客户满意度及零重大数据安全事件，建议向质量与IT部门补齐',
+    },
+    {
+      id: 'bm-16',
+      dimensionGroup: '五、治理与特色专题',
+      metricName: '董事会结构与ESG管治履职',
+      selfValue:
+        '披露三级ESG架构图；未披露女性董事占比及年度董事会审议ESG议题次数（P14）',
+      peerValues: mapPeers([
+        '独立董事占比36%/女性董事占比22%；董事会下设战略与ESG委员会，全年审议ESG议题4次（P12）',
+        '独立董事占比33%/女性董事占比18%；董事会ESG委员会全年召开3次专项会议（P11）',
+        '独立董事占比43%/女性董事占比29%；董事会全年听取气候与ESG汇报4次（P12）',
+      ]),
+      isPeerBlindSpot: peers.length >= 3,
+      aiDiagnosis:
+        '【同业盲区】需向董办核实独立董事与女性董事占比及本年度董事会/专门委员会审议ESG议案的实际次数与议题',
+    },
+    {
+      id: 'bm-17',
+      dimensionGroup: '五、治理与特色专题',
+      metricName: '高管薪酬与ESG绩效挂钩',
+      selfValue: '未提及高管及厂长ESG考核挂钩机制（上年报告未提及）',
+      peerValues: mapPeers([
+        '高管年度绩效10%明确与安全生产、节能减碳目标挂钩（P14）',
+        '高管与工厂厂长考核实行安全环保事故一票否决制（P13）',
+        '高管年终奖金挂钩碳排放强度及ESG评级达成情况（P14）',
+      ]),
+      isPeerBlindSpot: peers.length >= 3,
+      aiDiagnosis:
+        '【同业盲区】3家标杆均披露高管ESG绩效挂钩权重或一票否决制，访谈HR与董办需重点核实考核办法',
+    },
+    {
+      id: 'bm-18',
+      dimensionGroup: '五、治理与特色专题',
+      metricName: '年度深度特色专题与亮点案例',
+      selfValue: '无独立年度特色专题章节（P2）',
+      peerValues: mapPeers([
+        '《零碳工厂与电池全生命周期回收》《数字化质量零缺陷》（P22-P27）',
+        '《绿色智造与光伏储能微电网实践》（P20-P23）',
+        '《应对欧盟碳关税：产品碳足迹透明化行动》（P21-P25）',
+      ]),
+      isPeerBlindSpot: peers.length >= 3,
+      aiDiagnosis:
+        '【同业盲区】3家标杆均设置高传播度年度特色专题，建议结合出海及绿色制造实践新增1—2个年度专题专栏',
     },
   ];
 
@@ -842,7 +949,26 @@ const readStore = (): PreResearchProject[] => {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
-    return parsed;
+    let migrated = false;
+    const next = parsed.map(item => {
+      if (
+        item.id === 'pr-sample-9001' &&
+        (item.benchmarkRows?.length || 0) < 18
+      ) {
+        migrated = true;
+        const refreshed = buildGeneratedBenchmarks(item);
+        return {
+          ...item,
+          benchmarkRows: refreshed.benchmarkRows,
+          highlightCases: refreshed.highlightCases,
+        };
+      }
+      return item;
+    });
+    if (migrated) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    }
+    return next;
   } catch {
     return [createDefaultSampleProject()];
   }

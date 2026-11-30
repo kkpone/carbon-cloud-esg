@@ -1,8 +1,10 @@
 import I18N from '@src/lang/I18N';
 import { Form, Input, Modal, Select } from 'antd';
 import dayjs from 'dayjs';
-import { FC } from 'react';
+import { FC, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 
+import { RootState } from '@/store';
 import { getYear, uuid } from '@/utils';
 
 import styles from './index.module.less';
@@ -23,7 +25,6 @@ type CreateFormValues = {
   projectName: string;
   companyName: string;
   period: string;
-  industry: string;
   listingType: string;
   standards: string[];
   ratings: string[];
@@ -35,6 +36,25 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
   onCreate,
 }) => {
   const [form] = Form.useForm<CreateFormValues>();
+  const userCompanyName = useSelector<RootState, string>(
+    state => state.companyUserInfo?.userInfo?.companyName || '',
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const defaultPeriod = String(new Date().getFullYear() - 1);
+    const currentCompany = userCompanyName.trim();
+    form.setFieldsValue({
+      companyName: currentCompany,
+      projectName: currentCompany
+        ? `${currentCompany} ${defaultPeriod} ${I18N.esg.preResearchProjectNameSuffix}`
+        : '',
+      period: defaultPeriod,
+      listingType: I18N.esg.preResearchListingAShare,
+      standards: [DEFAULT_STANDARD_OPTIONS[0], DEFAULT_STANDARD_OPTIONS[2]],
+      ratings: [DEFAULT_RATING_OPTIONS[0], DEFAULT_RATING_OPTIONS[2]],
+    });
+  }, [open, userCompanyName, form]);
 
   const handleOk = async () => {
     const values = await form.validateFields();
@@ -43,7 +63,7 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
       projectName: values.projectName.trim(),
       companyName: values.companyName.trim(),
       period: values.period,
-      industry: values.industry.trim(),
+      industry: '',
       listingType: values.listingType,
       status: 'draft',
       updatedAt: dayjs().format('YYYY-MM-DD HH:mm'),
@@ -149,13 +169,6 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
             />
           </Form.Item>
         </div>
-        <Form.Item
-          name='industry'
-          label={I18N.esg.preResearchIndustry}
-          rules={[{ required: true }]}
-        >
-          <Input placeholder={I18N.esg.preResearchIndustry} />
-        </Form.Item>
         <Form.Item name='standards' label={I18N.esg.referenceStandards}>
           <Select
             mode='multiple'

@@ -176,64 +176,49 @@ export const PreResearchList: FC = () => {
           </div>
         ) : (
           <div className={styles.cardGrid}>
-            {filtered.map(item => {
-              const p0Count = item.gapItems.filter(
-                g => g.priority === 'P0',
-              ).length;
-              return (
-                <div
-                  key={item.id}
-                  className={styles.card}
-                  onClick={() => goToDetail(item.id)}
-                >
-                  <div className={styles.cardTop}>
-                    <div className={styles.cardTitle}>{item.projectName}</div>
-                    <Tag color={STATUS_COLOR[item.status]}>
-                      {getStatusLabel(item.status)}
+            {filtered.map(item => (
+              <div
+                key={item.id}
+                className={styles.card}
+                onClick={() => goToDetail(item.id)}
+              >
+                <div className={styles.cardTop}>
+                  <div className={styles.cardTitle}>{item.projectName}</div>
+                  <Tag color={STATUS_COLOR[item.status]}>
+                    {getStatusLabel(item.status)}
+                  </Tag>
+                </div>
+                <div className={styles.cardStandards}>
+                  {item.standards.slice(0, 3).map(std => (
+                    <Tag key={std} color='cyan'>
+                      {std}
                     </Tag>
-                  </div>
-                  <div className={styles.cardMeta}>
-                    <span>{item.companyName}</span>
-                    <span>{item.period}</span>
-                    <span>{item.industry}</span>
-                  </div>
-                  <div className={styles.cardStandards}>
-                    {item.standards.slice(0, 3).map(std => (
-                      <Tag key={std} color='cyan'>
-                        {std}
-                      </Tag>
-                    ))}
-                  </div>
-                  <div className={styles.cardStats}>
-                    <span>{`${I18N.esg.preResearchGapTotal}: ${item.gapItems.length}`}</span>
-                    <span>{`${I18N.esg.preResearchGapP0}: ${p0Count}`}</span>
-                    <span>{`${I18N.esg.preResearchDeptListTitle}: ${item.departments.length}`}</span>
-                  </div>
-                  <div className={styles.cardFoot}>
-                    <span className={styles.updatedText}>{item.updatedAt}</span>
-                    <div
-                      className={styles.cardActions}
-                      onClick={e => e.stopPropagation()}
+                  ))}
+                </div>
+                <div className={styles.cardFoot}>
+                  <span className={styles.updatedText}>{item.updatedAt}</span>
+                  <div
+                    className={styles.cardActions}
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <Button
+                      type='text'
+                      danger
+                      size='small'
+                      icon={<DeleteOutlined />}
+                      onClick={() => handleDelete(item.id)}
+                    />
+                    <Button
+                      type='primary'
+                      size='small'
+                      onClick={() => goToDetail(item.id)}
                     >
-                      <Button
-                        type='text'
-                        danger
-                        size='small'
-                        icon={<DeleteOutlined />}
-                        onClick={() => handleDelete(item.id)}
-                      />
-                      <Button
-                        type='primary'
-                        size='small'
-                        onClick={() => goToDetail(item.id)}
-                      >
-                        {I18N.esg.preResearchEnterDetail}
-                      </Button>
-                    </div>
+                      {I18N.esg.preResearchEnterDetail}
+                    </Button>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         )}
       </Spin>
