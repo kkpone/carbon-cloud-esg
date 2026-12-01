@@ -2,7 +2,6 @@
 import {
   CheckOutlined,
   DownloadOutlined,
-  EditOutlined,
   FilePdfOutlined,
   FileWordOutlined,
   TeamOutlined,
@@ -94,12 +93,6 @@ import { resolveEsgRoute } from '../routeUtils';
 
 const hocuspocusId = (id: string, lang: ReportTranslateLang) =>
   `esgReport_${id}_${lang}`;
-
-const escapeHtml = (value: string) =>
-  String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 
 export interface IAiGenerateDetailProps {}
 
@@ -454,45 +447,6 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
         val2: snapshot.label,
       }),
     );
-  };
-
-  const exportReviewWord = async () => {
-    await editorRef.current?.submitReport?.().catch(() => {});
-    const fileBaseName = `${reportName || 'ESGReport'}_review`;
-    const editorHtml = readCurrentEditorHtml();
-    const commentsHtml = (collabState?.comments || [])
-      .map(
-        c =>
-          `<tr><td>${escapeHtml(c.sectionTitle)}</td><td>${escapeHtml(
-            c.authorName,
-          )}</td><td>${escapeHtml(c.quoteText || '-')}</td><td>${escapeHtml(
-            c.content,
-          )}</td><td>${c.resolved ? 'Resolved' : 'Open'}</td></tr>`,
-      )
-      .join('');
-    const suggestionsHtml = (collabState?.suggestions || [])
-      .map(
-        s =>
-          `<tr><td>${escapeHtml(s.sectionTitle)}</td><td>${escapeHtml(
-            s.authorName,
-          )}</td><td style="text-decoration:line-through;color:#991b1b;">${escapeHtml(
-            s.originalText,
-          )}</td><td style="color:#065f46;">${escapeHtml(
-            s.suggestedText,
-          )}</td><td>${escapeHtml(s.status)}</td></tr>`,
-      )
-      .join('');
-    const appendixHtml = `<hr/><h2>${escapeHtml(
-      I18N.esg.collabTabComments,
-    )}</h2><table><thead><tr><th>Section</th><th>Author</th><th>Quote</th><th>Comment</th><th>Status</th></tr></thead><tbody>${commentsHtml}</tbody></table><h2>${escapeHtml(
-      I18N.esg.collabTabRevisions,
-    )}</h2><table><thead><tr><th>Section</th><th>Author</th><th>Original</th><th>Suggested</th><th>Status</th></tr></thead><tbody>${suggestionsHtml}</tbody></table>`;
-    const blob = buildWordBlobFromHtml(
-      fileBaseName,
-      `${editorHtml}${appendixHtml}`,
-    );
-    saveAs(blob, `${fileBaseName}.docx`);
-    Toast('success', I18N.esg.collabExportReviewSuccess);
   };
 
   const getLangLabel = (lang: ReportTranslateLang) => {
@@ -1015,12 +969,6 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
                         icon: <FileWordOutlined />,
                         label: I18N.esg.exportWord,
                         onClick: () => downloadReport('word'),
-                      },
-                      {
-                        key: 'word-review',
-                        icon: <EditOutlined />,
-                        label: I18N.esg.collabExportReviewOpt,
-                        onClick: () => exportReviewWord(),
                       },
                       {
                         key: 'pdf',
