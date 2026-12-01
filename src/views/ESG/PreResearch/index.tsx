@@ -1,10 +1,11 @@
 import {
   DeleteOutlined,
+  EditOutlined,
   PlusOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { App, Button, Empty, Input, Select, Spin, Tag } from 'antd';
+import { App, Button, Empty, Input, Select, Spin, Tag, Tooltip } from 'antd';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 
@@ -49,6 +50,8 @@ export const PreResearchList: FC = () => {
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingProject, setEditingProject] =
+    useState<PreResearchProject | null>(null);
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -109,7 +112,21 @@ export const PreResearchList: FC = () => {
       }).catch(() => {});
     }
     setCreateOpen(false);
+    setEditingProject(null);
     goToDetail(project.id);
+  };
+
+  const handleUpdate = async (project: PreResearchProject) => {
+    saveLocalPreResearchProject(project);
+    if (!isEsgMockModeEnabled()) {
+      await savePreResearchProject(project, {
+        silentResponseError: true,
+      }).catch(() => {});
+    }
+    setCreateOpen(false);
+    setEditingProject(null);
+    Toast('success', I18N.esg.preResearchEditSuccess);
+    loadList();
   };
 
   const handleDelete = (projectId: string) => {
@@ -138,7 +155,10 @@ export const PreResearchList: FC = () => {
         <Button
           type='primary'
           icon={<PlusOutlined />}
-          onClick={() => setCreateOpen(true)}
+          onClick={() => {
+            setEditingProject(null);
+            setCreateOpen(true);
+          }}
         >
           {I18N.esg.preResearchCreateBtn}
         </Button>
@@ -201,6 +221,17 @@ export const PreResearchList: FC = () => {
                     className={styles.cardActions}
                     onClick={e => e.stopPropagation()}
                   >
+                    <Tooltip title={I18N.common.edit}>
+                      <Button
+                        type='text'
+                        size='small'
+                        icon={<EditOutlined />}
+                        onClick={() => {
+                          setEditingProject(item);
+                          setCreateOpen(true);
+                        }}
+                      />
+                    </Tooltip>
                     <Button
                       type='text'
                       danger
@@ -225,8 +256,13 @@ export const PreResearchList: FC = () => {
 
       <CreateProjectModal
         open={createOpen}
-        onCancel={() => setCreateOpen(false)}
+        editingProject={editingProject}
+        onCancel={() => {
+          setCreateOpen(false);
+          setEditingProject(null);
+        }}
         onCreate={handleCreate}
+        onUpdate={handleUpdate}
       />
     </div>
   );

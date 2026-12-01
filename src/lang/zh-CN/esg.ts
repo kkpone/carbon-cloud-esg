@@ -376,6 +376,8 @@ export default {
   preResearchDeleteConfirm: '确认删除该调研项目？',
   preResearchDeleteSuccess: '已删除调研项目',
   preResearchCreateModalTitle: '新建阶段一调研项目',
+  preResearchEditModalTitle: '编辑调研项目',
+  preResearchEditSuccess: '已更新调研项目',
   preResearchProjectName: '项目名称',
   preResearchCompanyName: '企业名称',
   preResearchPeriod: '报告年度',
