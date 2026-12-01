@@ -17,8 +17,10 @@ import { PreResearchProject } from '../../types';
 
 export interface ICreateProjectModalProps {
   open: boolean;
+  editingProject?: PreResearchProject | null;
   onCancel: () => void;
   onCreate: (project: PreResearchProject) => void;
+  onUpdate?: (project: PreResearchProject) => void;
 }
 
 type CreateFormValues = {
@@ -32,8 +34,10 @@ type CreateFormValues = {
 
 export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
   open,
+  editingProject,
   onCancel,
   onCreate,
+  onUpdate,
 }) => {
   const [form] = Form.useForm<CreateFormValues>();
   const userCompanyName = useSelector<RootState, string>(
@@ -42,6 +46,17 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    if (editingProject) {
+      form.setFieldsValue({
+        companyName: editingProject.companyName,
+        projectName: editingProject.projectName,
+        period: editingProject.period,
+        listingType: editingProject.listingType,
+        standards: editingProject.standards || [],
+        ratings: editingProject.ratings || [],
+      });
+      return;
+    }
     const defaultPeriod = String(new Date().getFullYear() - 1);
     const currentCompany = userCompanyName.trim();
     form.setFieldsValue({
@@ -54,10 +69,25 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
       standards: [DEFAULT_STANDARD_OPTIONS[0], DEFAULT_STANDARD_OPTIONS[2]],
       ratings: [DEFAULT_RATING_OPTIONS[0], DEFAULT_RATING_OPTIONS[2]],
     });
-  }, [open, userCompanyName, form]);
+  }, [open, editingProject, userCompanyName, form]);
 
   const handleOk = async () => {
     const values = await form.validateFields();
+    if (editingProject && onUpdate) {
+      const updated: PreResearchProject = {
+        ...editingProject,
+        projectName: values.projectName.trim(),
+        companyName: values.companyName.trim(),
+        period: values.period,
+        listingType: values.listingType,
+        standards: values.standards || [],
+        ratings: values.ratings || [],
+        updatedAt: dayjs().format('YYYY-MM-DD HH:mm'),
+      };
+      onUpdate(updated);
+      form.resetFields();
+      return;
+    }
     const project: PreResearchProject = {
       id: `pr-${uuid().slice(0, 8)}`,
       projectName: values.projectName.trim(),
@@ -85,7 +115,11 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
 
   return (
     <Modal
-      title={I18N.esg.preResearchCreateModalTitle}
+      title={
+        editingProject
+          ? I18N.esg.preResearchEditModalTitle
+          : I18N.esg.preResearchCreateModalTitle
+      }
       open={open}
       width={620}
       destroyOnClose

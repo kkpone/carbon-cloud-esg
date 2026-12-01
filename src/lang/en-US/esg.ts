@@ -398,6 +398,8 @@ export default {
   preResearchDeleteConfirm: 'Delete this research project?',
   preResearchDeleteSuccess: 'Research project deleted',
   preResearchCreateModalTitle: 'New Stage 1 Research Project',
+  preResearchEditModalTitle: 'Edit Research Project',
+  preResearchEditSuccess: 'Research project updated',
   preResearchProjectName: 'Project Name',
   preResearchCompanyName: 'Company Name',
   preResearchPeriod: 'Reporting Year',

@@ -376,6 +376,8 @@ export default {
   preResearchDeleteConfirm: '確認刪除該調研項目？',
   preResearchDeleteSuccess: '已刪除調研項目',
   preResearchCreateModalTitle: '新建階段一調研項目',
+  preResearchEditModalTitle: '編輯調研項目',
+  preResearchEditSuccess: '已更新調研項目',
   preResearchProjectName: '項目名稱',
   preResearchCompanyName: '企業名稱',
   preResearchPeriod: '報告年度',
