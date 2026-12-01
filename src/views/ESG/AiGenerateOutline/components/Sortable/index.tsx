@@ -1,5 +1,4 @@
 import {
-  BarChartOutlined,
   DeleteOutlined,
   PlusCircleOutlined,
   PlusOutlined,
@@ -23,8 +22,7 @@ import { CSS } from '@dnd-kit/utilities';
 import I18N from '@src/lang/I18N';
 import { Input, Spin, Tag, Tooltip, Upload } from 'antd';
 import classNames from 'classnames';
-import { isNil } from 'lodash-es';
-import { CSSProperties, FC, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, FC, useEffect, useRef, useState } from 'react';
 
 import { Toast, uuid } from '@/utils';
 
@@ -46,12 +44,10 @@ import {
   ReportDetailsType,
   ReportPromptConfig,
   SectionAttachment,
-  SectionIndicatorRef,
   SectionWritingTemplate,
   postEditOutline,
   postEsgAnalyzeFilesExtractImages,
 } from '../../service';
-import { SectionIndicatorModal } from '../SectionIndicatorModal';
 
 let preScrollTop = 0;
 
@@ -65,24 +61,6 @@ const getWritingTemplateShortLabel = (
   if (template === 'four_pillar') return I18N.esg.writingTemplateFourPillar;
   if (template === 'star_case') return I18N.esg.writingTemplateStarCase;
   return '';
-};
-
-const findNodeById = (
-  nodes: OutlineSectionNode[],
-  targetId: string,
-): OutlineSectionNode | null => {
-  for (const node of nodes) {
-    if (node.id === targetId) {
-      return node;
-    }
-    if (node.children?.length) {
-      const found = findNodeById(node.children, targetId);
-      if (found) {
-        return found;
-      }
-    }
-  }
-  return null;
 };
 
 const updateTreeNodes = (
@@ -134,14 +112,6 @@ const reorderSiblings = (
   return { nextNodes, moved };
 };
 
-const formatIndicatorTag = (item: SectionIndicatorRef) => {
-  const hasVal =
-    !isNil(item.indicatorValue) && String(item.indicatorValue).trim() !== '';
-  return hasVal
-    ? `${item.name}: ${item.indicatorValue}${item.unitName || ''}`
-    : item.name;
-};
-
 const TreeNodeItem: FC<{
   node: OutlineSectionNode;
   depth: number;
@@ -151,9 +121,7 @@ const TreeNodeItem: FC<{
   onDelete: (id: string) => void;
   onEditTitle: (id: string, newTitle: string) => void;
   onEditDescription: (id: string, newDescription: string) => void;
-  onOpenIndicatorModal: (node: OutlineSectionNode) => void;
   onQuickAppendFile: (sectionId: string, attachment: SectionAttachment) => void;
-  onRemoveIndicator: (sectionId: string, indicatorId: string | number) => void;
   onRemoveAttachment: (sectionId: string, index: number) => void;
   onReorderSiblings: (activeId: string, overId: string) => void;
 }> = ({
@@ -165,9 +133,7 @@ const TreeNodeItem: FC<{
   onDelete,
   onEditTitle,
   onEditDescription,
-  onOpenIndicatorModal,
   onQuickAppendFile,
-  onRemoveIndicator,
   onRemoveAttachment,
   onReorderSiblings,
 }) => {
@@ -208,7 +174,6 @@ const TreeNodeItem: FC<{
     opacity: isDragging ? 0.6 : 1,
   };
 
-  const indicators = node.indicators || [];
   const attachments = node.attachments || [];
   const templateBadge = getWritingTemplateShortLabel(node.writingTemplate);
 
@@ -351,22 +316,6 @@ const TreeNodeItem: FC<{
                   </span>
                 </Tag>
               )}
-              {indicators.map(ind => (
-                <Tag
-                  key={String(ind.indicatorId)}
-                  className={styles.bindingTag}
-                  color='cyan'
-                  closable={!disabled}
-                  onClose={e => {
-                    e.preventDefault();
-                    onRemoveIndicator(node.id, ind.indicatorId);
-                  }}
-                >
-                  <Tooltip title={formatIndicatorTag(ind)}>
-                    <span>{formatIndicatorTag(ind)}</span>
-                  </Tooltip>
-                </Tag>
-              ))}
               {attachments.map((att, idx) => (
                 <Tag
                   key={`${att.type}-${att.id || att.url || att.name}`}
@@ -384,73 +333,63 @@ const TreeNodeItem: FC<{
                 </Tag>
               ))}
               {!disabled && (
-                <>
+                <Upload
+                  name='file'
+                  multiple
+                  showUploadList={false}
+                  accept={QUICK_UPLOAD_ACCEPT}
+                  action={`${
+                    process.env.REACT_APP_API_URL || ''
+                  }/file/file/uploadImg`}
+                  beforeUpload={uploadFile => {
+                    if (uploadFile.size > 50 * 1024 * 1024) {
+                      Toast(
+                        'error',
+                        I18N.enterpriseCarbonAccount2.fileMaximumNot2,
+                      );
+                      return Upload.LIST_IGNORE;
+                    }
+                    return true;
+                  }}
+                  onChange={({ file }) => {
+                    if (file.status === 'uploading') {
+                      setQuickUploading(true);
+                      return;
+                    }
+                    setQuickUploading(false);
+                    if (file.status === 'done') {
+                      const fileUrl = (file.response as { data?: string })
+                        ?.data;
+                      const fileName =
+                        file.originFileObj?.name || file.name || '';
+                      if (fileUrl && fileName) {
+                        onQuickAppendFile(node.id, {
+                          id: uuid(),
+                          type: 'file',
+                          name: fileName,
+                          url: fileUrl,
+                          fileSize: `${((file.size || 0) / 1024).toFixed(
+                            2,
+                          )} KB`,
+                          category: inferMaterialCategoryFromName(fileName),
+                        });
+                      } else {
+                        Toast('error', I18N.components.uploadFailedPlease);
+                      }
+                    } else if (file.status === 'error') {
+                      Toast('error', I18N.components.uploadFailedPlease);
+                    }
+                  }}
+                >
                   <button
                     type='button'
                     className={styles.bindingBtn}
-                    onClick={() => onOpenIndicatorModal(node)}
+                    disabled={quickUploading}
                   >
-                    <BarChartOutlined />
-                    <span>{I18N.esg.bindIndicators}</span>
+                    <UploadOutlined />
+                    <span>{I18N.esg.quickUploadFile}</span>
                   </button>
-                  <Upload
-                    name='file'
-                    multiple
-                    showUploadList={false}
-                    accept={QUICK_UPLOAD_ACCEPT}
-                    action={`${
-                      process.env.REACT_APP_API_URL || ''
-                    }/file/file/uploadImg`}
-                    beforeUpload={uploadFile => {
-                      if (uploadFile.size > 50 * 1024 * 1024) {
-                        Toast(
-                          'error',
-                          I18N.enterpriseCarbonAccount2.fileMaximumNot2,
-                        );
-                        return Upload.LIST_IGNORE;
-                      }
-                      return true;
-                    }}
-                    onChange={({ file }) => {
-                      if (file.status === 'uploading') {
-                        setQuickUploading(true);
-                        return;
-                      }
-                      setQuickUploading(false);
-                      if (file.status === 'done') {
-                        const fileUrl = (file.response as { data?: string })
-                          ?.data;
-                        const fileName =
-                          file.originFileObj?.name || file.name || '';
-                        if (fileUrl && fileName) {
-                          onQuickAppendFile(node.id, {
-                            id: uuid(),
-                            type: 'file',
-                            name: fileName,
-                            url: fileUrl,
-                            fileSize: `${((file.size || 0) / 1024).toFixed(
-                              2,
-                            )} KB`,
-                            category: inferMaterialCategoryFromName(fileName),
-                          });
-                        } else {
-                          Toast('error', I18N.components.uploadFailedPlease);
-                        }
-                      } else if (file.status === 'error') {
-                        Toast('error', I18N.components.uploadFailedPlease);
-                      }
-                    }}
-                  >
-                    <button
-                      type='button'
-                      className={styles.bindingBtn}
-                      disabled={quickUploading}
-                    >
-                      <UploadOutlined />
-                      <span>{I18N.esg.quickUploadFile}</span>
-                    </button>
-                  </Upload>
-                </>
+                </Upload>
               )}
             </div>
             {node.sectionPrompt && (
@@ -500,9 +439,7 @@ const TreeNodeItem: FC<{
                   onEditTitle={onEditTitle}
                   onEditDescription={onEditDescription}
                   onDelete={onDelete}
-                  onOpenIndicatorModal={onOpenIndicatorModal}
                   onQuickAppendFile={onQuickAppendFile}
-                  onRemoveIndicator={onRemoveIndicator}
                   onRemoveAttachment={onRemoveAttachment}
                   onReorderSiblings={onReorderSiblings}
                 />
@@ -540,9 +477,6 @@ const NestedTree: FC<{
 
   const [treeData, setTreeData] = useState<OutlineSectionNode[]>([]);
   const [reportName, setReportName] = useState('');
-  const [indicatorModalSectionId, setIndicatorModalSectionId] = useState<
-    string | null
-  >(null);
 
   const treeRef = useRef<OutlineSectionNode[]>([]);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -726,35 +660,6 @@ const NestedTree: FC<{
     commitTreeUpdate(prev => reorderSiblings(prev, activeId, overId).nextNodes);
   };
 
-  const onUpdateSectionIndicators = (
-    sectionId: string,
-    indicators: SectionIndicatorRef[],
-  ) => {
-    commitTreeUpdate(prev =>
-      updateTreeNodes(prev, node =>
-        node.id === sectionId ? { ...node, indicators } : node,
-      ),
-    );
-  };
-
-  const onRemoveIndicator = (
-    sectionId: string,
-    indicatorId: string | number,
-  ) => {
-    commitTreeUpdate(prev =>
-      updateTreeNodes(prev, node =>
-        node.id === sectionId
-          ? {
-              ...node,
-              indicators: (node.indicators || []).filter(
-                item => String(item.indicatorId) !== String(indicatorId),
-              ),
-            }
-          : node,
-      ),
-    );
-  };
-
   const onQuickAppendFile = (
     sectionId: string,
     attachment: SectionAttachment,
@@ -804,14 +709,6 @@ const NestedTree: FC<{
       ),
     );
   };
-
-  const indicatorModalSection = useMemo(
-    () =>
-      indicatorModalSectionId
-        ? findNodeById(treeData, indicatorModalSectionId)
-        : null,
-    [treeData, indicatorModalSectionId],
-  );
 
   return (
     <div
@@ -871,11 +768,7 @@ const NestedTree: FC<{
                 onEditTitle={onEditTitle}
                 onEditDescription={onEditDescription}
                 onDelete={onDelete}
-                onOpenIndicatorModal={target =>
-                  setIndicatorModalSectionId(target.id)
-                }
                 onQuickAppendFile={onQuickAppendFile}
-                onRemoveIndicator={onRemoveIndicator}
                 onRemoveAttachment={onRemoveAttachment}
                 onReorderSiblings={onReorderSiblings}
               />
@@ -889,19 +782,6 @@ const NestedTree: FC<{
           {I18N.esg.addChapter}
         </div>
       )}
-      <SectionIndicatorModal
-        open={!!indicatorModalSection}
-        sectionTitle={indicatorModalSection?.title || ''}
-        frameId={reportInfo?.frameId}
-        indicatorType={reportInfo?.indicatorType}
-        value={indicatorModalSection?.indicators || []}
-        onCancel={() => setIndicatorModalSectionId(null)}
-        onConfirm={indicators => {
-          if (indicatorModalSection) {
-            onUpdateSectionIndicators(indicatorModalSection.id, indicators);
-          }
-        }}
-      />
     </div>
   );
 };
