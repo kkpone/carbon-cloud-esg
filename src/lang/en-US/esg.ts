@@ -545,6 +545,7 @@ export default {
   preResearchLanguageCol: 'Language',
   collabBtn: 'Collaboration',
   collabShareBtn: 'Members & Share',
+  collabMembersBtn: 'Collaborators',
   collabOnlineCount: '{val1} online',
   collabProgressText: 'Finalized {val1}/{val2}',
   collabModeEdit: 'Editing',
@@ -592,6 +593,13 @@ export default {
   collabInviteEmailPlaceholder: 'Work email',
   collabAddMemberBtn: 'Invite',
   collabMemberAddedTip: 'Added {val1} to collaborators',
+  collabSelectSystemUserPlaceholder:
+    'Search and select Carbon Cloud users (name / phone / email)',
+  collabAddSystemUserBtn: 'Add Collaborator',
+  collabSelectSystemUserWarn: 'Please select at least one Carbon Cloud user',
+  collabSystemUserOnlyTip:
+    'Collaborators are restricted to Carbon Cloud users within your organization',
+  collabNoAvailableSystemUser: 'No more organization users available to add',
   collabOnlineTag: 'Online',
   collabOfflineTag: 'Offline',
   collabCommentAddBtn: 'Comment',

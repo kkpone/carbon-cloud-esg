@@ -519,6 +519,7 @@ export default {
   preResearchLanguageCol: '语言',
   collabBtn: '多人协同',
   collabShareBtn: '成员与分享',
+  collabMembersBtn: '协作成员',
   collabOnlineCount: '{val1} 人在线',
   collabProgressText: '已定稿 {val1}/{val2} 节',
   collabModeEdit: '编辑模式',
@@ -566,6 +567,13 @@ export default {
   collabInviteEmailPlaceholder: '企业邮箱',
   collabAddMemberBtn: '邀请加入',
   collabMemberAddedTip: '已将 {val1} 加入协作名单',
+  collabSelectSystemUserPlaceholder:
+    '搜索并选择碳云系统用户（姓名 / 手机号 / 邮箱）',
+  collabAddSystemUserBtn: '添加协作者',
+  collabSelectSystemUserWarn: '请先选择碳云系统用户',
+  collabSystemUserOnlyTip:
+    '协作成员仅限当前企业的碳云系统用户，支持搜索选择并分配角色',
+  collabNoAvailableSystemUser: '当前企业暂无更多可添加的系统用户',
   collabOnlineTag: '在线',
   collabOfflineTag: '离线',
   collabCommentAddBtn: '划词批注',

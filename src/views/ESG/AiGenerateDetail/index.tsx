@@ -845,7 +845,7 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
           <div className={styles.rightBtns}>
             {!syncToHocuspocus && collabState && currentActor && (
               <div className={styles.collabHeaderGroup}>
-                <Tooltip title={I18N.esg.collabShareBtn}>
+                <Tooltip title={I18N.esg.collabMembersBtn}>
                   <div
                     className={styles.avatarTrigger}
                     onClick={() => setShareModalOpen(true)}
@@ -1150,15 +1150,14 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
             />
             <MemberShareModal
               open={shareModalOpen}
-              reportId={Number(id)}
               roomName={roomName}
               members={collabState.members}
               canManage={currentActor.role === 'admin'}
               onClose={() => setShareModalOpen(false)}
-              onAddMember={member =>
+              onAddMembers={added =>
                 updateCollabState(prev => ({
                   ...prev,
-                  members: [...prev.members, member],
+                  members: [...prev.members, ...added],
                 }))
               }
               onChangeRole={(memberId: string, role: CollaboratorRole) =>
@@ -1175,7 +1174,6 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
                   members: prev.members.filter(m => m.id !== memberId),
                 }))
               }
-              onSyncPreResearch={handleSyncPreResearch}
             />
             <VersionDiffModal
               open={Boolean(diffSnapshot)}

@@ -519,6 +519,7 @@ export default {
   preResearchLanguageCol: '語言',
   collabBtn: '多人協同',
   collabShareBtn: '成員與分享',
+  collabMembersBtn: '協作成員',
   collabOnlineCount: '{val1} 人在線',
   collabProgressText: '已定稿 {val1}/{val2} 節',
   collabModeEdit: '編輯模式',
@@ -566,6 +567,13 @@ export default {
   collabInviteEmailPlaceholder: '企業郵箱',
   collabAddMemberBtn: '邀請加入',
   collabMemberAddedTip: '已將 {val1} 加入協作名單',
+  collabSelectSystemUserPlaceholder:
+    '搜尋並選擇碳雲系統用戶（姓名 / 手機號 / 郵箱）',
+  collabAddSystemUserBtn: '添加協作者',
+  collabSelectSystemUserWarn: '請先選擇碳雲系統用戶',
+  collabSystemUserOnlyTip:
+    '協作成員僅限當前企業的碳雲系統用戶，支援搜尋選擇並分配角色',
+  collabNoAvailableSystemUser: '當前企業暫無更多可添加的系統用戶',
   collabOnlineTag: '在線',
   collabOfflineTag: '離線',
   collabCommentAddBtn: '劃詞批註',
