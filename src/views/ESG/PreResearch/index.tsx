@@ -24,21 +24,9 @@ import {
   getPreResearchList,
   savePreResearchProject,
 } from './service';
-import { PreResearchProject, PreResearchProjectStatus } from './types';
+import { PreResearchProject } from './types';
 import { isEsgMockModeEnabled } from '../mockReportService';
 import { resolveEsgRoute } from '../routeUtils';
-
-const STATUS_COLOR: Record<PreResearchProjectStatus, string> = {
-  draft: 'default',
-  in_progress: 'processing',
-  completed: 'success',
-};
-
-const getStatusLabel = (status: PreResearchProjectStatus) => {
-  if (status === 'draft') return I18N.esg.preResearchStatusDraft;
-  if (status === 'completed') return I18N.esg.preResearchStatusCompleted;
-  return I18N.esg.preResearchStatusInProgress;
-};
 
 export const PreResearchList: FC = () => {
   const { modal } = App.useApp();
@@ -204,9 +192,6 @@ export const PreResearchList: FC = () => {
               >
                 <div className={styles.cardTop}>
                   <div className={styles.cardTitle}>{item.projectName}</div>
-                  <Tag color={STATUS_COLOR[item.status]}>
-                    {getStatusLabel(item.status)}
-                  </Tag>
                 </div>
                 <div className={styles.cardStandards}>
                   {item.standards.slice(0, 3).map(std => (
