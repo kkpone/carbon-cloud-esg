@@ -725,6 +725,7 @@ export const SimpleEditor = forwardRef(
                 onLinkClick={() => setMobileView('link')}
                 isMobile={isMobile}
                 editor={editor}
+                showAiWrite={showAiWrite && !readOnlyOverride}
                 openWriting={() => {
                   if (syncToHocuspocus) {
                     return;
