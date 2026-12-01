@@ -897,7 +897,7 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
           <div className={styles.rightBtns}>
             {!syncToHocuspocus && collabState && currentActor && (
               <div className={styles.collabHeaderGroup}>
-                <Avatar.Group maxCount={4} size={28}>
+                <Avatar.Group max={{ count: 4 }} size={28}>
                   {onlineMembers.map(member => (
                     <Tooltip
                       key={member.id}
@@ -960,7 +960,9 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
                 </Button>
                 <Badge count={openCollabBadgeCount} size='small'>
                   <Button
-                    className={styles.actionBtn}
+                    className={
+                      collabDrawerOpen ? styles.ratingBtn : styles.actionBtn
+                    }
                     type={collabDrawerOpen ? 'primary' : 'default'}
                     icon={<TeamOutlined />}
                     onClick={() => setCollabDrawerOpen(prev => !prev)}
@@ -1067,67 +1069,73 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
             )}
           </div>
         </div>
-        {syncToHocuspocus && (
-          <div className={styles.aiGenerating}>
-            <img src={aiSvg} alt='' />
-            {I18N.esg.inAiGeneration}
-          </div>
-        )}
-        {!syncToHocuspocus && currentActor && isReadOnlyRole && (
-          <Alert
-            banner
-            type='info'
-            message={I18N.template(I18N.esg.collabReadOnlyBanner, {
-              val1: `${currentActor.name} · ${getRoleLabel(currentActor.role)}`,
-            })}
-          />
-        )}
-        {!syncToHocuspocus &&
-          currentActor &&
-          !isReadOnlyRole &&
-          collabState?.suggestingMode && (
+        <div className={styles.bannerSlot}>
+          {syncToHocuspocus && (
+            <div className={styles.aiGenerating}>
+              <img src={aiSvg} alt='' />
+              {I18N.esg.inAiGeneration}
+            </div>
+          )}
+          {!syncToHocuspocus && currentActor && isReadOnlyRole && (
             <Alert
               banner
-              type='warning'
-              message={I18N.esg.collabSuggestBanner}
+              type='info'
+              message={I18N.template(I18N.esg.collabReadOnlyBanner, {
+                val1: `${currentActor.name} · ${getRoleLabel(
+                  currentActor.role,
+                )}`,
+              })}
             />
           )}
-        {socket && provider && !!reportContent && (
-          <SimpleEditor
-            key={`editor-${editorVersion}`}
-            connectStatus={connect}
-            reportId={Number(id)}
-            syncToHocuspocus={syncToHocuspocus}
-            provider={provider}
-            slug='slug'
-            ref={editorRef}
-            stopAutoScroll={() => {
-              canScroll.current = false;
-            }}
-            editReport={editReport}
-            reportContent={reportContent}
-            readOnlyOverride={isReadOnlyRole}
-            sectionBadges={sectionBadges}
-            onQuickComment={
-              currentActor?.role === 'viewer'
-                ? undefined
-                : (text, sectionTitle) => {
-                    setDraftQuote({ text, sectionTitle });
-                    setCollabDrawerTab('comments');
-                    setCollabDrawerOpen(true);
-                  }
-            }
-            onQuickSuggest={
-              currentActor?.role === 'viewer'
-                ? undefined
-                : (text, sectionTitle) => {
-                    setDraftQuote({ text, sectionTitle });
-                    setCollabDrawerTab('revisions');
-                    setCollabDrawerOpen(true);
-                  }
-            }
-          />
-        )}
+          {!syncToHocuspocus &&
+            currentActor &&
+            !isReadOnlyRole &&
+            collabState?.suggestingMode && (
+              <Alert
+                banner
+                type='warning'
+                message={I18N.esg.collabSuggestBanner}
+              />
+            )}
+        </div>
+        <div className={styles.editorSlot}>
+          {socket && provider && !!reportContent && (
+            <SimpleEditor
+              key={`editor-${editorVersion}`}
+              connectStatus={connect}
+              reportId={Number(id)}
+              syncToHocuspocus={syncToHocuspocus}
+              provider={provider}
+              slug='slug'
+              ref={editorRef}
+              stopAutoScroll={() => {
+                canScroll.current = false;
+              }}
+              editReport={editReport}
+              reportContent={reportContent}
+              readOnlyOverride={isReadOnlyRole}
+              sectionBadges={sectionBadges}
+              onQuickComment={
+                currentActor?.role === 'viewer'
+                  ? undefined
+                  : (text, sectionTitle) => {
+                      setDraftQuote({ text, sectionTitle });
+                      setCollabDrawerTab('comments');
+                      setCollabDrawerOpen(true);
+                    }
+              }
+              onQuickSuggest={
+                currentActor?.role === 'viewer'
+                  ? undefined
+                  : (text, sectionTitle) => {
+                      setDraftQuote({ text, sectionTitle });
+                      setCollabDrawerTab('revisions');
+                      setCollabDrawerOpen(true);
+                    }
+              }
+            />
+          )}
+        </div>
         {collabState && currentActor && (
           <>
             <CollaborationDrawer
