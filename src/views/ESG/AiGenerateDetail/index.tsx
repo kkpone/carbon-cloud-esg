@@ -1090,6 +1090,7 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
               }}
               editReport={editReport}
               reportContent={reportContent}
+              showAiWrite={false}
               readOnlyOverride={isReadOnlyRole}
               sectionBadges={sectionBadges}
               onQuickComment={
