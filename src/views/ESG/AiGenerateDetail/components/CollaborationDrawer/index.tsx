@@ -13,6 +13,7 @@ import {
   SyncOutlined,
   TeamOutlined,
   UnlockOutlined,
+  UsergroupAddOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
@@ -26,6 +27,7 @@ import {
   Select,
   Tabs,
   Tag,
+  Tooltip,
 } from 'antd';
 import classNames from 'classnames';
 import dayjs from 'dayjs';
@@ -55,6 +57,8 @@ export interface ICollaborationDrawerProps {
   onClearDraftQuote: () => void;
   onChangeTab: (tab: CollaborationDrawerTab) => void;
   onClose: () => void;
+  onOpenShare: () => void;
+  onFollowMember: (member: CollaboratorMember) => void;
   onSwitchActor: (memberId: string) => void;
   onLocateSection: (headingTitle: string) => void;
   onUpdateSection: (
@@ -109,6 +113,8 @@ export const CollaborationDrawer: FC<ICollaborationDrawerProps> = ({
   onClearDraftQuote,
   onChangeTab,
   onClose,
+  onOpenShare,
+  onFollowMember,
   onSwitchActor,
   onLocateSection,
   onUpdateSection,
@@ -254,12 +260,44 @@ export const CollaborationDrawer: FC<ICollaborationDrawerProps> = ({
           <TeamOutlined />
           <span>{I18N.esg.collabBtn}</span>
         </div>
-        <Button
-          type='text'
-          size='small'
-          icon={<CloseOutlined />}
-          onClick={onClose}
-        />
+        <div className={styles.drawerHeaderActions}>
+          <Avatar.Group max={{ count: 3 }} size={22}>
+            {state.members
+              .filter(m => m.online)
+              .map(member => (
+                <Tooltip
+                  key={member.id}
+                  title={`${member.name} (${getRoleLabel(member.role)})${
+                    member.activeHeading ? ` · ${member.activeHeading}` : ''
+                  }`}
+                >
+                  <Avatar
+                    size={22}
+                    style={{
+                      backgroundColor: member.color,
+                      cursor: 'pointer',
+                    }}
+                    onClick={() => onFollowMember(member)}
+                  >
+                    {member.name.slice(0, 1)}
+                  </Avatar>
+                </Tooltip>
+              ))}
+          </Avatar.Group>
+          <Button
+            size='small'
+            icon={<UsergroupAddOutlined />}
+            onClick={onOpenShare}
+          >
+            {I18N.esg.collabShareBtn}
+          </Button>
+          <Button
+            type='text'
+            size='small'
+            icon={<CloseOutlined />}
+            onClick={onClose}
+          />
+        </div>
       </div>
 
       <div className={styles.actorBar}>

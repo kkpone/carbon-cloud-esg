@@ -78,8 +78,23 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 8px;
-        padding-right: 8px;
-        border-right: 1px solid #ebedf0;
+        padding: 3px 6px 3px 8px;
+        border-radius: 8px;
+        background: #f5f9f8;
+        border: 1px solid #e2efec;
+      }
+
+      .avatarTrigger {
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+        padding: 1px 2px;
+        border-radius: 16px;
+        transition: opacity 0.15s ease;
+
+        &:hover {
+          opacity: 0.85;
+        }
       }
 
       .actionBtn {
@@ -95,17 +110,6 @@
 
       .ratingBtn {
         height: 32px;
-      }
-
-      .tips {
-        color: #026961;
-        font-family: 'PingFang SC';
-        font-size: 12px;
-        font-style: normal;
-        font-weight: 400;
-        line-height: 20px; /* 200% */
-        cursor: pointer;
-        white-space: nowrap;
       }
 
       .download {
@@ -154,15 +158,6 @@
 
     gap: 8px;
   }
-}
-
-.contact {
-  width: 220px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
 }
 
 .dropdownItem {

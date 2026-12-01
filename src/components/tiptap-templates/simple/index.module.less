@@ -59,7 +59,14 @@
             list-style: none;
             list-style-type: none;
             height: 22px;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
+            padding: 0 6px 0 4px;
+            border-radius: 4px;
+            transition: background-color 0.15s ease;
+
+            &:hover {
+              background-color: #f3f7f6;
+            }
           }
         }
       }
@@ -84,16 +91,17 @@
       }
 
       .tocOwnerDot {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 16px;
-        height: 16px;
+        display: inline-block;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        color: #fff;
-        font-size: 10px;
-        font-weight: 600;
-        line-height: 1;
+        opacity: 0.78;
+        transition: transform 0.15s ease, opacity 0.15s ease;
+      }
+
+      .tocRow:hover .tocOwnerDot {
+        opacity: 1;
+        transform: scale(1.2);
       }
       .expand {
         width: 230px;
