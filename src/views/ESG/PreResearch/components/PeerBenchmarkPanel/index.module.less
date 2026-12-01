@@ -92,34 +92,9 @@
   line-height: 1.5;
 }
 
-.companyCaseList {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.companyCaseGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.companyCaseHeader {
-  display: flex;
-  align-items: center;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.companyCaseName {
-  font-size: 14px;
-  font-weight: 600;
-  color: #04252b;
-}
-
 .caseGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 12px;
 }
 
@@ -134,10 +109,22 @@
   user-select: text;
 }
 
-.caseHead {
+.caseCompanyRow {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+}
+
+.caseCompanyName {
+  font-size: 12px;
+  font-weight: 500;
+  color: #026961;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  border-radius: 4px;
+  padding: 1px 8px;
+  user-select: text;
 }
 
 .caseTitle {

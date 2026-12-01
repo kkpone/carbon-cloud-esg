@@ -2,11 +2,10 @@ import {
   CopyOutlined,
   DownloadOutlined,
   FilePdfOutlined,
-  FileWordOutlined,
   SyncOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Card, Empty, Input, Spin, Switch, Table, Tag } from 'antd';
+import { Button, Card, Empty, Select, Spin, Switch, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
 
@@ -14,10 +13,7 @@ import { Toast } from '@/utils';
 import { copyToClipboard } from '@/utils/clipboard';
 
 import styles from './index.module.less';
-import {
-  exportPeerBenchmarkExcel,
-  exportPeerBenchmarkWord,
-} from '../../exportUtils';
+import { exportPeerBenchmarkExcel } from '../../exportUtils';
 import {
   CrawledPeerReportItem,
   HighlightCaseItem,
@@ -28,15 +24,14 @@ import {
 export interface IPeerBenchmarkPanelProps {
   project: PreResearchProject;
   generating?: boolean;
-  onChangeRows: (rows: PeerBenchmarkRow[]) => void;
 }
 
 export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
   project,
   generating = false,
-  onChangeRows,
 }) => {
   const [blindOnly, setBlindOnly] = useState(false);
+  const [selectedCaseCompany, setSelectedCaseCompany] = useState<string>('ALL');
 
   const activePeers = project.peers;
   const crawledReports = project.crawledPeerReports || [];
@@ -72,34 +67,33 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
     [project.benchmarkRows, blindOnly],
   );
 
-  const updateRowDiagnosis = (rowId: string, aiDiagnosis: string) => {
-    onChangeRows(
-      project.benchmarkRows.map(r =>
-        r.id === rowId ? { ...r, aiDiagnosis } : r,
+  const caseCompanyOptions = useMemo(() => {
+    const names = Array.from(
+      new Set(
+        project.highlightCases.map(item => item.peerName).filter(Boolean),
       ),
     );
-  };
-
-  const updateSelfValue = (rowId: string, selfValue: string) => {
-    onChangeRows(
-      project.benchmarkRows.map(r =>
-        r.id === rowId ? { ...r, selfValue } : r,
-      ),
-    );
-  };
-
-  const groupedCases = useMemo(() => {
-    const map = new Map<string, HighlightCaseItem[]>();
-    project.highlightCases.forEach(item => {
-      const list = map.get(item.peerName) || [];
-      list.push(item);
-      map.set(item.peerName, list);
-    });
-    return Array.from(map.entries()).map(([peerName, cases]) => ({
-      peerName,
-      cases,
-    }));
+    return [
+      { label: I18N.esg.preResearchAllCompanies, value: 'ALL' },
+      ...names.map(name => ({ label: name, value: name })),
+    ];
   }, [project.highlightCases]);
+
+  const effectiveCaseCompany =
+    selectedCaseCompany === 'ALL' ||
+    caseCompanyOptions.some(opt => opt.value === selectedCaseCompany)
+      ? selectedCaseCompany
+      : 'ALL';
+
+  const filteredCases = useMemo(
+    () =>
+      effectiveCaseCompany === 'ALL'
+        ? project.highlightCases
+        : project.highlightCases.filter(
+            item => item.peerName === effectiveCaseCompany,
+          ),
+    [project.highlightCases, effectiveCaseCompany],
+  );
 
   const handleCopyCase = (item: HighlightCaseItem) => {
     const textBlock = `[${item.peerName}][${item.esgPillar}] ${item.title}\n${item.summary}`;
@@ -131,12 +125,7 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
       dataIndex: 'selfValue',
       width: 190,
       render: (_, record) => (
-        <Input.TextArea
-          size='small'
-          autoSize={{ minRows: 2, maxRows: 4 }}
-          value={record.selfValue}
-          onChange={e => updateSelfValue(record.id, e.target.value)}
-        />
+        <div className={styles.peerVal}>{record.selfValue || '-'}</div>
       ),
     },
     ...activePeers.map(peer => ({
@@ -159,12 +148,7 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
       dataIndex: 'aiDiagnosis',
       width: 260,
       render: (_, record) => (
-        <Input.TextArea
-          size='small'
-          autoSize={{ minRows: 2, maxRows: 4 }}
-          value={record.aiDiagnosis}
-          onChange={e => updateRowDiagnosis(record.id, e.target.value)}
-        />
+        <div className={styles.peerVal}>{record.aiDiagnosis || '-'}</div>
       ),
     },
   ];
@@ -233,13 +217,6 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
               >
                 {I18N.esg.preResearchExportExcel}
               </Button>
-              <Button
-                type='primary'
-                icon={<FileWordOutlined />}
-                onClick={() => exportPeerBenchmarkWord(project)}
-              >
-                {I18N.esg.preResearchExportWord}
-              </Button>
             </div>
           </div>
 
@@ -251,38 +228,48 @@ export const PeerBenchmarkPanel: FC<IPeerBenchmarkPanelProps> = ({
             scroll={{ x: 1150 }}
           />
 
-          <Card size='small' title={I18N.esg.preResearchHighlightPool}>
-            <div className={styles.companyCaseList}>
-              {groupedCases.map(group => (
-                <div key={group.peerName} className={styles.companyCaseGroup}>
-                  <div className={styles.companyCaseHeader}>
-                    <span className={styles.companyCaseName}>
-                      {group.peerName}
-                    </span>
+          <Card
+            size='small'
+            title={I18N.esg.preResearchHighlightPool}
+            extra={
+              caseCompanyOptions.length > 1 ? (
+                <Select
+                  size='small'
+                  value={effectiveCaseCompany}
+                  onChange={setSelectedCaseCompany}
+                  options={caseCompanyOptions}
+                  style={{ width: 200 }}
+                />
+              ) : null
+            }
+          >
+            {filteredCases.length === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            ) : (
+              <div className={styles.caseGrid}>
+                {filteredCases.map(item => (
+                  <div key={item.id} className={styles.caseCard}>
+                    <div className={styles.caseCompanyRow}>
+                      <Tag color='cyan'>{item.esgPillar}</Tag>
+                      <span className={styles.caseCompanyName}>
+                        {item.peerName}
+                      </span>
+                    </div>
+                    <div className={styles.caseTitle}>{item.title}</div>
+                    <div className={styles.caseSummary}>{item.summary}</div>
+                    <div className={styles.caseFooter}>
+                      <Button
+                        size='small'
+                        icon={<CopyOutlined />}
+                        onClick={() => handleCopyCase(item)}
+                      >
+                        {I18N.common.shared.copy}
+                      </Button>
+                    </div>
                   </div>
-                  <div className={styles.caseGrid}>
-                    {group.cases.map(item => (
-                      <div key={item.id} className={styles.caseCard}>
-                        <div className={styles.caseHead}>
-                          <Tag color='cyan'>{item.esgPillar}</Tag>
-                          <span className={styles.caseTitle}>{item.title}</span>
-                        </div>
-                        <div className={styles.caseSummary}>{item.summary}</div>
-                        <div className={styles.caseFooter}>
-                          <Button
-                            size='small'
-                            icon={<CopyOutlined />}
-                            onClick={() => handleCopyCase(item)}
-                          >
-                            {I18N.common.shared.copy}
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </Card>
         </>
       )}

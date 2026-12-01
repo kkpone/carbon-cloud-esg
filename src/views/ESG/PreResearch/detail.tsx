@@ -330,9 +330,6 @@ export const PreResearchDetail: FC = () => {
                     <PeerBenchmarkPanel
                       project={project}
                       generating={generating}
-                      onChangeRows={benchmarkRows =>
-                        persistProject({ ...project, benchmarkRows })
-                      }
                     />
                   </div>
                 ),
