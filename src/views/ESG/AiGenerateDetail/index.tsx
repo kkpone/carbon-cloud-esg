@@ -7,9 +7,7 @@ import {
   FileWordOutlined,
   TeamOutlined,
   TranslationOutlined,
-  UsergroupAddOutlined,
 } from '@ant-design/icons';
-import qrCodeImg from '@assets/svg/service_qr_code.png';
 import {
   HocuspocusProvider,
   HocuspocusProviderWebsocket,
@@ -26,7 +24,6 @@ import {
   Segmented,
   Spin,
   Tag,
-  theme,
   Tooltip,
 } from 'antd';
 import classNames from 'classnames';
@@ -95,8 +92,6 @@ import {
 } from '../mockReportService';
 import { resolveEsgRoute } from '../routeUtils';
 
-const { useToken } = theme;
-
 const hocuspocusId = (id: string, lang: ReportTranslateLang) =>
   `esgReport_${id}_${lang}`;
 
@@ -112,7 +107,6 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const id = searchParams.get('id');
-  const { token } = useToken();
 
   const [reportName, setReportName] = useState('');
   const [reportContent, setReportContent] = useState('');
@@ -897,27 +891,27 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
           <div className={styles.rightBtns}>
             {!syncToHocuspocus && collabState && currentActor && (
               <div className={styles.collabHeaderGroup}>
-                <Avatar.Group max={{ count: 4 }} size={28}>
-                  {onlineMembers.map(member => (
-                    <Tooltip
-                      key={member.id}
-                      title={`${member.name} (${getRoleLabel(member.role)})${
-                        member.activeHeading ? ` · ${member.activeHeading}` : ''
-                      }`}
-                    >
-                      <Avatar
-                        size={28}
-                        style={{
-                          backgroundColor: member.color,
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => handleFollowMember(member)}
-                      >
-                        {member.name.slice(0, 1)}
-                      </Avatar>
-                    </Tooltip>
-                  ))}
-                </Avatar.Group>
+                <Tooltip title={I18N.esg.collabShareBtn}>
+                  <div
+                    className={styles.avatarTrigger}
+                    onClick={() => setShareModalOpen(true)}
+                  >
+                    <Avatar.Group max={{ count: 3 }} size={26}>
+                      {onlineMembers.map(member => (
+                        <Avatar
+                          key={member.id}
+                          size={26}
+                          style={{
+                            backgroundColor: member.color,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {member.name.slice(0, 1)}
+                        </Avatar>
+                      ))}
+                    </Avatar.Group>
+                  </div>
+                </Tooltip>
                 <Segmented
                   size='small'
                   disabled={isReadOnlyRole}
@@ -951,13 +945,6 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
                         ]
                   }
                 />
-                <Button
-                  className={styles.actionBtn}
-                  icon={<UsergroupAddOutlined />}
-                  onClick={() => setShareModalOpen(true)}
-                >
-                  {I18N.esg.collabShareBtn}
-                </Button>
                 <Badge count={openCollabBadgeCount} size='small'>
                   <Button
                     className={
@@ -1017,20 +1004,6 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
             >
               {I18N.esg.esgRating}
             </Button>
-            <Tooltip
-              trigger={['hover']}
-              title={
-                <div className={styles.contact}>
-                  <div>{I18N.carbonFootprint3.contactExclusiveCustomers}</div>
-                  <img src={qrCodeImg} style={{ width: '140px' }} alt='' />
-                </div>
-              }
-              color={token.Menu?.itemBg}
-              arrow={false}
-              placement='bottom'
-            >
-              <div className={styles.tips}>{I18N.esg.contactUs}</div>
-            </Tooltip>
             {!syncToHocuspocus && (
               <Spin spinning={downloading}>
                 <Dropdown
@@ -1151,6 +1124,8 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
               onClearDraftQuote={() => setDraftQuote(null)}
               onChangeTab={setCollabDrawerTab}
               onClose={() => setCollabDrawerOpen(false)}
+              onOpenShare={() => setShareModalOpen(true)}
+              onFollowMember={handleFollowMember}
               onSwitchActor={memberId =>
                 updateCollabState(prev => ({
                   ...prev,
