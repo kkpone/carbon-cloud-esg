@@ -372,7 +372,7 @@ export default {
   preResearchStatusInProgress: '調研中',
   preResearchStatusCompleted: '已完成',
   preResearchEmptyTip: '暫無前期調研項目，點擊右上角新建或直接體驗示例項目',
-  preResearchEnterDetail: '進入工作台',
+  preResearchEnterDetail: '查看詳情',
   preResearchDeleteConfirm: '確認刪除該調研項目？',
   preResearchDeleteSuccess: '已刪除調研項目',
   preResearchCreateModalTitle: '新建階段一調研項目',

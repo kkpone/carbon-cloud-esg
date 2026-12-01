@@ -394,7 +394,7 @@ export default {
   preResearchStatusCompleted: 'Completed',
   preResearchEmptyTip:
     'No pre-research projects yet. Create one or explore the built-in sample project.',
-  preResearchEnterDetail: 'Open Workspace',
+  preResearchEnterDetail: 'View Details',
   preResearchDeleteConfirm: 'Delete this research project?',
   preResearchDeleteSuccess: 'Research project deleted',
   preResearchCreateModalTitle: 'New Stage 1 Research Project',

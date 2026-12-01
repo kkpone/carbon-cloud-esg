@@ -372,7 +372,7 @@ export default {
   preResearchStatusInProgress: '调研中',
   preResearchStatusCompleted: '已完成',
   preResearchEmptyTip: '暂无前期调研项目，点击右上角新建或直接体验示例项目',
-  preResearchEnterDetail: '进入工作台',
+  preResearchEnterDetail: '查看详情',
   preResearchDeleteConfirm: '确认删除该调研项目？',
   preResearchDeleteSuccess: '已删除调研项目',
   preResearchCreateModalTitle: '新建阶段一调研项目',
