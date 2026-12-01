@@ -2,37 +2,43 @@
   padding: 0 !important;
   height: 100vh;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 
   .header {
-    box-sizing: content-box;
-    height: 32px;
+    box-sizing: border-box;
+    min-height: 56px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-
-    padding: 16px 40px;
+    flex-wrap: wrap;
+    row-gap: 8px;
+    column-gap: 12px;
+    padding: 10px 24px;
     border-bottom: 1px solid #ebedf0;
     background: var(--Fill-white, #fff);
+    flex-shrink: 0;
 
     .title {
       color: #333;
-      text-align: center;
+      text-align: left;
       font-family: 'PingFang SC';
-      font-size: 16px;
+      font-size: 15px;
       font-style: normal;
       font-weight: 600;
       line-height: 24px; /* 150% */
 
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
+      flex: 1 1 220px;
 
       .titleText {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        max-width: 300px;
+        max-width: 280px;
       }
 
       .progressTag {
@@ -62,12 +68,15 @@
     .rightBtns {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      flex: 0 1 auto;
 
       .collabHeaderGroup {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 8px;
         padding-right: 8px;
         border-right: 1px solid #ebedf0;
@@ -96,6 +105,7 @@
         font-weight: 400;
         line-height: 20px; /* 200% */
         cursor: pointer;
+        white-space: nowrap;
       }
 
       .download {
@@ -107,6 +117,16 @@
         }
       }
     }
+  }
+
+  .bannerSlot {
+    flex-shrink: 0;
+  }
+
+  .editorSlot {
+    flex: 1;
+    min-height: 0;
+    position: relative;
   }
 
   .aiGenerating {
