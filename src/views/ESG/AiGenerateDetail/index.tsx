@@ -1098,7 +1098,11 @@ export const AiGenerateDetail: FC<IAiGenerateDetailProps> = () => {
               />
             )}
         </div>
-        <div className={styles.editorSlot}>
+        <div
+          className={classNames(styles.editorSlot, {
+            [styles.editorSlotWithDrawer]: collabDrawerOpen,
+          })}
+        >
           {socket && provider && !!reportContent && (
             <SimpleEditor
               key={`editor-${editorVersion}`}
