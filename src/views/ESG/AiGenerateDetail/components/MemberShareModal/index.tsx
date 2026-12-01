@@ -1,15 +1,12 @@
-import {
-  CopyOutlined,
-  DeleteOutlined,
-  SyncOutlined,
-  UserAddOutlined,
-} from '@ant-design/icons';
+import { DeleteOutlined, UserAddOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Avatar, Badge, Button, Input, Modal, Select, Tag } from 'antd';
-import { FC, useState } from 'react';
+import { Avatar, Badge, Button, Modal, Select, Tag } from 'antd';
+import { debounce } from 'lodash-es';
+import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Toast, uuid } from '@/utils';
-import { copyToClipboard } from '@/utils/clipboard';
+import { getUserList } from '@/components/UserSelectModal/service';
+import type { User as SystemUser } from '@/components/UserSelectModal/type';
+import { Toast } from '@/utils';
 
 import styles from './index.module.less';
 import { COLLAB_AVATAR_COLORS } from '../../collaborationStore';
@@ -17,15 +14,13 @@ import { CollaboratorMember, CollaboratorRole } from '../../collaborationTypes';
 
 export interface IMemberShareModalProps {
   open: boolean;
-  reportId: number;
   roomName: string;
   members: CollaboratorMember[];
   canManage: boolean;
   onClose: () => void;
-  onAddMember: (member: CollaboratorMember) => void;
+  onAddMembers: (members: CollaboratorMember[]) => void;
   onChangeRole: (memberId: string, role: CollaboratorRole) => void;
   onRemoveMember: (memberId: string) => void;
-  onSyncPreResearch: () => void;
 }
 
 export const getRoleLabel = (role: CollaboratorRole): string => {
@@ -37,25 +32,50 @@ export const getRoleLabel = (role: CollaboratorRole): string => {
 
 export const MemberShareModal: FC<IMemberShareModalProps> = ({
   open,
-  reportId,
   roomName,
   members,
   canManage,
   onClose,
-  onAddMember,
+  onAddMembers,
   onChangeRole,
   onRemoveMember,
-  onSyncPreResearch,
 }) => {
-  const [name, setName] = useState('');
-  const [dept, setDept] = useState('');
-  const [email, setEmail] = useState('');
+  const [systemUsers, setSystemUsers] = useState<SystemUser[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [role, setRole] = useState<CollaboratorRole>('editor');
 
-  const inviteUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}?id=${reportId}&invite=${role}`
-      : `?id=${reportId}`;
+  const fetchSystemUsers = useCallback(async (searchName?: string) => {
+    setLoadingUsers(true);
+    try {
+      const resp = await getUserList(searchName ? { searchName } : undefined);
+      setSystemUsers(Array.isArray(resp?.data?.data) ? resp.data.data : []);
+    } catch {
+      setSystemUsers([]);
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open || !canManage) return;
+    fetchSystemUsers();
+  }, [open, canManage, fetchSystemUsers]);
+
+  const handleSearchUser = useMemo(
+    () =>
+      debounce((keyword: string) => {
+        fetchSystemUsers(keyword.trim() || undefined);
+      }, 300),
+    [fetchSystemUsers],
+  );
+
+  useEffect(
+    () => () => {
+      handleSearchUser.cancel();
+    },
+    [handleSearchUser],
+  );
 
   const roleOptions: { label: string; value: CollaboratorRole }[] = [
     { label: I18N.esg.collabRoleAdmin, value: 'admin' },
@@ -64,29 +84,76 @@ export const MemberShareModal: FC<IMemberShareModalProps> = ({
     { label: I18N.esg.collabRoleViewer, value: 'viewer' },
   ];
 
-  const handleInvite = () => {
-    if (!name.trim()) {
-      Toast('warn', I18N.esg.collabInviteNamePlaceholder);
+  const existingUserIdSet = useMemo(
+    () =>
+      new Set(
+        members
+          .map(m => m.userId)
+          .filter((uid): uid is number => typeof uid === 'number'),
+      ),
+    [members],
+  );
+
+  const existingNameEmailSet = useMemo(
+    () => new Set(members.flatMap(m => [m.name, m.email].filter(Boolean))),
+    [members],
+  );
+
+  const availableUserOptions = useMemo(
+    () =>
+      systemUsers
+        .filter(
+          u =>
+            !existingUserIdSet.has(u.userId) &&
+            !existingNameEmailSet.has(u.employName) &&
+            (!u.employEmail || !existingNameEmailSet.has(u.employEmail)),
+        )
+        .map(u => {
+          const contact = [u.employPhone, u.employEmail]
+            .filter(Boolean)
+            .join(' · ');
+          return {
+            value: u.userId,
+            label: contact ? `${u.employName} (${contact})` : u.employName,
+            user: u,
+          };
+        }),
+    [systemUsers, existingUserIdSet, existingNameEmailSet],
+  );
+
+  const handleAddSelected = () => {
+    if (!selectedUserIds.length) {
+      Toast('warn', I18N.esg.collabSelectSystemUserWarn);
       return;
     }
-    const next: CollaboratorMember = {
-      id: `mem-${uuid().slice(0, 6)}`,
-      name: name.trim(),
-      dept: dept.trim() || '-',
+    const picked = systemUsers.filter(u => selectedUserIds.includes(u.userId));
+    if (!picked.length) {
+      Toast('warn', I18N.esg.collabSelectSystemUserWarn);
+      return;
+    }
+    const added: CollaboratorMember[] = picked.map((u, idx) => ({
+      id: `sys-user-${u.userId}`,
+      userId: u.userId,
+      name: u.employName,
+      dept: '',
       title: getRoleLabel(role),
-      email: email.trim() || `${name.trim()}@company.com`,
+      email: u.employEmail || '',
+      phone: u.employPhone || '',
       role,
-      color: COLLAB_AVATAR_COLORS[members.length % COLLAB_AVATAR_COLORS.length],
+      color:
+        COLLAB_AVATAR_COLORS[
+          (members.length + idx) % COLLAB_AVATAR_COLORS.length
+        ],
       online: true,
-    };
-    onAddMember(next);
+    }));
+    onAddMembers(added);
     Toast(
       'success',
-      I18N.template(I18N.esg.collabMemberAddedTip, { val1: next.name }),
+      I18N.template(I18N.esg.collabMemberAddedTip, {
+        val1: added.map(a => a.name).join('、'),
+      }),
     );
-    setName('');
-    setDept('');
-    setEmail('');
+    setSelectedUserIds([]);
   };
 
   return (
@@ -98,54 +165,38 @@ export const MemberShareModal: FC<IMemberShareModalProps> = ({
       onCancel={onClose}
     >
       <div className={styles.wrapper}>
-        <div className={styles.linkBox}>
-          <div className={styles.sectionLabel}>
-            {I18N.esg.collabInviteLinkLabel}
-          </div>
-          <div className={styles.linkRow}>
-            <Input value={inviteUrl} readOnly />
-            <Button
-              icon={<CopyOutlined />}
-              onClick={() => {
-                copyToClipboard(inviteUrl).then(() => {
-                  Toast('success', I18N.common.feedback.copySuccess);
-                });
-              }}
-            >
-              {I18N.esg.collabCopyInviteLink}
-            </Button>
-          </div>
-        </div>
-
         {canManage && (
-          <div className={styles.inviteBar}>
-            <Input
-              value={name}
-              placeholder={I18N.esg.collabInviteNamePlaceholder}
-              onChange={e => setName(e.target.value)}
-            />
-            <Input
-              value={dept}
-              placeholder={I18N.esg.collabInviteDeptPlaceholder}
-              onChange={e => setDept(e.target.value)}
-            />
-            <Input
-              value={email}
-              placeholder={I18N.esg.collabInviteEmailPlaceholder}
-              onChange={e => setEmail(e.target.value)}
-            />
-            <Select
-              value={role}
-              options={roleOptions}
-              onChange={v => setRole(v)}
-            />
-            <Button
-              type='primary'
-              icon={<UserAddOutlined />}
-              onClick={handleInvite}
-            >
-              {I18N.esg.collabAddMemberBtn}
-            </Button>
+          <div className={styles.selectorBox}>
+            <div className={styles.sectionLabel}>
+              {I18N.esg.collabSystemUserOnlyTip}
+            </div>
+            <div className={styles.inviteBar}>
+              <Select
+                mode='multiple'
+                allowClear
+                showSearch
+                filterOption={false}
+                loading={loadingUsers}
+                value={selectedUserIds}
+                placeholder={I18N.esg.collabSelectSystemUserPlaceholder}
+                notFoundContent={I18N.esg.collabNoAvailableSystemUser}
+                options={availableUserOptions}
+                onSearch={handleSearchUser}
+                onChange={vals => setSelectedUserIds(vals)}
+              />
+              <Select
+                value={role}
+                options={roleOptions}
+                onChange={v => setRole(v)}
+              />
+              <Button
+                type='primary'
+                icon={<UserAddOutlined />}
+                onClick={handleAddSelected}
+              >
+                {I18N.esg.collabAddSystemUserBtn}
+              </Button>
+            </div>
           </div>
         )}
 
@@ -172,7 +223,7 @@ export const MemberShareModal: FC<IMemberShareModalProps> = ({
                     </Tag>
                   </div>
                   <div className={styles.memberMeta}>
-                    {[member.dept, member.title, member.email]
+                    {[member.dept, member.title, member.phone, member.email]
                       .filter(Boolean)
                       .join(' · ')}
                   </div>
@@ -207,9 +258,6 @@ export const MemberShareModal: FC<IMemberShareModalProps> = ({
               val1: roomName,
             })}
           </span>
-          <Button icon={<SyncOutlined />} onClick={onSyncPreResearch}>
-            {I18N.esg.collabSyncPreResearchBtn}
-          </Button>
         </div>
       </div>
     </Modal>

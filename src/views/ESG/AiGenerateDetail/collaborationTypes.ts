@@ -10,10 +10,12 @@ export type CollaborationDrawerTab =
 
 export interface CollaboratorMember {
   id: string;
+  userId?: number;
   name: string;
   dept: string;
   title: string;
   email: string;
+  phone?: string;
   role: CollaboratorRole;
   color: string;
   online: boolean;

@@ -289,7 +289,7 @@ export const CollaborationDrawer: FC<ICollaborationDrawerProps> = ({
             icon={<UsergroupAddOutlined />}
             onClick={onOpenShare}
           >
-            {I18N.esg.collabShareBtn}
+            {I18N.esg.collabMembersBtn}
           </Button>
           <Button
             type='text'
