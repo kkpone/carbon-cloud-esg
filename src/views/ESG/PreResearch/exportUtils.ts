@@ -126,7 +126,7 @@ export const exportPeerBenchmarkExcel = (project: PreResearchProject) => {
     '对标指标',
     `${project.companyName}（自身上年）`,
     ...project.peers.map(p => `${p.name}（${p.tag}）`),
-    '是否同业盲区',
+    '是否重点提升',
     'AI差异诊断与建议',
   ];
   const rowsHtml = project.benchmarkRows
@@ -140,7 +140,7 @@ export const exportPeerBenchmarkExcel = (project: PreResearchProject) => {
         <td>${escapeHtml(row.selfValue)}</td>
         ${peerCells}
         <td class="${row.isPeerBlindSpot ? 'blind' : ''}">${
-        row.isPeerBlindSpot ? '同业盲区-建议跟进' : '正常'
+        row.isPeerBlindSpot ? '重点提升' : '正常'
       }</td>
         <td>${escapeHtml(row.aiDiagnosis)}</td>
       </tr>`;

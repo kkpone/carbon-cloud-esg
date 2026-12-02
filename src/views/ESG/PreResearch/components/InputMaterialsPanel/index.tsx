@@ -1,7 +1,9 @@
 import {
   DeleteOutlined,
+  FilePdfOutlined,
   PlusOutlined,
   RobotOutlined,
+  SyncOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
@@ -14,12 +16,14 @@ import { Toast, uuid } from '@/utils';
 
 import styles from './index.module.less';
 import {
+  buildCrawledPeerReports,
   buildRecommendedPeers,
   DEFAULT_RATING_OPTIONS,
   DEFAULT_STANDARD_OPTIONS,
 } from '../../mockService';
 import { isEsgMockModeEnabled } from '../../../mockReportService';
 import {
+  CrawledPeerReportItem,
   DepartmentDutyItem,
   EsgPillar,
   PeerCompanyItem,
@@ -47,6 +51,7 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
   const has = (sec: 'self' | 'reg' | 'peer' | 'dept' | 'clues') =>
     !sections || sections.includes(sec);
   const [newPeerName, setNewPeerName] = useState('');
+  const [queryingPeerIds, setQueryingPeerIds] = useState<string[]>([]);
 
   const updateField = <K extends keyof PreResearchProject>(
     key: K,
@@ -90,19 +95,45 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
   };
 
   const handleAddPeer = () => {
-    if (!newPeerName.trim()) {
+    const trimmedName = newPeerName.trim();
+    if (!trimmedName) {
       Toast('warn', I18N.esg.preResearchAddPeer);
       return;
     }
     const peer: PeerCompanyItem = {
       id: `peer-${uuid().slice(0, 6)}`,
-      name: newPeerName.trim(),
+      name: trimmedName,
       tag: I18N.esg.preResearchDefaultPeerTagFallback,
       listingMarket: I18N.esg.preResearchDefaultPeerMarket,
       ratingSummary: '-',
     };
-    updateField('peers', [...project.peers, peer]);
+    const nextPeers = [...project.peers, peer];
+    const nextCrawled = buildCrawledPeerReports(
+      { period: project.period, peers: nextPeers },
+      'done',
+    );
+    const reportMap = new Map(nextCrawled.map(item => [item.peerId, item]));
+    const syncedPeers = nextPeers.map(item => {
+      const report = reportMap.get(item.id);
+      return report ? { ...item, reportFileName: report.fileName } : item;
+    });
+    onChange({
+      ...project,
+      peers: syncedPeers,
+      crawledPeerReports: nextCrawled,
+    });
     setNewPeerName('');
+    setQueryingPeerIds(prev => [...prev, peer.id]);
+    window.setTimeout(() => {
+      setQueryingPeerIds(prev => prev.filter(id => id !== peer.id));
+    }, 450);
+    Toast(
+      'success',
+      I18N.template(I18N.esg.preResearchPeerAddedWithReportTip, {
+        val1: trimmedName,
+        val2: project.period,
+      }),
+    );
   };
 
   const handleRecommendPeers = () => {
@@ -111,9 +142,109 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
     const toAppend = recommended.filter(p => !existingNames.has(p.name));
     const nextPeers =
       toAppend.length > 0 ? [...project.peers, ...toAppend] : project.peers;
-    updateField('peers', nextPeers);
+    const nextCrawled = buildCrawledPeerReports(
+      { period: project.period, peers: nextPeers },
+      'done',
+    );
+    const reportMap = new Map(nextCrawled.map(item => [item.peerId, item]));
+    const syncedPeers = nextPeers.map(item => {
+      const report = reportMap.get(item.id);
+      return report ? { ...item, reportFileName: report.fileName } : item;
+    });
+    onChange({
+      ...project,
+      peers: syncedPeers,
+      crawledPeerReports: nextCrawled,
+    });
+    const appendedIds = toAppend.map(item => item.id);
+    if (appendedIds.length > 0) {
+      setQueryingPeerIds(prev =>
+        Array.from(new Set([...prev, ...appendedIds])),
+      );
+      window.setTimeout(() => {
+        setQueryingPeerIds(prev =>
+          prev.filter(id => !appendedIds.includes(id)),
+        );
+      }, 450);
+    }
     Toast('success', I18N.esg.preResearchAiRecommendPeersTip);
   };
+
+  const handleRemovePeer = (peerId: string) => {
+    const nextPeers = project.peers.filter(p => p.id !== peerId);
+    const nextCrawled = (project.crawledPeerReports || []).filter(
+      item => item.peerId !== peerId,
+    );
+    onChange({
+      ...project,
+      peers: nextPeers,
+      crawledPeerReports: nextCrawled,
+    });
+  };
+
+  const crawledReportByPeerId = new Map<string, CrawledPeerReportItem>(
+    buildCrawledPeerReports(
+      { period: project.period, peers: project.peers },
+      'done',
+    ).map(item => [item.peerId, item]),
+  );
+  (project.crawledPeerReports || []).forEach(item => {
+    crawledReportByPeerId.set(item.peerId, item);
+  });
+
+  const peerColumns: ColumnsType<PeerCompanyItem> = [
+    {
+      title: I18N.esg.preResearchCompanyCol,
+      dataIndex: 'name',
+      width: 280,
+      render: (_, record) => (
+        <div className={styles.peerCompanyCell}>
+          <span className={styles.peerName}>{record.name}</span>
+          <div className={styles.peerMeta}>
+            <Tag color='geekblue'>{record.tag}</Tag>
+            {record.ratingSummary && record.ratingSummary !== '-' && (
+              <span>{record.ratingSummary}</span>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: I18N.esg.preResearchReportNameCol,
+      dataIndex: 'reportFileName',
+      render: (_, record) => {
+        const crawled = crawledReportByPeerId.get(record.id);
+        const fileName = crawled?.fileName || record.reportFileName || '-';
+        const isQuerying =
+          queryingPeerIds.includes(record.id) || crawled?.status === 'crawling';
+        return (
+          <div className={styles.reportCell}>
+            <FilePdfOutlined className={styles.pdfIcon} />
+            <span className={styles.reportFileName}>{fileName}</span>
+            {isQuerying && (
+              <Tag icon={<SyncOutlined spin />} color='processing'>
+                {I18N.esg.preResearchCrawlingTag}
+              </Tag>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      title: I18N.esg.preResearchActionCol,
+      width: 72,
+      align: 'center',
+      render: (_, record) => (
+        <Button
+          type='text'
+          danger
+          size='small'
+          icon={<DeleteOutlined />}
+          onClick={() => handleRemovePeer(record.id)}
+        />
+      ),
+    },
+  ];
 
   const deptColumns: ColumnsType<DepartmentDutyItem> = [
     {
@@ -378,31 +509,13 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
               {I18N.esg.preResearchPeersEmptyTip}
             </div>
           ) : (
-            <div className={styles.peerCards}>
-              {project.peers.map(peer => (
-                <div key={peer.id} className={styles.peerCard}>
-                  <div className={styles.peerCardHead}>
-                    <span className={styles.peerName}>{peer.name}</span>
-                    <Button
-                      type='text'
-                      danger
-                      size='small'
-                      icon={<DeleteOutlined />}
-                      onClick={() =>
-                        updateField(
-                          'peers',
-                          project.peers.filter(p => p.id !== peer.id),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={styles.peerMeta}>
-                    <Tag color='geekblue'>{peer.tag}</Tag>
-                    <span>{peer.ratingSummary}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <Table
+              rowKey='id'
+              size='small'
+              pagination={false}
+              columns={peerColumns}
+              dataSource={project.peers}
+            />
           )}
         </div>
       )}
