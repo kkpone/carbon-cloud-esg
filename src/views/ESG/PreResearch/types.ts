@@ -41,6 +41,7 @@ export interface PeerCompanyItem {
   tag: string;
   listingMarket: string;
   ratingSummary: string;
+  recommendReason?: string;
   reportFileName?: string;
   reportUrl?: string;
   selected?: boolean;

@@ -110,6 +110,8 @@ export const buildRecommendedPeers = (
       tag: '行业龙头·A+H股',
       listingMarket: 'A+H股',
       ratingSummary: 'MSCI AA / CSA 68分',
+      recommendReason:
+        '同赛道头部龙头，A+H两地合规及国际评级（MSCI AA / CSA）表现领先，具备完整双重实质性与第三方鉴证范本',
       reportFileName: `行业龙头A_${year}年度ESG报告.pdf`,
     },
     {
@@ -118,6 +120,8 @@ export const buildRecommendedPeers = (
       tag: `直接竞对·${market}`,
       listingMarket: market === '港股' ? '港交所主板' : '上交所主板',
       ratingSummary: 'Wind AA / EcoVadis 银牌',
+      recommendReason:
+        '主营业务与营收体量高度贴近，同属境内主板监管口径，范围三盘查与供应链审核实践可直接对标',
       reportFileName: `直接竞对B_${year}年度ESG报告.pdf`,
     },
     {
@@ -126,6 +130,8 @@ export const buildRecommendedPeers = (
       tag: '出海标杆·科创板',
       listingMarket: '科创板',
       ratingSummary: 'MSCI A / EcoVadis 金牌',
+      recommendReason:
+        '深耕欧洲出海市场，在产品碳足迹（ISO 14067）、欧盟CBAM应对及EcoVadis金牌提分方面参考价值高',
       reportFileName: `出海标杆C_${year}年度ESG报告.pdf`,
     },
     {
@@ -134,6 +140,8 @@ export const buildRecommendedPeers = (
       tag: '细分领军·深交所',
       listingMarket: '深交所主板',
       ratingSummary: 'Wind A / CDP B级',
+      recommendReason:
+        '细分制造环节核心对标样本，多基地能耗趋势披露规范，绿电直购与智能制造节能案例贴合生产型企业',
       reportFileName: `细分领军D_${year}年度ESG报告.pdf`,
     },
     {
@@ -142,6 +150,8 @@ export const buildRecommendedPeers = (
       tag: '国际标杆·港股',
       listingMarket: '港交所主板',
       ratingSummary: 'MSCI AA / EcoVadis 金牌',
+      recommendReason:
+        '港股国际投资者关注度高，ISSB（IFRS S1/S2）四支柱架构与高管ESG长期激励挂钩机制具有前瞻示范意义',
       reportFileName: `国际标杆E_${year}年度ESG报告.pdf`,
     },
   ];

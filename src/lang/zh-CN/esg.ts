@@ -517,6 +517,9 @@ export default {
   preResearchReportNameCol: 'ESG 报告名称',
   preResearchCompanyCol: '所属公司',
   preResearchLanguageCol: '语言',
+  preResearchRecommendReasonCol: '推荐理由',
+  preResearchEsgReportCol: 'ESG 报告',
+  preResearchManualAddReason: '手动添加对标企业',
   preResearchSelectPeersWithReportsTitle: '对标企业与 ESG 报告',
   preResearchPeerAddedWithReportTip:
     '已添加「{val1}」并同步查询到 {val2} 年度 ESG 报告',

@@ -517,6 +517,9 @@ export default {
   preResearchReportNameCol: 'ESG 報告名稱',
   preResearchCompanyCol: '所屬公司',
   preResearchLanguageCol: '語言',
+  preResearchRecommendReasonCol: '推薦理由',
+  preResearchEsgReportCol: 'ESG 報告',
+  preResearchManualAddReason: '手動添加對標企業',
   preResearchSelectPeersWithReportsTitle: '對標企業與 ESG 報告',
   preResearchPeerAddedWithReportTip:
     '已添加「{val1}」並同步查詢到 {val2} 年度 ESG 報告',
