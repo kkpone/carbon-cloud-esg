@@ -194,11 +194,10 @@ export const PreResearchList: FC = () => {
                   <div className={styles.cardTitle}>{item.projectName}</div>
                 </div>
                 <div className={styles.cardStandards}>
-                  {item.standards.slice(0, 3).map(std => (
-                    <Tag key={std} color='cyan'>
-                      {std}
-                    </Tag>
-                  ))}
+                  {item.period && <Tag color='cyan'>{item.period}</Tag>}
+                  {item.listingType && (
+                    <Tag color='geekblue'>{item.listingType}</Tag>
+                  )}
                 </div>
                 <div className={styles.cardFoot}>
                   <span className={styles.updatedText}>{item.updatedAt}</span>
