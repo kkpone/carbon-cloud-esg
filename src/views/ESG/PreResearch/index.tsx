@@ -5,7 +5,7 @@ import {
   SearchOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { App, Button, Empty, Input, Select, Spin, Tag, Tooltip } from 'antd';
+import { App, Button, Empty, Input, Spin, Tag, Tooltip } from 'antd';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 
@@ -36,7 +36,6 @@ export const PreResearchList: FC = () => {
   const [loading, setLoading] = useState(false);
   const [projects, setProjects] = useState<PreResearchProject[]>([]);
   const [keyword, setKeyword] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [createOpen, setCreateOpen] = useState(false);
   const [editingProject, setEditingProject] =
     useState<PreResearchProject | null>(null);
@@ -79,10 +78,9 @@ export const PreResearchList: FC = () => {
         !kw ||
         p.projectName.toLowerCase().includes(kw) ||
         p.companyName.toLowerCase().includes(kw);
-      const matchStatus = statusFilter === 'ALL' || p.status === statusFilter;
-      return matchKw && matchStatus;
+      return matchKw;
     });
-  }, [projects, keyword, statusFilter]);
+  }, [projects, keyword]);
 
   const goToDetail = (projectId: string) => {
     const path = resolveEsgRoute(
@@ -160,20 +158,6 @@ export const PreResearchList: FC = () => {
           value={keyword}
           onChange={e => setKeyword(e.target.value)}
           style={{ width: 260 }}
-        />
-        <Select
-          value={statusFilter}
-          onChange={setStatusFilter}
-          style={{ width: 160 }}
-          options={[
-            { label: I18N.esg.preResearchAllStatus, value: 'ALL' },
-            { label: I18N.esg.preResearchStatusDraft, value: 'draft' },
-            {
-              label: I18N.esg.preResearchStatusInProgress,
-              value: 'in_progress',
-            },
-            { label: I18N.esg.preResearchStatusCompleted, value: 'completed' },
-          ]}
         />
       </div>
 
