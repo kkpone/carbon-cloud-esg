@@ -297,27 +297,47 @@ export const PreResearchDetail: FC = () => {
                   <div className={styles.moduleStack}>
                     <Card
                       size='small'
-                      title={I18N.esg.preResearchSelectPeersTitle}
+                      title={I18N.esg.preResearchSelectPeersWithReportsTitle}
                       extra={
-                        <Button
-                          type='primary'
-                          size='small'
-                          icon={<RocketOutlined />}
-                          loading={generating}
-                          disabled={project.peers.length === 0}
-                          onClick={handleGenerateBenchmark}
-                        >
-                          {I18N.esg.preResearchAiAnalyzeBtn}
-                        </Button>
+                        <div className={styles.peerCardExtra}>
+                          {project.peers.length > 0 && (
+                            <span className={styles.peerReportSummary}>
+                              {I18N.template(
+                                I18N.esg.preResearchCrawledMaterialsCount,
+                                {
+                                  val1: project.peers.length,
+                                  val2: project.period,
+                                },
+                              )}
+                            </span>
+                          )}
+                          <Button
+                            type='primary'
+                            size='small'
+                            icon={<RocketOutlined />}
+                            loading={generating}
+                            disabled={project.peers.length === 0}
+                            onClick={handleGenerateBenchmark}
+                          >
+                            {I18N.esg.preResearchAiAnalyzeBtn}
+                          </Button>
+                        </div>
                       }
                     >
                       <InputMaterialsPanel
                         project={project}
                         onChange={next => {
                           const peerIds = new Set(next.peers.map(p => p.id));
-                          const nextCrawled = (
+                          const existingCrawled = (
                             next.crawledPeerReports || []
                           ).filter(item => peerIds.has(item.peerId));
+                          const nextCrawled =
+                            existingCrawled.length === next.peers.length
+                              ? existingCrawled
+                              : buildCrawledPeerReports(
+                                  { period: next.period, peers: next.peers },
+                                  'done',
+                                );
                           persistProject({
                             ...next,
                             crawledPeerReports: nextCrawled,
