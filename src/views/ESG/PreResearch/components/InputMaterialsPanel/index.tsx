@@ -106,6 +106,7 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       tag: I18N.esg.preResearchDefaultPeerTagFallback,
       listingMarket: I18N.esg.preResearchDefaultPeerMarket,
       ratingSummary: '-',
+      recommendReason: I18N.esg.preResearchManualAddReason,
     };
     const nextPeers = [...project.peers, peer];
     const nextCrawled = buildCrawledPeerReports(
@@ -192,11 +193,18 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
     crawledReportByPeerId.set(item.peerId, item);
   });
 
+  const defaultReasonByPeerId = new Map<string, string>(
+    buildRecommendedPeers(project).map(item => [
+      item.id,
+      item.recommendReason || '',
+    ]),
+  );
+
   const peerColumns: ColumnsType<PeerCompanyItem> = [
     {
-      title: I18N.esg.preResearchCompanyCol,
+      title: I18N.esg.preResearchCompanyName,
       dataIndex: 'name',
-      width: 280,
+      width: 240,
       render: (_, record) => (
         <div className={styles.peerCompanyCell}>
           <span className={styles.peerName}>{record.name}</span>
@@ -210,8 +218,20 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       ),
     },
     {
-      title: I18N.esg.preResearchReportNameCol,
+      title: I18N.esg.preResearchRecommendReasonCol,
+      dataIndex: 'recommendReason',
+      render: (_, record) => (
+        <div className={styles.recommendReasonText}>
+          {record.recommendReason ||
+            defaultReasonByPeerId.get(record.id) ||
+            I18N.esg.preResearchManualAddReason}
+        </div>
+      ),
+    },
+    {
+      title: I18N.esg.preResearchEsgReportCol,
       dataIndex: 'reportFileName',
+      width: 260,
       render: (_, record) => {
         const crawled = crawledReportByPeerId.get(record.id);
         const fileName = crawled?.fileName || record.reportFileName || '-';

@@ -543,6 +543,9 @@ export default {
   preResearchReportNameCol: 'ESG Report Name',
   preResearchCompanyCol: 'Company',
   preResearchLanguageCol: 'Language',
+  preResearchRecommendReasonCol: 'Recommendation Reason',
+  preResearchEsgReportCol: 'ESG Report',
+  preResearchManualAddReason: 'Manually added peer',
   preResearchSelectPeersWithReportsTitle: 'Benchmark Peers & ESG Reports',
   preResearchPeerAddedWithReportTip:
     'Added "{val1}" and matched its {val2} ESG report',
