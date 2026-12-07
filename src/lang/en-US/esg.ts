@@ -549,6 +549,25 @@ export default {
   preResearchSelectPeersWithReportsTitle: 'Benchmark Peers & ESG Reports',
   preResearchPeerAddedWithReportTip:
     'Added "{val1}" and matched its {val2} ESG report',
+  preResearchGapCompareTitle: 'Select Compliance & Rating Frameworks',
+  preResearchGapCompareDesc:
+    'Select regulatory or rating frameworks to compare, then click AI Diagnose to generate the gap matrix',
+  preResearchGapFrameworkAShare: 'A-Share',
+  preResearchGapFrameworkAShareDesc:
+    'SSE / SZSE / BSE Sustainability Reporting Guidelines',
+  preResearchGapFrameworkHkex: 'HKEX',
+  preResearchGapFrameworkHkexDesc:
+    'HKEX ESG Reporting Code & New Climate Requirements',
+  preResearchGapFrameworkEv: 'EV (EcoVadis)',
+  preResearchGapFrameworkEvDesc:
+    'EcoVadis 4 Themes (Environment / Labor / Ethics / Sustainable Procurement)',
+  preResearchGapSelectAtLeastOneFramework:
+    'Please select at least 1 framework (A-Share / HKEX / EV)',
+  preResearchGapAiDiagnoseBtn: 'AI Diagnose',
+  preResearchGapEmptyTip:
+    'Select comparison frameworks above (A-Share, HKEX, or EV) and click AI Diagnose to generate the gap table.',
+  preResearchGapFilterFramework: 'Framework',
+  preResearchGapSelectedFrameworksCount: '{val1} frameworks selected',
   collabBtn: 'Collaboration',
   collabShareBtn: 'Members & Share',
   collabMembersBtn: 'Collaborators',

@@ -523,6 +523,23 @@ export default {
   preResearchSelectPeersWithReportsTitle: '對標企業與 ESG 報告',
   preResearchPeerAddedWithReportTip:
     '已添加「{val1}」並同步查詢到 {val2} 年度 ESG 報告',
+  preResearchGapCompareTitle: '選擇合規與評級對比體系',
+  preResearchGapCompareDesc:
+    '勾選需要對比的監管指引或評級體系，再點擊「AI診斷」生成差距清單',
+  preResearchGapFrameworkAShare: 'A股對比',
+  preResearchGapFrameworkAShareDesc: '滬深北交易所《可持續發展報告指引》',
+  preResearchGapFrameworkHkex: '港股對比',
+  preResearchGapFrameworkHkexDesc: '港交所《ESG報告守則》及新氣候規定',
+  preResearchGapFrameworkEv: 'EV（EcoVadis）對比',
+  preResearchGapFrameworkEvDesc:
+    'EcoVadis 四大主題評級（環境/勞工/商業道德/可持續採購）',
+  preResearchGapSelectAtLeastOneFramework:
+    '請至少選擇 1 項對比體系（A股 / 港股 / EV）',
+  preResearchGapAiDiagnoseBtn: 'AI診斷',
+  preResearchGapEmptyTip:
+    '請先勾選上方對比體系（A股、港股或 EV）並上傳自身歷史資料，點擊右上角「AI診斷」生成差距診斷表',
+  preResearchGapFilterFramework: '對比體系',
+  preResearchGapSelectedFrameworksCount: '已選 {val1} 項對比體系',
   collabBtn: '多人協同',
   collabShareBtn: '成員與分享',
   collabMembersBtn: '協作成員',

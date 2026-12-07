@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import {
   CrawledPeerReportItem,
   DepartmentDutyItem,
+  GapCompareFramework,
   GapDiagnosisItem,
   HighlightCaseItem,
   InterviewQuestionItem,
@@ -196,23 +197,24 @@ export const buildCrawledPeerReports = (
 export const buildGeneratedGaps = (
   project: Pick<
     PreResearchProject,
-    'companyName' | 'standards' | 'ratings' | 'departments'
+    'companyName' | 'standards' | 'ratings' | 'departments' | 'gapFrameworks'
   >,
 ): GapDiagnosisItem[] => {
-  const primaryStd =
-    project.standards[0] || '沪深北交易所《可持续发展报告指引》';
-  const ratingTag =
-    project.ratings.slice(0, 2).join(' / ') || 'MSCI / EcoVadis';
   const hasDept = (kw: string, fallback: string) =>
     project.departments.find(d => d.deptName.includes(kw))?.deptName ||
     fallback;
+  const selectedFrameworks: GapCompareFramework[] =
+    project.gapFrameworks && project.gapFrameworks.length > 0
+      ? project.gapFrameworks
+      : ['a_share', 'ecovadis'];
 
-  return [
+  const aShareItems: GapDiagnosisItem[] = [
     {
-      gap_id: 'GAP-E-01',
+      gap_id: 'GAP-A-01',
       esg_pillar: 'E',
+      framework: 'a_share',
       topic_name: '应对气候变化',
-      standard_source: `${primaryStd} · 第22条 / ${ratingTag}`,
+      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第22条',
       requirement_type: '强制披露',
       requirement_detail:
         '识别气候变化物理风险与转型风险，并定性或定量评估其对公司财务状况（营收/成本）的影响',
@@ -231,21 +233,111 @@ export const buildGeneratedGaps = (
       selectedForInterview: true,
     },
     {
-      gap_id: 'GAP-E-02',
+      gap_id: 'GAP-A-02',
       esg_pillar: 'E',
-      topic_name: '温室气体排放与绿电',
-      standard_source: `${primaryStd} · 第25条 / EcoVadis`,
+      framework: 'a_share',
+      topic_name: '温室气体排放与核算口径',
+      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第25条',
       requirement_type: '强制披露',
       requirement_detail:
-        '披露范围一、范围二排放及核算标准与因子来源；披露范围三关键类别、绿电占比与定量减排目标',
+        '披露范围一、范围二温室气体排放总量、核算方法与排放因子来源，并说明有条件披露范围三进展',
       client_status: 'partial',
       evidence_ref:
-        '上年报告 P31：披露了范围一/二排放总量，但未写明排放因子版本，且未披露范围三与绿电占比',
+        '上年报告 P31：披露了范围一/二排放总量，但未写明组织边界、核算标准与排放因子版本',
       gap_description:
-        '缺少核算边界与因子来源说明；海外客户与EcoVadis审核高度关注范围三（外购原料与上游物流）及绿电比例',
+        '缺少合并口径边界、核算标准与国家电网排放因子版本说明，未披露单位产值碳排放强度',
       priority: 'P0',
       action_suggestion:
-        '本年补充方法学说明；访谈核实各基地光伏及绿电采购量，启动范围三类别1与类别4盘查',
+        '本年补充温室气体核算边界与因子来源表，并新增万元营收/单位产值碳排放强度同比趋势',
+      owner_dept: hasDept('EHS', 'EHS安环部'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-A-03',
+      esg_pillar: 'S',
+      framework: 'a_share',
+      topic_name: '创新驱动与供应链安全',
+      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第42/47条',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '披露科技伦理、绿色低碳研发投入与核心专利成果，以及供应链稳定性与责任管理机制',
+      client_status: 'missing',
+      evidence_ref:
+        '上年报告未单列绿色研发投入占比；年报已披露研发总投入与发明专利数',
+      gap_description:
+        '未将年报研发数据转化为A股指引要求的绿色低碳创新与供应链韧性披露项',
+      priority: 'P1',
+      action_suggestion:
+        '结合年报研发总额，访谈研发中心拆分绿色工艺投入占比与典型低碳产品项目',
+      owner_dept: `${hasDept('研发', '研发中心')}、${hasDept(
+        '采购',
+        '采购与供应链部',
+      )}`,
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-A-04',
+      esg_pillar: 'G',
+      framework: 'a_share',
+      topic_name: '双重实质性与ESG管治',
+      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第5/12条',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '按“财务重要性+影响重要性”开展双重实质性评估，并披露董事会监督ESG议题的频次与履职记录',
+      client_status: 'partial',
+      evidence_ref:
+        '上年报告 P14-P16：仅披露单维度重要性矩阵和三级架构图，未写明董事会审议ESG议题次数',
+      gap_description:
+        '缺少财务重要性评估方法说明及本年度董事会/专门委员会实际审议ESG议案的会议记录摘要',
+      priority: 'P0',
+      action_suggestion:
+        '向董办收集本年董事会审议ESG/双碳议案次数，并升级双重实质性评估流程说明',
+      owner_dept: hasDept('董事', '董事会办公室（证券部）'),
+      selectedForInterview: true,
+    },
+  ];
+
+  const hkexItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-HK-01',
+      esg_pillar: 'E',
+      framework: 'hkex',
+      topic_name: '新气候规定：情景分析与转型计划',
+      standard_source: '港股 · HKEX《ESG报告守则》D部分（新气候规定）',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '对齐IFRS S2开展气候情景分析，披露过渡计划、减排目标路径及气候相关资本开支安排',
+      client_status: 'missing',
+      evidence_ref:
+        '上年报告未开展气候情景分析，也未披露气候转型计划与资本投入',
+      gap_description:
+        '港交所新气候规定要求强制披露范围一/二及按“不遵守就解释”披露情景分析与范围三，目前整块缺失',
+      priority: 'P0',
+      action_suggestion:
+        '基于1.5℃/2℃情景定性评估物理与转型风险，补充近中期减碳路线图及节能技改资本开支',
+      owner_dept: `${hasDept('EHS', 'EHS安环部')}、${hasDept(
+        '董事',
+        '董事会办公室（证券部）',
+      )}`,
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-HK-02',
+      esg_pillar: 'E',
+      framework: 'hkex',
+      topic_name: '范围三排放与气候KPI目标',
+      standard_source: '港股 · HKEX《ESG报告守则》A1/D部分',
+      requirement_type: '不遵守就解释',
+      requirement_detail:
+        '披露范围三温室气体排放及核算类别、减排目标基准年，以及能源/水耗/废弃物密度与减量步骤',
+      client_status: 'partial',
+      evidence_ref:
+        '上年报告 P31-P37：已披露取水与危废台账，但缺少范围三排放与定量减排目标步骤',
+      gap_description:
+        '未披露范围三核心类别（类别1外购原料、类别4运输）及排放/用水/废弃物量化目标达成步骤',
+      priority: 'P0',
+      action_suggestion:
+        '启动范围三关键类别盘查，补齐环境四类KPI的基准年、目标值与年度达成进展说明',
       owner_dept: `${hasDept('EHS', 'EHS安环部')}、${hasDept(
         '采购',
         '采购与供应链部',
@@ -253,58 +345,22 @@ export const buildGeneratedGaps = (
       selectedForInterview: true,
     },
     {
-      gap_id: 'GAP-E-03',
-      esg_pillar: 'E',
-      topic_name: '水资源与三废合规',
-      standard_source: 'GRI 303 / 306 / MSCI',
-      requirement_type: '评级高权重',
-      requirement_detail:
-        '披露总取水量、循环用水率、危险废物产生及合规委外处置量与减量技改成果',
-      client_status: 'compliant',
-      evidence_ref:
-        '上年报告 P35-P37：已连续两年披露取水总量与危废处置台账，口径完整',
-      gap_description:
-        '基础数据完备，但缺少中水回用技改投资额与单位产值水耗同比变化说明',
-      priority: 'P2',
-      action_suggestion: '补充年度节水技改投入与单位产值水耗趋势对比表',
-      owner_dept: hasDept('EHS', 'EHS安环部'),
-      selectedForInterview: false,
-    },
-    {
-      gap_id: 'GAP-S-01',
+      gap_id: 'GAP-HK-03',
       esg_pillar: 'S',
-      topic_name: '可持续供应链',
-      standard_source: `${primaryStd} · 第47条 / EcoVadis / CSA`,
-      requirement_type: '评级高权重',
+      framework: 'hkex',
+      topic_name: '雇佣多元化、流失率与培训颗粒度',
+      standard_source: '港股 · HKEX《ESG报告守则》B1/B2/B3',
+      requirement_type: '不遵守就解释',
       requirement_detail:
-        '披露供应链ESG风险评估机制、供应商行为准则签署比例及年度现场审核与整改闭环情况',
-      client_status: 'missing',
-      evidence_ref:
-        '上年报告 P54：仅介绍质量考核与交期管理，未提及环保、劳工安全与廉洁条款',
-      gap_description:
-        '海外客户与EcoVadis对可持续采购权重高达20%，缺乏供应商ESG准入与现场审核数据导致明显失分',
-      priority: 'P1',
-      action_suggestion:
-        '核实采购合同环保/廉洁条款签署比例；制定《供应商行为准则》并统计年度现场稽核整改率',
-      owner_dept: hasDept('采购', '采购与供应链部'),
-      selectedForInterview: true,
-    },
-    {
-      gap_id: 'GAP-S-02',
-      esg_pillar: 'S',
-      topic_name: '员工培训与职业安全',
-      standard_source: 'GRI 403 / 404 / MSCI',
-      requirement_type: '评级高权重',
-      requirement_detail:
-        '披露按性别/职级拆分的人均培训时长、工伤人数、损工时数及ISO 45001认证覆盖率',
+        '按性别、雇佣类型、年龄组别及地区披露员工总数、流失比率、受训百分比及人均培训时数，以及过去三年因工亡故人数',
       client_status: 'partial',
       evidence_ref:
-        '上年报告 P46：披露了总培训场次与零亡人目标，但未披露人均学时及认证基地覆盖率',
+        '上年报告 P46：披露了总员工数与培训总场次，未按性别/职级/年龄拆分流失率与人均学时',
       gap_description:
-        '颗粒度不足，缺少分层培训小时数及可记录工伤率（TRIR）定量指标',
+        '港交所社会KPI对交叉维度颗粒度要求严格，缺失分层流失率、受训比例及近三年因工伤亡与损失工作日数据',
       priority: 'P1',
       action_suggestion:
-        '向HR与EHS采集各职级人均培训时长、年度安全演练次数及ISO 45001覆盖基地占比',
+        '向HR与EHS按港交所口径采集多维员工结构、流失率、人均培训小时及三年工伤台账',
       owner_dept: `${hasDept('人力', '人力资源部')}、${hasDept(
         'EHS',
         'EHS安环部',
@@ -312,66 +368,123 @@ export const buildGeneratedGaps = (
       selectedForInterview: true,
     },
     {
-      gap_id: 'GAP-S-03',
-      esg_pillar: 'S',
-      topic_name: '绿色研发与产品创新',
-      standard_source: `${primaryStd} · 第42条 / CSA`,
-      requirement_type: '建议披露',
+      gap_id: 'GAP-HK-04',
+      esg_pillar: 'G',
+      framework: 'hkex',
+      topic_name: '董事会声明与反贪污培训',
+      standard_source: '港股 · HKEX《ESG报告守则》强制披露 / B7',
+      requirement_type: '强制披露',
       requirement_detail:
-        '披露绿色低碳技术研发投入占比、绿色专利成果及核心产品碳足迹透明化进展',
-      client_status: 'missing',
+        '单独披露董事会ESG管治声明（含目标检讨机制），并披露向董事及员工提供的反贪污培训及举报机制',
+      client_status: 'partial',
       evidence_ref:
-        '上年报告未提及绿色研发占比；年报已披露研发总投入与发明专利数',
+        '上年报告 P60：提及举报邮箱，但缺少董事会ESG声明专节及董事反贪污培训记录',
       gap_description:
-        '未将年报中的研发投入数据转化为ESG维度的清洁技术与产品降碳故事',
-      priority: 'P1',
+        '缺少港交所要求的董事会声明三要素，以及董事与员工分类统计的反贪污培训覆盖率',
+      priority: 'P0',
       action_suggestion:
-        '结合年报已披露研发总额，访谈研发中心拆出绿色工艺投入占比与典型产品碳足迹项目',
-      owner_dept: hasDept('研发', '研发中心'),
+        '向董办与合规部核实董事会ESG声明内容、董事反腐培训学时及举报保护闭环流程',
+      owner_dept: `${hasDept('董事', '董事会办公室（证券部）')}、${hasDept(
+        '质量',
+        '质量与合规部',
+      )}`,
+      selectedForInterview: true,
+    },
+  ];
+
+  const evItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-EV-01',
+      esg_pillar: 'E',
+      framework: 'ecovadis',
+      topic_name: 'EV 环境：能源/碳目标与ISO 14001证据链',
+      standard_source: 'EV（EcoVadis）· 环境主题（权重30%）',
+      requirement_type: '评级高权重',
+      requirement_detail:
+        '提供覆盖所有主要基地的ISO 14001有效证书、带基准年与目标年的定量减排/绿电目标及近3年能耗碳排数据',
+      client_status: 'partial',
+      evidence_ref:
+        '上年报告 P31-P35：有单年能耗与危废数据，但未附ISO 14001覆盖率、绿电占比与定量目标文件',
+      gap_description:
+        'EcoVadis 严格按“政策-行动-结果”三层给分，缺少带签批日期的环保政策、量化KPI目标及三年趋势佐证文件',
+      priority: 'P0',
+      action_suggestion:
+        '整理近3年范围一/二及绿电台账、ISO 14001证书清单，并补齐正式签发的能源与双碳目标政策',
+      owner_dept: hasDept('EHS', 'EHS安环部'),
       selectedForInterview: true,
     },
     {
-      gap_id: 'GAP-G-01',
-      esg_pillar: 'G',
-      topic_name: 'ESG管治与薪酬挂钩',
-      standard_source: `${primaryStd} · 第12条 / MSCI`,
-      requirement_type: '强制披露',
+      gap_id: 'GAP-EV-02',
+      esg_pillar: 'S',
+      framework: 'ecovadis',
+      topic_name: 'EV 劳工与人权：职业安全与反歧视申诉',
+      standard_source: 'EV（EcoVadis）· 劳工与人权主题（权重30%）',
+      requirement_type: '评级高权重',
       requirement_detail:
-        '披露董事会对ESG事务的监督频率、ESG专项委员会职责及ESG绩效是否与高管薪酬挂钩',
+        '提供ISO 45001认证、可记录工伤率（TRIR/LTIR）、反歧视/反骚扰政策、社会对话机制及全员培训覆盖率佐证',
       client_status: 'partial',
       evidence_ref:
-        '上年报告 P14：仅放了三级架构图，未写明董事会审议ESG议题次数与高管考核挂钩',
+        '上年报告 P46：提及零亡人目标与员工活动，未披露工伤率、ISO 45001覆盖率与反歧视专项制度',
       gap_description:
-        '监管与MSCI重点核查“董事会实际履职痕迹”与“高管考核挂钩机制”，不能只放空架构图',
-      priority: 'P0',
+        '缺少劳工权益政策正式文本及近3年工伤频率/严重度、女性管理者占比等结果类得分证据',
+      priority: 'P1',
       action_suggestion:
-        '向董办收集本年董事会审议ESG/双碳议案次数；向HR确认高管KPI中安全/减碳权重',
-      owner_dept: `${hasDept('董事', '董事会办公室（证券部）')}、${hasDept(
-        '人力',
-        '人力资源部',
+        '向HR与EHS收集《员工权益与反歧视政策》、ISO 45001证书及近3年工伤率与培训覆盖率统计表',
+      owner_dept: `${hasDept('人力', '人力资源部')}、${hasDept(
+        'EHS',
+        'EHS安环部',
       )}`,
       selectedForInterview: true,
     },
     {
-      gap_id: 'GAP-G-02',
+      gap_id: 'GAP-EV-03',
       esg_pillar: 'G',
-      topic_name: '商业道德与反腐败',
-      standard_source: 'GRI 205 / MSCI / EcoVadis',
-      requirement_type: '强制披露',
+      framework: 'ecovadis',
+      topic_name: 'EV 商业道德：反腐败培训与信息安全',
+      standard_source: 'EV（EcoVadis）· 商业道德主题（权重20%）',
+      requirement_type: '评级高权重',
       requirement_detail:
-        '披露反商业贿赂培训覆盖率（含董事及关键岗位）、举报通道独立性与保护机制及案件数',
+        '提供反腐败/反贿赂专项政策、高风险岗位培训覆盖率、匿名举报人保护流程及ISO 27001信息安全佐证',
       client_status: 'partial',
       evidence_ref:
-        '上年报告 P60：提及设立举报邮箱，未披露培训覆盖率与案件统计口径',
+        '上年报告 P60：仅列出举报邮箱，未提供反腐败风险评估、培训完成率及信息安全认证信息',
       gap_description:
-        '缺少反腐败培训覆盖人次、百分比及“举报人保护与保密流程”具体制度阐述',
-      priority: 'P0',
+        '缺少商业道德专题培训签到/完成率报告及举报人不报复保护制度文件，直接影响商业道德得分',
+      priority: 'P1',
       action_suggestion:
-        '向质量与合规部核实培训台账、廉洁承诺书签署率及审计监察处理闭环机制',
+        '向质量与合规部获取反商业贿赂培训台账、风险评估报告及信息安全管理认证材料',
       owner_dept: hasDept('质量', '质量与合规部'),
       selectedForInterview: true,
     },
+    {
+      gap_id: 'GAP-EV-04',
+      esg_pillar: 'S',
+      framework: 'ecovadis',
+      topic_name: 'EV 可持续采购：供应商准则与现场稽核',
+      standard_source: 'EV（EcoVadis）· 可持续采购主题（权重20%）',
+      requirement_type: '评级高权重',
+      requirement_detail:
+        '提供《供应商行为准则》签署覆盖率、采购人员可持续采购培训、供应商ESG风险评估及现场审核整改率',
+      client_status: 'missing',
+      evidence_ref:
+        '上年报告 P54：仅介绍质量与交期考核，未提及供应商行为准则及ESG现场审核',
+      gap_description:
+        '可持续采购占 EcoVadis 总分20%，缺少供应商CSR条款签署率与现场审计记录是冲刺银牌/金牌的最大短板',
+      priority: 'P0',
+      action_suggestion:
+        '核实采购合同环保/劳工/廉洁条款覆盖率，制定《供应商行为准则》并整理年度现场审核与整改台账',
+      owner_dept: hasDept('采购', '采购与供应链部'),
+      selectedForInterview: true,
+    },
   ];
+
+  const frameworkMap: Record<GapCompareFramework, GapDiagnosisItem[]> = {
+    a_share: aShareItems,
+    hkex: hkexItems,
+    ecovadis: evItems,
+  };
+
+  return selectedFrameworks.flatMap(fw => frameworkMap[fw] || []);
 };
 
 export const buildGeneratedBenchmarks = (
@@ -1024,6 +1137,7 @@ export const createDefaultSampleProject = (): PreResearchProject => {
       'ISSB (IFRS S1/S2)',
     ],
     ratings: ['MSCI', 'S&P CSA', 'EcoVadis'],
+    gapFrameworks: ['a_share', 'ecovadis'],
     peers: [],
     crawledPeerReports: [],
     gapItems: [],
