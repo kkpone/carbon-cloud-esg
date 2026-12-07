@@ -7,7 +7,16 @@ import {
   UploadOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Card, Input, Select, Table, Tag, Upload } from 'antd';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  Select,
+  Table,
+  Tag,
+  Upload,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { FC, useState } from 'react';
@@ -26,6 +35,7 @@ import {
   CrawledPeerReportItem,
   DepartmentDutyItem,
   EsgPillar,
+  GapCompareFramework,
   PeerCompanyItem,
   PreResearchProject,
   UploadedMaterialItem,
@@ -36,7 +46,7 @@ export interface IInputMaterialsPanelProps {
   onChange: (next: PreResearchProject) => void;
   onGenerateAll?: () => void;
   generating: boolean;
-  sections?: ('self' | 'reg' | 'peer' | 'dept' | 'clues')[];
+  sections?: ('self' | 'reg' | 'gapCompare' | 'peer' | 'dept' | 'clues')[];
 }
 
 const ACCEPT_FILES = '.pdf,.doc,.docx,.xlsx,.xls,.PDF,.DOC,.DOCX,.XLSX,.XLS';
@@ -48,10 +58,44 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
   generating,
   sections,
 }) => {
-  const has = (sec: 'self' | 'reg' | 'peer' | 'dept' | 'clues') =>
-    !sections || sections.includes(sec);
+  const has = (
+    sec: 'self' | 'reg' | 'gapCompare' | 'peer' | 'dept' | 'clues',
+  ) => !sections || sections.includes(sec);
   const [newPeerName, setNewPeerName] = useState('');
   const [queryingPeerIds, setQueryingPeerIds] = useState<string[]>([]);
+
+  const selectedGapFrameworks: GapCompareFramework[] =
+    project.gapFrameworks || [];
+
+  const gapFrameworkOptions: {
+    value: GapCompareFramework;
+    label: string;
+    desc: string;
+  }[] = [
+    {
+      value: 'a_share',
+      label: I18N.esg.preResearchGapFrameworkAShare,
+      desc: I18N.esg.preResearchGapFrameworkAShareDesc,
+    },
+    {
+      value: 'hkex',
+      label: I18N.esg.preResearchGapFrameworkHkex,
+      desc: I18N.esg.preResearchGapFrameworkHkexDesc,
+    },
+    {
+      value: 'ecovadis',
+      label: I18N.esg.preResearchGapFrameworkEv,
+      desc: I18N.esg.preResearchGapFrameworkEvDesc,
+    },
+  ];
+
+  const toggleGapFramework = (fw: GapCompareFramework) => {
+    const exists = selectedGapFrameworks.includes(fw);
+    const next = exists
+      ? selectedGapFrameworks.filter(item => item !== fw)
+      : [...selectedGapFrameworks, fw];
+    updateField('gapFrameworks', next);
+  };
 
   const updateField = <K extends keyof PreResearchProject>(
     key: K,
@@ -342,6 +386,39 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
 
   return (
     <div className={styles.wrapper}>
+      {has('gapCompare') && (
+        <div className={styles.gapCompareSection}>
+          <div className={styles.gapFrameworkGrid}>
+            {gapFrameworkOptions.map(opt => {
+              const checked = selectedGapFrameworks.includes(opt.value);
+              return (
+                <div
+                  key={opt.value}
+                  className={
+                    checked
+                      ? styles.gapFrameworkCardActive
+                      : styles.gapFrameworkCard
+                  }
+                  onClick={() => toggleGapFramework(opt.value)}
+                >
+                  <div className={styles.gapFrameworkHead}>
+                    <Checkbox
+                      checked={checked}
+                      onClick={e => e.stopPropagation()}
+                      onChange={() => toggleGapFramework(opt.value)}
+                    />
+                    <span className={styles.gapFrameworkTitle}>
+                      {opt.label}
+                    </span>
+                  </div>
+                  <div className={styles.gapFrameworkDesc}>{opt.desc}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {(has('self') || has('reg')) && (
         <div
           className={

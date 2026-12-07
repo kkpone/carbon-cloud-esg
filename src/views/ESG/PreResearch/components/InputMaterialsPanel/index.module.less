@@ -115,3 +115,64 @@
   color: #475569;
   line-height: 1.5;
 }
+
+.gapCompareSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gapFrameworkGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 960px) {
+  .gapFrameworkGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gapFrameworkCard,
+.gapFrameworkCardActive {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #fafafa;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gapFrameworkCard:hover {
+  border-color: #026961;
+  background: #f5fbfa;
+}
+
+.gapFrameworkCardActive {
+  border-color: #026961;
+  background: #f0fdfa;
+  box-shadow: 0 0 0 1px rgba(2, 105, 97, 0.12);
+}
+
+.gapFrameworkHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gapFrameworkTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #04252b;
+}
+
+.gapFrameworkDesc {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+  padding-left: 24px;
+}

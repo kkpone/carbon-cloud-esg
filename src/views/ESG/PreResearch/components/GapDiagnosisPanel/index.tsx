@@ -4,7 +4,7 @@ import {
   SyncOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Checkbox, Input, Select, Table, Tag } from 'antd';
+import { Button, Checkbox, Empty, Input, Select, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
 
@@ -13,6 +13,7 @@ import { exportGapDiagnosisExcel } from '../../exportUtils';
 import {
   EsgPillar,
   GapClientStatus,
+  GapCompareFramework,
   GapDiagnosisItem,
   GapPriority,
   PreResearchProject,
@@ -35,6 +36,28 @@ const PRIORITY_COLOR: Record<GapPriority, string> = {
   P1: 'orange',
   P2: 'default',
 };
+const FRAMEWORK_COLOR: Record<GapCompareFramework, string> = {
+  a_share: 'geekblue',
+  hkex: 'cyan',
+  ecovadis: 'gold',
+};
+
+const inferFramework = (
+  item: GapDiagnosisItem,
+): GapCompareFramework | undefined => {
+  if (item.framework) return item.framework;
+  const src = `${item.gap_id} ${item.standard_source}`.toLowerCase();
+  if (src.includes('hkex') || src.includes('港股') || src.includes('港交所')) {
+    return 'hkex';
+  }
+  if (src.includes('ecovadis') || src.includes('gap-ev')) {
+    return 'ecovadis';
+  }
+  if (src.includes('a股') || src.includes('沪深北') || src.includes('上交所')) {
+    return 'a_share';
+  }
+  return undefined;
+};
 
 export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
   project,
@@ -42,11 +65,18 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
   onRegenerate,
   generating,
 }) => {
+  const [frameworkFilter, setFrameworkFilter] = useState<string>('ALL');
   const [pillarFilter, setPillarFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
 
   const items = project.gapItems;
+
+  const frameworkLabelMap: Record<GapCompareFramework, string> = {
+    a_share: I18N.esg.preResearchGapFrameworkAShare,
+    hkex: I18N.esg.preResearchGapFrameworkHkex,
+    ecovadis: I18N.esg.preResearchGapFrameworkEv,
+  };
 
   const stats = useMemo(() => {
     const total = items.length;
@@ -60,6 +90,12 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
   const filteredItems = useMemo(
     () =>
       items.filter(item => {
+        if (
+          frameworkFilter !== 'ALL' &&
+          inferFramework(item) !== frameworkFilter
+        ) {
+          return false;
+        }
         if (pillarFilter !== 'ALL' && item.esg_pillar !== pillarFilter)
           return false;
         if (statusFilter !== 'ALL' && item.client_status !== statusFilter)
@@ -68,7 +104,7 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
           return false;
         return true;
       }),
-    [items, pillarFilter, statusFilter, priorityFilter],
+    [items, frameworkFilter, pillarFilter, statusFilter, priorityFilter],
   );
 
   const updateRow = <K extends keyof GapDiagnosisItem>(
@@ -85,11 +121,16 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
 
   const handleAddRow = () => {
     const nextIndex = items.length + 1;
+    const defaultFw: GapCompareFramework =
+      (frameworkFilter !== 'ALL'
+        ? (frameworkFilter as GapCompareFramework)
+        : project.gapFrameworks?.[0]) || 'a_share';
     const nextItem: GapDiagnosisItem = {
       gap_id: `GAP-E-${String(nextIndex).padStart(2, '0')}`,
       esg_pillar: 'E',
+      framework: defaultFw,
       topic_name: I18N.esg.preResearchDefaultGapTopic,
-      standard_source: project.standards[0] || 'GRI Standards',
+      standard_source: frameworkLabelMap[defaultFw],
       requirement_type: I18N.esg.preResearchDefaultGapReqType,
       requirement_detail: I18N.esg.preResearchDefaultGapReqDetail,
       client_status: 'missing',
@@ -127,13 +168,21 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
       title: I18N.esg.topicName,
       dataIndex: 'topic_name',
       width: 160,
-      render: (_, record) => (
-        <div>
-          <div className={styles.topicName}>{record.topic_name}</div>
-          <div className={styles.subText}>{record.standard_source}</div>
-          <Tag style={{ marginTop: 4 }}>{record.requirement_type}</Tag>
-        </div>
-      ),
+      render: (_, record) => {
+        const fw = inferFramework(record);
+        return (
+          <div>
+            <div className={styles.topicName}>{record.topic_name}</div>
+            <div className={styles.subText}>{record.standard_source}</div>
+            <div className={styles.tagRow} style={{ marginTop: 4 }}>
+              {fw && (
+                <Tag color={FRAMEWORK_COLOR[fw]}>{frameworkLabelMap[fw]}</Tag>
+              )}
+              <Tag>{record.requirement_type}</Tag>
+            </div>
+          </div>
+        );
+      },
     },
     {
       title: I18N.esg.preResearchFilterStatus,
@@ -231,104 +280,146 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
 
   return (
     <div className={styles.wrapper}>
-      <div className={styles.kpiGrid}>
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiLabel}>{I18N.esg.preResearchGapTotal}</div>
-          <div className={styles.kpiValue}>{stats.total}</div>
+      {items.length === 0 ? (
+        <div className={styles.emptyPanel}>
+          <Empty description={I18N.esg.preResearchGapEmptyTip} />
         </div>
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiLabel}>{I18N.esg.preResearchGapP0}</div>
-          <div className={styles.kpiValueDanger}>{stats.p0}</div>
-        </div>
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiLabel}>{I18N.esg.preResearchGapP1}</div>
-          <div className={styles.kpiValueWarn}>{stats.p1}</div>
-        </div>
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiLabel}>
-            {I18N.esg.preResearchGapCompliantRate}
+      ) : (
+        <>
+          <div className={styles.kpiGrid}>
+            <div className={styles.kpiCard}>
+              <div className={styles.kpiLabel}>
+                {I18N.esg.preResearchGapTotal}
+              </div>
+              <div className={styles.kpiValue}>{stats.total}</div>
+            </div>
+            <div className={styles.kpiCard}>
+              <div className={styles.kpiLabel}>{I18N.esg.preResearchGapP0}</div>
+              <div className={styles.kpiValueDanger}>{stats.p0}</div>
+            </div>
+            <div className={styles.kpiCard}>
+              <div className={styles.kpiLabel}>{I18N.esg.preResearchGapP1}</div>
+              <div className={styles.kpiValueWarn}>{stats.p1}</div>
+            </div>
+            <div className={styles.kpiCard}>
+              <div className={styles.kpiLabel}>
+                {I18N.esg.preResearchGapCompliantRate}
+              </div>
+              <div className={styles.kpiValueSuccess}>{`${stats.rate}%`}</div>
+            </div>
           </div>
-          <div className={styles.kpiValueSuccess}>{`${stats.rate}%`}</div>
-        </div>
-      </div>
 
-      <div className={styles.toolbar}>
-        <div className={styles.filters}>
-          <Select
-            value={pillarFilter}
-            onChange={setPillarFilter}
-            style={{ width: 130 }}
-            options={[
-              {
-                label: `${I18N.esg.preResearchFilterPillar}: ${I18N.esg.preResearchFilterAll}`,
-                value: 'ALL',
-              },
-              { label: 'E', value: 'E' },
-              { label: 'S', value: 'S' },
-              { label: 'G', value: 'G' },
-            ]}
-          />
-          <Select
-            value={statusFilter}
-            onChange={setStatusFilter}
-            style={{ width: 150 }}
-            options={[
-              {
-                label: `${I18N.esg.preResearchFilterStatus}: ${I18N.esg.preResearchFilterAll}`,
-                value: 'ALL',
-              },
-              {
-                label: I18N.esg.preResearchStatusCompliant,
-                value: 'compliant',
-              },
-              { label: I18N.esg.preResearchStatusPartial, value: 'partial' },
-              { label: I18N.esg.preResearchStatusMissing, value: 'missing' },
-              { label: I18N.esg.preResearchStatusNa, value: 'not_applicable' },
-            ]}
-          />
-          <Select
-            value={priorityFilter}
-            onChange={setPriorityFilter}
-            style={{ width: 130 }}
-            options={[
-              {
-                label: `${I18N.esg.preResearchFilterPriority}: ${I18N.esg.preResearchFilterAll}`,
-                value: 'ALL',
-              },
-              { label: 'P0', value: 'P0' },
-              { label: 'P1', value: 'P1' },
-              { label: 'P2', value: 'P2' },
-            ]}
-          />
-        </div>
-        <div className={styles.actions}>
-          <Button icon={<PlusOutlined />} onClick={handleAddRow}>
-            {I18N.esg.preResearchAddGapItem}
-          </Button>
-          <Button
-            icon={<SyncOutlined />}
-            loading={generating}
-            onClick={onRegenerate}
-          >
-            {I18N.esg.preResearchGenerateGap}
-          </Button>
-          <Button
-            type='primary'
-            icon={<DownloadOutlined />}
-            onClick={() => exportGapDiagnosisExcel(project, filteredItems)}
-          >
-            {I18N.esg.preResearchExportExcel}
-          </Button>
-        </div>
-      </div>
+          <div className={styles.toolbar}>
+            <div className={styles.filters}>
+              <Select
+                value={frameworkFilter}
+                onChange={setFrameworkFilter}
+                style={{ width: 170 }}
+                options={[
+                  {
+                    label: `${I18N.esg.preResearchGapFilterFramework}: ${I18N.esg.preResearchFilterAll}`,
+                    value: 'ALL',
+                  },
+                  {
+                    label: I18N.esg.preResearchGapFrameworkAShare,
+                    value: 'a_share',
+                  },
+                  {
+                    label: I18N.esg.preResearchGapFrameworkHkex,
+                    value: 'hkex',
+                  },
+                  {
+                    label: I18N.esg.preResearchGapFrameworkEv,
+                    value: 'ecovadis',
+                  },
+                ]}
+              />
+              <Select
+                value={pillarFilter}
+                onChange={setPillarFilter}
+                style={{ width: 130 }}
+                options={[
+                  {
+                    label: `${I18N.esg.preResearchFilterPillar}: ${I18N.esg.preResearchFilterAll}`,
+                    value: 'ALL',
+                  },
+                  { label: 'E', value: 'E' },
+                  { label: 'S', value: 'S' },
+                  { label: 'G', value: 'G' },
+                ]}
+              />
+              <Select
+                value={statusFilter}
+                onChange={setStatusFilter}
+                style={{ width: 150 }}
+                options={[
+                  {
+                    label: `${I18N.esg.preResearchFilterStatus}: ${I18N.esg.preResearchFilterAll}`,
+                    value: 'ALL',
+                  },
+                  {
+                    label: I18N.esg.preResearchStatusCompliant,
+                    value: 'compliant',
+                  },
+                  {
+                    label: I18N.esg.preResearchStatusPartial,
+                    value: 'partial',
+                  },
+                  {
+                    label: I18N.esg.preResearchStatusMissing,
+                    value: 'missing',
+                  },
+                  {
+                    label: I18N.esg.preResearchStatusNa,
+                    value: 'not_applicable',
+                  },
+                ]}
+              />
+              <Select
+                value={priorityFilter}
+                onChange={setPriorityFilter}
+                style={{ width: 130 }}
+                options={[
+                  {
+                    label: `${I18N.esg.preResearchFilterPriority}: ${I18N.esg.preResearchFilterAll}`,
+                    value: 'ALL',
+                  },
+                  { label: 'P0', value: 'P0' },
+                  { label: 'P1', value: 'P1' },
+                  { label: 'P2', value: 'P2' },
+                ]}
+              />
+            </div>
+            <div className={styles.actions}>
+              <Button icon={<PlusOutlined />} onClick={handleAddRow}>
+                {I18N.esg.preResearchAddGapItem}
+              </Button>
+              <Button
+                icon={<SyncOutlined />}
+                loading={generating}
+                onClick={onRegenerate}
+              >
+                {I18N.esg.preResearchGenerateGap}
+              </Button>
+              <Button
+                type='primary'
+                icon={<DownloadOutlined />}
+                onClick={() => exportGapDiagnosisExcel(project, filteredItems)}
+              >
+                {I18N.esg.preResearchExportExcel}
+              </Button>
+            </div>
+          </div>
 
-      <Table
-        rowKey='gap_id'
-        columns={columns}
-        dataSource={filteredItems}
-        pagination={false}
-        scroll={{ x: 1200 }}
-      />
+          <Table
+            rowKey='gap_id'
+            columns={columns}
+            dataSource={filteredItems}
+            pagination={false}
+            scroll={{ x: 1200 }}
+          />
+        </>
+      )}
     </div>
   );
 };

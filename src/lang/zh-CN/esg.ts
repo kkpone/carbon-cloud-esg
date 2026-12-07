@@ -523,6 +523,23 @@ export default {
   preResearchSelectPeersWithReportsTitle: '对标企业与 ESG 报告',
   preResearchPeerAddedWithReportTip:
     '已添加「{val1}」并同步查询到 {val2} 年度 ESG 报告',
+  preResearchGapCompareTitle: '选择合规与评级对比体系',
+  preResearchGapCompareDesc:
+    '勾选需要对比的监管指引或评级体系，再点击「AI诊断」生成差距清单',
+  preResearchGapFrameworkAShare: 'A股对比',
+  preResearchGapFrameworkAShareDesc: '沪深北交易所《可持续发展报告指引》',
+  preResearchGapFrameworkHkex: '港股对比',
+  preResearchGapFrameworkHkexDesc: '港交所《ESG报告守则》及新气候规定',
+  preResearchGapFrameworkEv: 'EV（EcoVadis）对比',
+  preResearchGapFrameworkEvDesc:
+    'EcoVadis 四大主题评级（环境/劳工/商业道德/可持续采购）',
+  preResearchGapSelectAtLeastOneFramework:
+    '请至少选择 1 项对比体系（A股 / 港股 / EV）',
+  preResearchGapAiDiagnoseBtn: 'AI诊断',
+  preResearchGapEmptyTip:
+    '请先勾选上方对比体系（A股、港股或 EV）并上传自身历史资料，点击右上角「AI诊断」生成差距诊断表',
+  preResearchGapFilterFramework: '对比体系',
+  preResearchGapSelectedFrameworksCount: '已选 {val1} 项对比体系',
   collabBtn: '多人协同',
   collabShareBtn: '成员与分享',
   collabMembersBtn: '协作成员',

@@ -8,6 +8,8 @@ export type GapClientStatus =
 
 export type GapPriority = 'P0' | 'P1' | 'P2';
 
+export type GapCompareFramework = 'a_share' | 'hkex' | 'ecovadis';
+
 export type InterviewStageGroup =
   | 'governance_policy'
   | 'actions_gap_closure'
@@ -64,6 +66,7 @@ export interface CrawledPeerReportItem {
 export interface GapDiagnosisItem {
   gap_id: string;
   esg_pillar: EsgPillar;
+  framework?: GapCompareFramework;
   topic_name: string;
   standard_source: string;
   requirement_type: string;
@@ -125,6 +128,7 @@ export interface PreResearchProject {
   /** 看监管与评级 */
   standards: string[];
   ratings: string[];
+  gapFrameworks?: GapCompareFramework[];
   /** 看同业 */
   peers: PeerCompanyItem[];
   crawledPeerReports?: CrawledPeerReportItem[];

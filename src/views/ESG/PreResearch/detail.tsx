@@ -90,6 +90,11 @@ export const PreResearchDetail: FC = () => {
 
   const handleGenerateGap = async () => {
     if (!project) return;
+    const selectedFrameworks = project.gapFrameworks || [];
+    if (selectedFrameworks.length === 0) {
+      Toast('warn', I18N.esg.preResearchGapSelectAtLeastOneFramework);
+      return;
+    }
     setGenerating(true);
     try {
       let nextGaps = buildGeneratedGaps(project);
@@ -249,36 +254,43 @@ export const PreResearchDetail: FC = () => {
                 label: `${I18N.esg.preResearchModuleGapShort} (${project.gapItems.length})`,
                 children: (
                   <div className={styles.moduleStack}>
-                    <Collapse
+                    <Card
                       size='small'
-                      defaultActiveKey={
-                        project.gapItems.length === 0 ? ['inputs'] : []
+                      title={I18N.esg.preResearchGapCompareTitle}
+                      extra={
+                        <div className={styles.peerCardExtra}>
+                          {(project.gapFrameworks?.length || 0) > 0 && (
+                            <span className={styles.peerReportSummary}>
+                              {I18N.template(
+                                I18N.esg.preResearchGapSelectedFrameworksCount,
+                                {
+                                  val1: project.gapFrameworks?.length || 0,
+                                },
+                              )}
+                            </span>
+                          )}
+                          <Button
+                            type='primary'
+                            size='small'
+                            icon={<RocketOutlined />}
+                            loading={generating}
+                            disabled={
+                              (project.gapFrameworks?.length || 0) === 0
+                            }
+                            onClick={handleGenerateGap}
+                          >
+                            {I18N.esg.preResearchGapAiDiagnoseBtn}
+                          </Button>
+                        </div>
                       }
-                      items={[
-                        {
-                          key: 'inputs',
-                          label: I18N.template(
-                            I18N.esg.preResearchInputCollapseLabel,
-                            {
-                              val1: `${I18N.template(
-                                I18N.esg.preResearchSelfFileCount,
-                                { val1: project.selfMaterials.length },
-                              )} · ${project.standards.length} ${
-                                I18N.esg.referenceStandards
-                              }`,
-                            },
-                          ),
-                          children: (
-                            <InputMaterialsPanel
-                              project={project}
-                              onChange={next => persistProject(next)}
-                              generating={generating}
-                              sections={['self', 'reg']}
-                            />
-                          ),
-                        },
-                      ]}
-                    />
+                    >
+                      <InputMaterialsPanel
+                        project={project}
+                        onChange={next => persistProject(next)}
+                        generating={generating}
+                        sections={['gapCompare', 'self']}
+                      />
+                    </Card>
                     <GapDiagnosisPanel
                       project={project}
                       onChange={gapItems =>

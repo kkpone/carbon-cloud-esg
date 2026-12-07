@@ -103,6 +103,7 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
       departments: DEFAULT_DEPARTMENTS,
       standards: values.standards || [],
       ratings: values.ratings || [],
+      gapFrameworks: [],
       peers: [],
       gapItems: [],
       benchmarkRows: [],
