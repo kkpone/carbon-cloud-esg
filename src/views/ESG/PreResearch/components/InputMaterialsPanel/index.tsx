@@ -27,6 +27,7 @@ import styles from './index.module.less';
 import {
   buildCrawledPeerReports,
   buildRecommendedPeers,
+  DEFAULT_DEPARTMENTS,
   DEFAULT_RATING_OPTIONS,
   DEFAULT_STANDARD_OPTIONS,
 } from '../../mockService';
@@ -63,6 +64,13 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
   ) => !sections || sections.includes(sec);
   const [newPeerName, setNewPeerName] = useState('');
   const [queryingPeerIds, setQueryingPeerIds] = useState<string[]>([]);
+  const [newDeptName, setNewDeptName] = useState('');
+
+  const pillarTagColor: Record<EsgPillar, string> = {
+    E: 'green',
+    S: 'blue',
+    G: 'purple',
+  };
 
   const selectedGapFrameworks: GapCompareFramework[] =
     project.gapFrameworks || [];
@@ -127,15 +135,49 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
   };
 
   const handleAddDepartment = () => {
+    const trimmedName = newDeptName.trim();
+    if (!trimmedName) {
+      Toast('warn', I18N.esg.preResearchInterviewDeptPlaceholder);
+      return;
+    }
+    if (project.departments.some(d => d.deptName === trimmedName)) {
+      Toast(
+        'warn',
+        I18N.template(I18N.esg.preResearchInterviewDeptExistsTip, {
+          val1: trimmedName,
+        }),
+      );
+      return;
+    }
     const nextDept: DepartmentDutyItem = {
       id: `dept-${uuid().slice(0, 6)}`,
       deptCode: `D${project.departments.length + 1}`,
-      deptName: I18N.esg.preResearchDefaultDeptName,
+      deptName: trimmedName,
       pillars: ['S'],
       topics: [I18N.esg.preResearchDefaultDeptTopic],
       dutySummary: I18N.esg.preResearchDefaultDeptDuty,
     };
     updateField('departments', [...project.departments, nextDept]);
+    setNewDeptName('');
+    Toast(
+      'success',
+      I18N.template(I18N.esg.preResearchInterviewDeptAddedTip, {
+        val1: trimmedName,
+      }),
+    );
+  };
+
+  const handleRecommendDepartments = () => {
+    const existingNames = new Set(project.departments.map(d => d.deptName));
+    const toAppend = DEFAULT_DEPARTMENTS.filter(
+      d => !existingNames.has(d.deptName),
+    );
+    const nextDepts =
+      toAppend.length > 0
+        ? [...project.departments, ...toAppend]
+        : project.departments;
+    updateField('departments', nextDepts);
+    Toast('success', I18N.esg.preResearchInterviewRecommendDeptsTip);
   };
 
   const handleAddPeer = () => {
@@ -312,61 +354,43 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
 
   const deptColumns: ColumnsType<DepartmentDutyItem> = [
     {
-      title: I18N.esg.preResearchDeptListTitle,
+      title: I18N.esg.preResearchDeptCol,
       dataIndex: 'deptName',
       width: 200,
       render: (_, record) => (
-        <Input
-          size='small'
-          value={record.deptName}
-          onChange={e => {
-            const next = project.departments.map(d =>
-              d.id === record.id ? { ...d, deptName: e.target.value } : d,
-            );
-            updateField('departments', next);
-          }}
-        />
+        <div className={styles.peerCompanyCell}>
+          <span className={styles.peerName}>{record.deptName}</span>
+          {record.contactRole && (
+            <span className={styles.deptContactRole}>{record.contactRole}</span>
+          )}
+        </div>
       ),
     },
     {
       title: I18N.esg.preResearchFilterPillar,
       dataIndex: 'pillars',
-      width: 140,
+      width: 130,
       render: (_, record) => (
-        <Select<EsgPillar[]>
-          mode='multiple'
-          size='small'
-          style={{ width: '100%' }}
-          value={record.pillars}
-          options={['E', 'S', 'G'].map(p => ({ label: p, value: p }))}
-          onChange={pillars => {
-            const next = project.departments.map(d =>
-              d.id === record.id ? { ...d, pillars } : d,
-            );
-            updateField('departments', next);
-          }}
-        />
+        <div className={styles.pillarTagRow}>
+          {record.pillars.map(p => (
+            <Tag key={p} color={pillarTagColor[p]}>
+              {p}
+            </Tag>
+          ))}
+        </div>
       ),
     },
     {
-      title: I18N.esg.preResearchDeptDutyTable,
+      title: I18N.esg.preResearchInterviewDutyCol,
       dataIndex: 'dutySummary',
       render: (_, record) => (
-        <Input
-          size='small'
-          value={record.dutySummary}
-          onChange={e => {
-            const next = project.departments.map(d =>
-              d.id === record.id ? { ...d, dutySummary: e.target.value } : d,
-            );
-            updateField('departments', next);
-          }}
-        />
+        <div className={styles.recommendReasonText}>{record.dutySummary}</div>
       ),
     },
     {
-      title: '',
-      width: 60,
+      title: I18N.esg.preResearchActionCol,
+      width: 72,
+      align: 'center',
       render: (_, record) => (
         <Button
           type='text'
@@ -426,10 +450,24 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
           }
         >
           {has('self') && (
-            <Card
-              size='small'
-              title={I18N.esg.preResearchLookSelf}
-              extra={
+            <div
+              className={
+                has('gapCompare')
+                  ? styles.subSectionWithDivider
+                  : styles.subSection
+              }
+            >
+              <div className={styles.subSectionHeader}>
+                <div className={styles.subSectionTitleGroup}>
+                  <span className={styles.subSectionTitle}>
+                    {I18N.esg.preResearchLookSelf}
+                  </span>
+                  <span className={styles.subSectionMeta}>
+                    {I18N.template(I18N.esg.preResearchSelfFileCount, {
+                      val1: project.selfMaterials.length,
+                    })}
+                  </span>
+                </div>
                 <Upload
                   name='file'
                   multiple
@@ -461,25 +499,30 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
                     {I18N.esg.preResearchUploadSelfFile}
                   </Button>
                 </Upload>
-              }
-            >
-              <div className={styles.fileTags}>
-                {project.selfMaterials.map(mat => (
-                  <Tag
-                    key={mat.id}
-                    closable
-                    color='cyan'
-                    onClose={() =>
-                      updateField(
-                        'selfMaterials',
-                        project.selfMaterials.filter(m => m.id !== mat.id),
-                      )
-                    }
-                  >
-                    {`${mat.name} (${mat.fileSize || '—'})`}
-                  </Tag>
-                ))}
               </div>
+              {project.selfMaterials.length === 0 ? (
+                <div className={styles.peerEmptyHint}>
+                  {I18N.esg.preResearchSelfMaterialsEmptyTip}
+                </div>
+              ) : (
+                <div className={styles.fileTags}>
+                  {project.selfMaterials.map(mat => (
+                    <Tag
+                      key={mat.id}
+                      closable
+                      color='cyan'
+                      onClose={() =>
+                        updateField(
+                          'selfMaterials',
+                          project.selfMaterials.filter(m => m.id !== mat.id),
+                        )
+                      }
+                    >
+                      {`${mat.name} (${mat.fileSize || '—'})`}
+                    </Tag>
+                  ))}
+                </div>
+              )}
               {has('clues') && (
                 <>
                   <div className={styles.fieldGroup}>
@@ -508,7 +551,7 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
                   </div>
                 </>
               )}
-            </Card>
+            </div>
           )}
 
           {has('reg') && (
@@ -557,33 +600,6 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
         </div>
       )}
 
-      {has('clues') && !has('self') && (
-        <Card size='small' title={I18N.esg.preResearchCluesSummary}>
-          <div className={styles.topGrid}>
-            <div className={styles.fieldGroup}>
-              <div className={styles.fieldLabel}>
-                {I18N.esg.preResearchAnnualClues}
-              </div>
-              <Input.TextArea
-                value={project.annualReportClues}
-                autoSize={{ minRows: 2, maxRows: 4 }}
-                onChange={e => updateField('annualReportClues', e.target.value)}
-              />
-            </div>
-            <div className={styles.fieldGroup}>
-              <div className={styles.fieldLabel}>
-                {I18N.esg.preResearchWebsiteClues}
-              </div>
-              <Input.TextArea
-                value={project.websiteHighlights}
-                autoSize={{ minRows: 2, maxRows: 4 }}
-                onChange={e => updateField('websiteHighlights', e.target.value)}
-              />
-            </div>
-          </div>
-        </Card>
-      )}
-
       {has('peer') && (
         <div className={styles.peerSection}>
           <div className={styles.peerAddBar}>
@@ -618,27 +634,75 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       )}
 
       {has('dept') && (
-        <Card
-          size='small'
-          title={I18N.esg.preResearchDeptDutyTable}
-          extra={
-            <Button
-              size='small'
-              icon={<PlusOutlined />}
-              onClick={handleAddDepartment}
-            >
+        <div className={styles.peerSection}>
+          <div className={styles.peerAddBar}>
+            <Input
+              value={newDeptName}
+              onChange={e => setNewDeptName(e.target.value)}
+              onPressEnter={handleAddDepartment}
+              placeholder={I18N.esg.preResearchInterviewDeptPlaceholder}
+              style={{ width: 220 }}
+            />
+            <Button icon={<PlusOutlined />} onClick={handleAddDepartment}>
               {I18N.esg.preResearchAddDept}
             </Button>
+            <Button
+              icon={<RobotOutlined />}
+              onClick={handleRecommendDepartments}
+            >
+              {I18N.esg.preResearchInterviewRecommendDeptsBtn}
+            </Button>
+          </div>
+          {project.departments.length === 0 ? (
+            <div className={styles.peerEmptyHint}>
+              {I18N.esg.preResearchInterviewDeptsEmptyTip}
+            </div>
+          ) : (
+            <Table
+              rowKey='id'
+              size='small'
+              pagination={false}
+              columns={deptColumns}
+              dataSource={project.departments}
+            />
+          )}
+        </div>
+      )}
+
+      {has('clues') && !has('self') && (
+        <div
+          className={
+            has('dept') ? styles.subSectionWithDivider : styles.subSection
           }
         >
-          <Table
-            rowKey='id'
-            size='small'
-            pagination={false}
-            columns={deptColumns}
-            dataSource={project.departments}
-          />
-        </Card>
+          <div className={styles.subSectionHeader}>
+            <span className={styles.subSectionTitle}>
+              {I18N.esg.preResearchCluesSummary}
+            </span>
+          </div>
+          <div className={styles.cluesGrid}>
+            <div className={styles.fieldGroup}>
+              <div className={styles.fieldLabel}>
+                {I18N.esg.preResearchAnnualClues}
+              </div>
+              <Input.TextArea
+                value={project.annualReportClues}
+                autoSize={{ minRows: 2, maxRows: 4 }}
+                onChange={e => updateField('annualReportClues', e.target.value)}
+              />
+            </div>
+            <div className={styles.fieldGroup}>
+              <div className={styles.fieldLabel}>
+                {I18N.esg.preResearchWebsiteClues}
+              </div>
+              <Input.TextArea
+                value={project.websiteHighlights}
+                autoSize={{ minRows: 2, maxRows: 4 }}
+                onChange={e => updateField('websiteHighlights', e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

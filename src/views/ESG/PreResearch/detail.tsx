@@ -1,6 +1,6 @@
 import { ArrowLeftOutlined, RocketOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Card, Collapse, Empty, Spin, Tabs, Tag } from 'antd';
+import { Button, Card, Empty, Spin, Tabs, Tag } from 'antd';
 import { FC, useCallback, useEffect, useState } from 'react';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
 
@@ -169,6 +169,10 @@ export const PreResearchDetail: FC = () => {
 
   const handleGenerateInterview = async () => {
     if (!project) return;
+    if (project.departments.length === 0) {
+      Toast('warn', I18N.esg.preResearchInterviewSelectAtLeastOneDept);
+      return;
+    }
     setGenerating(true);
     try {
       let nextQuestions = buildGeneratedInterviews(project);
@@ -291,7 +295,10 @@ export const PreResearchDetail: FC = () => {
                         sections={['gapCompare', 'self']}
                       />
                     </Card>
-                    <GapDiagnosisPanel project={project} />
+                    <GapDiagnosisPanel
+                      project={project}
+                      generating={generating}
+                    />
                   </div>
                 ),
               },
@@ -364,42 +371,41 @@ export const PreResearchDetail: FC = () => {
                 label: `${I18N.esg.preResearchModuleInterviewShort} (${project.interviewQuestions.length})`,
                 children: (
                   <div className={styles.moduleStack}>
-                    <Collapse
+                    <Card
                       size='small'
-                      defaultActiveKey={
-                        project.interviewQuestions.length === 0
-                          ? ['inputs']
-                          : []
-                      }
-                      items={[
-                        {
-                          key: 'inputs',
-                          label: I18N.template(
-                            I18N.esg.preResearchInputCollapseLabel,
-                            {
-                              val1: `${I18N.template(
+                      title={I18N.esg.preResearchInterviewConfigTitle}
+                      extra={
+                        <div className={styles.peerCardExtra}>
+                          {project.departments.length > 0 && (
+                            <span className={styles.peerReportSummary}>
+                              {I18N.template(
                                 I18N.esg.preResearchDeptCountLabel,
                                 { val1: project.departments.length },
-                              )}`,
-                            },
-                          ),
-                          children: (
-                            <InputMaterialsPanel
-                              project={project}
-                              onChange={next => persistProject(next)}
-                              generating={generating}
-                              sections={['dept', 'clues']}
-                            />
-                          ),
-                        },
-                      ]}
-                    />
+                              )}
+                            </span>
+                          )}
+                          <Button
+                            type='primary'
+                            size='small'
+                            icon={<RocketOutlined />}
+                            loading={generating}
+                            disabled={project.departments.length === 0}
+                            onClick={handleGenerateInterview}
+                          >
+                            {I18N.esg.preResearchInterviewAiGenerateBtn}
+                          </Button>
+                        </div>
+                      }
+                    >
+                      <InputMaterialsPanel
+                        project={project}
+                        onChange={next => persistProject(next)}
+                        generating={generating}
+                        sections={['dept', 'clues']}
+                      />
+                    </Card>
                     <InterviewOutlinePanel
                       project={project}
-                      onChange={interviewQuestions =>
-                        persistProject({ ...project, interviewQuestions })
-                      }
-                      onRegenerate={handleGenerateInterview}
                       generating={generating}
                     />
                   </div>

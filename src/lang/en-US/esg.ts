@@ -582,6 +582,27 @@ export default {
   preResearchGapPriorityP1Badge: 'P1 Rating Boost',
   preResearchGapPriorityP2Badge: 'P2 Optional',
   preResearchGapOwnerDeptPrefix: 'Owner Dept: {val1}',
+  preResearchSelfMaterialsEmptyTip:
+    'No company files uploaded yet. Upload prior ESG reports, annual reports, or policies to improve diagnosis accuracy.',
+  preResearchGapGeneratingTip:
+    'AI is diagnosing disclosure gaps against the selected frameworks...',
+  preResearchInterviewConfigTitle: 'Interview Departments & Context Clues',
+  preResearchInterviewAiGenerateBtn: 'AI Generate',
+  preResearchInterviewDeptPlaceholder: 'Enter department name',
+  preResearchInterviewRecommendDeptsBtn: 'AI Recommend Departments',
+  preResearchInterviewRecommendDeptsTip:
+    'Added recommended core ESG interview departments',
+  preResearchInterviewDeptsEmptyTip:
+    'No departments configured yet. Add one manually or click AI Recommend Departments.',
+  preResearchInterviewSelectAtLeastOneDept:
+    'Please configure at least one interview department',
+  preResearchInterviewGeneratingTip:
+    'AI is generating customized interview outlines from departments and clues...',
+  preResearchInterviewEmptyTip:
+    'Configure interview departments and clues above, then click AI Generate to view the outline.',
+  preResearchInterviewDeptAddedTip: 'Added department "{val1}"',
+  preResearchInterviewDeptExistsTip: 'Department "{val1}" already exists',
+  preResearchInterviewDutyCol: 'ESG Responsibilities',
   collabBtn: 'Collaboration',
   collabShareBtn: 'Members & Share',
   collabMembersBtn: 'Collaborators',

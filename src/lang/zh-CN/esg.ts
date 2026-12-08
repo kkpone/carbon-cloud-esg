@@ -554,6 +554,25 @@ export default {
   preResearchGapPriorityP1Badge: 'P1 重点提分',
   preResearchGapPriorityP2Badge: 'P2 建议完善',
   preResearchGapOwnerDeptPrefix: '对接部门：{val1}',
+  preResearchSelfMaterialsEmptyTip:
+    '暂无上传自身资料，点击右上角上传历史 ESG 报告、年报或制度文件，辅助 AI 精准诊断。',
+  preResearchGapGeneratingTip:
+    'AI 正在对照所选合规与评级体系进行逐项差距诊断...',
+  preResearchInterviewConfigTitle: '受访部门与背景线索',
+  preResearchInterviewAiGenerateBtn: 'AI生成提纲',
+  preResearchInterviewDeptPlaceholder: '输入受访部门名称',
+  preResearchInterviewRecommendDeptsBtn: 'AI 推荐受访部门',
+  preResearchInterviewRecommendDeptsTip: '已为您补充推荐的核心受访部门',
+  preResearchInterviewDeptsEmptyTip:
+    '暂未配置受访部门，请手动添加或点击「AI 推荐受访部门」',
+  preResearchInterviewSelectAtLeastOneDept: '请至少配置 1 个受访部门',
+  preResearchInterviewGeneratingTip:
+    'AI 正在结合受访部门与背景线索生成定制化访谈提纲...',
+  preResearchInterviewEmptyTip:
+    '请先配置受访部门与背景线索，点击右上角「AI生成提纲」后查看分部门访谈提纲',
+  preResearchInterviewDeptAddedTip: '已添加受访部门「{val1}」',
+  preResearchInterviewDeptExistsTip: '受访部门「{val1}」已存在',
+  preResearchInterviewDutyCol: 'ESG 职责说明',
   collabBtn: '多人协同',
   collabShareBtn: '成员与分享',
   collabMembersBtn: '协作成员',
