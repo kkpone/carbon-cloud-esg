@@ -12,7 +12,7 @@ import {
   PreResearchProject,
 } from './types';
 
-const STORAGE_KEY = 'esg_pre_research_projects_v2';
+const STORAGE_KEY = 'esg_pre_research_projects_v3';
 
 export const DEFAULT_STANDARD_OPTIONS = [
   '沪深北交易所《可持续发展报告指引》',
@@ -1138,7 +1138,7 @@ export const createDefaultSampleProject = (): PreResearchProject => {
       'ISSB (IFRS S1/S2)',
     ],
     ratings: ['MSCI', 'S&P CSA', 'EcoVadis'],
-    gapFrameworks: ['a_share', 'ecovadis'],
+    gapFrameworks: [],
     peers: [],
     crawledPeerReports: [],
     gapItems: [],
@@ -1146,8 +1146,6 @@ export const createDefaultSampleProject = (): PreResearchProject => {
     highlightCases: [],
     interviewQuestions: [],
   };
-  base.gapItems = buildGeneratedGaps(base);
-  base.interviewQuestions = buildGeneratedInterviews(base);
   return base;
 };
 
