@@ -1,6 +1,9 @@
 import {
   DeleteOutlined,
+  FileTextOutlined,
   FilePdfOutlined,
+  InboxOutlined,
+  LinkOutlined,
   PlusOutlined,
   RobotOutlined,
   SyncOutlined,
@@ -12,12 +15,14 @@ import {
   Card,
   Checkbox,
   Input,
+  Modal,
   Select,
   Table,
   Tag,
   Upload,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import type { UploadFile } from 'antd/es/upload/interface';
 import dayjs from 'dayjs';
 import { FC, useState } from 'react';
 
@@ -35,6 +40,7 @@ import { isEsgMockModeEnabled } from '../../../mockReportService';
 import {
   CrawledPeerReportItem,
   DepartmentDutyItem,
+  DepartmentSourceItem,
   GapCompareFramework,
   PeerCompanyItem,
   PreResearchProject,
@@ -63,6 +69,8 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
   ) => !sections || sections.includes(sec);
   const [newPeerName, setNewPeerName] = useState('');
   const [queryingPeerIds, setQueryingPeerIds] = useState<string[]>([]);
+  const [deptUploadModalOpen, setDeptUploadModalOpen] = useState(false);
+  const [pendingDeptFiles, setPendingDeptFiles] = useState<UploadFile[]>([]);
 
   const selectedGapFrameworks: GapCompareFramework[] =
     project.gapFrameworks || [];
@@ -135,11 +143,41 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       toAppend.length > 0
         ? [...project.departments, ...toAppend]
         : project.departments;
-    updateField('departments', nextDepts);
+    const defaultSources: DepartmentSourceItem[] = [
+      {
+        id: 'src-official-site',
+        type: 'url',
+        title: `${project.companyName} 官网组织架构与公司治理专栏`,
+        url: 'https://www.cninfo.com.cn/',
+        addedAt: dayjs().format('YYYY-MM-DD'),
+      },
+      {
+        id: 'src-annual-report',
+        type: 'url',
+        title: `${project.companyName} ${project.period} 年度报告（公司治理与部门职责章节）`,
+        url: 'https://www.sse.com.cn/',
+        addedAt: dayjs().format('YYYY-MM-DD'),
+      },
+    ];
+    const existingSources = project.departmentSources || [];
+    const existingSourceIds = new Set(existingSources.map(s => s.id));
+    const nextSources = [
+      ...existingSources,
+      ...defaultSources.filter(s => !existingSourceIds.has(s.id)),
+    ];
+    onChange({
+      ...project,
+      departments: nextDepts,
+      departmentSources: nextSources,
+    });
     Toast('success', I18N.esg.preResearchInterviewRecommendDeptsTip);
   };
 
-  const handleParseDepartmentsFromFile = (fileName: string) => {
+  const handleConfirmUploadDeptFiles = () => {
+    if (pendingDeptFiles.length === 0) {
+      Toast('warn', I18N.esg.preResearchInterviewUploadEmptyWarn);
+      return;
+    }
     const parsedExtras: DepartmentDutyItem[] = [
       {
         id: 'dept-fin',
@@ -167,15 +205,61 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       toAppend.length > 0
         ? [...project.departments, ...toAppend]
         : project.departments;
-    updateField('departments', nextDepts);
+    const uploadedSources: DepartmentSourceItem[] = pendingDeptFiles.map(
+      file => ({
+        id: `src-file-${uuid().slice(0, 8)}`,
+        type: 'file',
+        title: file.name,
+        fileSize: file.size ? `${(file.size / 1024).toFixed(1)} KB` : undefined,
+        addedAt: dayjs().format('YYYY-MM-DD'),
+      }),
+    );
+    const existingSources = project.departmentSources || [];
+    const existingFileNames = new Set(
+      existingSources.filter(s => s.type === 'file').map(s => s.title),
+    );
+    const nextSources = [
+      ...existingSources,
+      ...uploadedSources.filter(s => !existingFileNames.has(s.title)),
+    ];
+    onChange({
+      ...project,
+      departments: nextDepts,
+      departmentSources: nextSources,
+    });
+    const firstFileName = pendingDeptFiles.map(f => f.name).join('、');
+    setDeptUploadModalOpen(false);
+    setPendingDeptFiles([]);
     Toast(
       'success',
       I18N.template(I18N.esg.preResearchInterviewUploadParseSuccess, {
-        val1: fileName,
+        val1: firstFileName,
         val2: toAppend.length > 0 ? toAppend.length : nextDepts.length,
       }),
     );
   };
+
+  const displayDeptSources: DepartmentSourceItem[] =
+    project.departmentSources && project.departmentSources.length > 0
+      ? project.departmentSources
+      : project.departments.length > 0
+      ? [
+          {
+            id: 'src-default-site',
+            type: 'url',
+            title: `${project.companyName} 官网组织架构与公司治理专栏`,
+            url: 'https://www.cninfo.com.cn/',
+            addedAt: dayjs().format('YYYY-MM-DD'),
+          },
+          ...project.selfMaterials.map(mat => ({
+            id: `src-self-${mat.id}`,
+            type: 'file' as const,
+            title: mat.name,
+            fileSize: mat.fileSize,
+            addedAt: mat.uploadedAt,
+          })),
+        ]
+      : [];
 
   const handleAddPeer = () => {
     const trimmedName = newPeerName.trim();
@@ -620,19 +704,15 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
             >
               {I18N.esg.preResearchInterviewRecommendDeptsBtn}
             </Button>
-            <Upload
-              name='file'
-              showUploadList={false}
-              accept={ACCEPT_FILES}
-              beforeUpload={file => {
-                handleParseDepartmentsFromFile(file.name);
-                return false;
+            <Button
+              icon={<UploadOutlined />}
+              onClick={() => {
+                setPendingDeptFiles([]);
+                setDeptUploadModalOpen(true);
               }}
             >
-              <Button icon={<UploadOutlined />}>
-                {I18N.esg.preResearchInterviewUploadParseBtn}
-              </Button>
-            </Upload>
+              {I18N.esg.preResearchInterviewUploadParseBtn}
+            </Button>
           </div>
           {project.departments.length === 0 ? (
             <div className={styles.peerEmptyHint}>
@@ -647,6 +727,81 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
               dataSource={project.departments}
             />
           )}
+          {displayDeptSources.length > 0 && (
+            <div className={styles.deptSourcesBox}>
+              <div className={styles.deptSourcesTitle}>
+                {I18N.esg.preResearchInterviewSourcesTitle}
+              </div>
+              <div className={styles.deptSourceList}>
+                {displayDeptSources.map(src => (
+                  <div key={src.id} className={styles.deptSourceItem}>
+                    {src.type === 'url' ? (
+                      <LinkOutlined className={styles.deptSourceIcon} />
+                    ) : (
+                      <FileTextOutlined className={styles.deptSourceIcon} />
+                    )}
+                    <span className={styles.deptSourceType}>
+                      {src.type === 'url'
+                        ? I18N.esg.preResearchInterviewSourceTypeUrl
+                        : I18N.esg.preResearchInterviewSourceTypeFile}
+                    </span>
+                    {src.url ? (
+                      <a
+                        className={styles.deptSourceLink}
+                        href={src.url}
+                        target='_blank'
+                        rel='noreferrer'
+                      >
+                        {`${src.title} (${src.url})`}
+                      </a>
+                    ) : (
+                      <span className={styles.deptSourceText}>
+                        {src.fileSize
+                          ? `${src.title} (${src.fileSize})`
+                          : src.title}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <Modal
+            title={I18N.esg.preResearchInterviewUploadModalTitle}
+            open={deptUploadModalOpen}
+            okText={I18N.esg.preResearchInterviewUploadConfirmBtn}
+            onOk={handleConfirmUploadDeptFiles}
+            onCancel={() => {
+              setDeptUploadModalOpen(false);
+              setPendingDeptFiles([]);
+            }}
+            destroyOnClose
+          >
+            <Upload.Dragger
+              multiple
+              accept={ACCEPT_FILES}
+              fileList={pendingDeptFiles}
+              beforeUpload={file => {
+                setPendingDeptFiles(prev => [...prev, file]);
+                return false;
+              }}
+              onRemove={file => {
+                setPendingDeptFiles(prev =>
+                  prev.filter(item => item.uid !== file.uid),
+                );
+              }}
+            >
+              <p className='ant-upload-drag-icon'>
+                <InboxOutlined />
+              </p>
+              <p className='ant-upload-text'>
+                {I18N.esg.preResearchInterviewUploadDragText}
+              </p>
+              <p className='ant-upload-hint'>
+                {I18N.esg.preResearchInterviewUploadDragHint}
+              </p>
+            </Upload.Dragger>
+          </Modal>
         </div>
       )}
 
