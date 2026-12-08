@@ -38,7 +38,8 @@
 .kpiValue,
 .kpiValueDanger,
 .kpiValueWarn,
-.kpiValueSuccess {
+.kpiValueSuccess,
+.kpiValueMuted {
   font-size: 24px;
   font-weight: 600;
   margin-top: 4px;
@@ -55,6 +56,10 @@
 
 .kpiValueSuccess {
   color: #026961;
+}
+
+.kpiValueMuted {
+  color: #475569;
 }
 
 .toolbar {
@@ -107,6 +112,24 @@
   gap: 6px;
 }
 
+.cellStack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cellText {
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.ownerDeptText {
+  font-size: 12px;
+  font-weight: 500;
+  color: #026961;
+  line-height: 1.5;
+}
 .reqText {
   font-size: 12px;
   color: #04252b;

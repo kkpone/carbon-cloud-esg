@@ -1,10 +1,6 @@
-import {
-  DownloadOutlined,
-  PlusOutlined,
-  SyncOutlined,
-} from '@ant-design/icons';
+import { DownloadOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Checkbox, Empty, Input, Select, Table, Tag } from 'antd';
+import { Button, Empty, Select, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
 
@@ -21,9 +17,9 @@ import {
 
 export interface IGapDiagnosisPanelProps {
   project: PreResearchProject;
-  onChange: (items: GapDiagnosisItem[]) => void;
-  onRegenerate: () => void;
-  generating: boolean;
+  onChange?: (items: GapDiagnosisItem[]) => void;
+  onRegenerate?: () => void;
+  generating?: boolean;
 }
 
 const PILLAR_COLOR: Record<EsgPillar, string> = {
@@ -35,6 +31,12 @@ const PRIORITY_COLOR: Record<GapPriority, string> = {
   P0: 'red',
   P1: 'orange',
   P2: 'default',
+};
+const STATUS_COLOR: Record<GapClientStatus, string> = {
+  compliant: 'success',
+  partial: 'warning',
+  missing: 'error',
+  not_applicable: 'default',
 };
 const FRAMEWORK_COLOR: Record<GapCompareFramework, string> = {
   a_share: 'geekblue',
@@ -59,13 +61,7 @@ const inferFramework = (
   return undefined;
 };
 
-export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
-  project,
-  onChange,
-  onRegenerate,
-  generating,
-}) => {
-  const [frameworkFilter, setFrameworkFilter] = useState<string>('ALL');
+export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({ project }) => {
   const [pillarFilter, setPillarFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
@@ -78,24 +74,36 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
     ecovadis: I18N.esg.preResearchGapFrameworkEv,
   };
 
+  const pillarLabelMap: Record<EsgPillar, string> = {
+    E: I18N.esg.preResearchGapPillarE,
+    S: I18N.esg.preResearchGapPillarS,
+    G: I18N.esg.preResearchGapPillarG,
+  };
+
+  const statusLabelMap: Record<GapClientStatus, string> = {
+    compliant: I18N.esg.preResearchStatusCompliant,
+    partial: I18N.esg.preResearchStatusPartial,
+    missing: I18N.esg.preResearchStatusMissing,
+    not_applicable: I18N.esg.preResearchStatusNa,
+  };
+
+  const priorityBadgeMap: Record<GapPriority, string> = {
+    P0: I18N.esg.preResearchGapPriorityP0Badge,
+    P1: I18N.esg.preResearchGapPriorityP1Badge,
+    P2: I18N.esg.preResearchGapPriorityP2Badge,
+  };
+
   const stats = useMemo(() => {
     const total = items.length;
     const p0 = items.filter(i => i.priority === 'P0').length;
     const p1 = items.filter(i => i.priority === 'P1').length;
-    const compliant = items.filter(i => i.client_status === 'compliant').length;
-    const rate = total > 0 ? Math.round((compliant / total) * 100) : 0;
-    return { total, p0, p1, rate };
+    const p2 = items.filter(i => i.priority === 'P2').length;
+    return { total, p0, p1, p2 };
   }, [items]);
 
   const filteredItems = useMemo(
     () =>
       items.filter(item => {
-        if (
-          frameworkFilter !== 'ALL' &&
-          inferFramework(item) !== frameworkFilter
-        ) {
-          return false;
-        }
         if (pillarFilter !== 'ALL' && item.esg_pillar !== pillarFilter)
           return false;
         if (statusFilter !== 'ALL' && item.client_status !== statusFilter)
@@ -104,77 +112,37 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
           return false;
         return true;
       }),
-    [items, frameworkFilter, pillarFilter, statusFilter, priorityFilter],
+    [items, pillarFilter, statusFilter, priorityFilter],
   );
-
-  const updateRow = <K extends keyof GapDiagnosisItem>(
-    gapId: string,
-    field: K,
-    val: GapDiagnosisItem[K],
-  ) => {
-    onChange(
-      items.map(item =>
-        item.gap_id === gapId ? { ...item, [field]: val } : item,
-      ),
-    );
-  };
-
-  const handleAddRow = () => {
-    const nextIndex = items.length + 1;
-    const defaultFw: GapCompareFramework =
-      (frameworkFilter !== 'ALL'
-        ? (frameworkFilter as GapCompareFramework)
-        : project.gapFrameworks?.[0]) || 'a_share';
-    const nextItem: GapDiagnosisItem = {
-      gap_id: `GAP-E-${String(nextIndex).padStart(2, '0')}`,
-      esg_pillar: 'E',
-      framework: defaultFw,
-      topic_name: I18N.esg.preResearchDefaultGapTopic,
-      standard_source: frameworkLabelMap[defaultFw],
-      requirement_type: I18N.esg.preResearchDefaultGapReqType,
-      requirement_detail: I18N.esg.preResearchDefaultGapReqDetail,
-      client_status: 'missing',
-      evidence_ref: I18N.esg.preResearchDefaultGapEvidence,
-      gap_description: I18N.esg.preResearchDefaultGapDesc,
-      priority: 'P1',
-      action_suggestion: I18N.esg.preResearchDefaultGapAction,
-      owner_dept:
-        project.departments[0]?.deptName ||
-        I18N.esg.preResearchDefaultDeptOwnerFallback,
-      selectedForInterview: true,
-    };
-    onChange([nextItem, ...items]);
-  };
 
   const columns: ColumnsType<GapDiagnosisItem> = [
     {
-      title: 'gap_id',
+      title: I18N.esg.preResearchGapColIdDimension,
       dataIndex: 'gap_id',
-      width: 130,
+      width: 165,
       fixed: 'left',
       render: (_, record) => (
         <div className={styles.idCell}>
           <span className={styles.gapCode}>{record.gap_id}</span>
           <div className={styles.tagRow}>
             <Tag color={PILLAR_COLOR[record.esg_pillar]}>
-              {record.esg_pillar}
+              {pillarLabelMap[record.esg_pillar]}
             </Tag>
-            <Tag color={PRIORITY_COLOR[record.priority]}>{record.priority}</Tag>
           </div>
+          <div className={styles.topicName}>{record.topic_name}</div>
         </div>
       ),
     },
     {
-      title: I18N.esg.topicName,
-      dataIndex: 'topic_name',
-      width: 160,
+      title: I18N.esg.preResearchGapColSourceAttr,
+      dataIndex: 'standard_source',
+      width: 190,
       render: (_, record) => {
         const fw = inferFramework(record);
         return (
-          <div>
-            <div className={styles.topicName}>{record.topic_name}</div>
-            <div className={styles.subText}>{record.standard_source}</div>
-            <div className={styles.tagRow} style={{ marginTop: 4 }}>
+          <div className={styles.cellStack}>
+            <div className={styles.cellText}>{record.standard_source}</div>
+            <div className={styles.tagRow}>
               {fw && (
                 <Tag color={FRAMEWORK_COLOR[fw]}>{frameworkLabelMap[fw]}</Tag>
               )}
@@ -185,95 +153,56 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
       },
     },
     {
-      title: I18N.esg.preResearchFilterStatus,
-      dataIndex: 'client_status',
-      width: 120,
+      title: I18N.esg.preResearchGapColRequirement,
+      dataIndex: 'requirement_detail',
+      width: 230,
       render: (_, record) => (
-        <Select<GapClientStatus>
-          size='small'
-          style={{ width: '100%' }}
-          value={record.client_status}
-          options={[
-            { label: I18N.esg.preResearchStatusCompliant, value: 'compliant' },
-            { label: I18N.esg.preResearchStatusPartial, value: 'partial' },
-            { label: I18N.esg.preResearchStatusMissing, value: 'missing' },
-            { label: I18N.esg.preResearchStatusNa, value: 'not_applicable' },
-          ]}
-          onChange={v => updateRow(record.gap_id, 'client_status', v)}
-        />
+        <div className={styles.cellText}>{record.requirement_detail}</div>
       ),
     },
     {
-      title: I18N.esg.preResearchFilterPriority,
-      dataIndex: 'priority',
-      width: 96,
+      title: I18N.esg.preResearchGapColStatusEvidence,
+      dataIndex: 'evidence_ref',
+      width: 230,
       render: (_, record) => (
-        <Select<GapPriority>
-          size='small'
-          style={{ width: '100%' }}
-          value={record.priority}
-          options={[
-            { label: 'P0', value: 'P0' },
-            { label: 'P1', value: 'P1' },
-            { label: 'P2', value: 'P2' },
-          ]}
-          onChange={v => updateRow(record.gap_id, 'priority', v)}
-        />
+        <div className={styles.cellStack}>
+          <div>
+            <Tag color={STATUS_COLOR[record.client_status]}>
+              {statusLabelMap[record.client_status]}
+            </Tag>
+          </div>
+          <div className={styles.cellText}>{record.evidence_ref || '-'}</div>
+        </div>
       ),
     },
     {
-      title: I18N.esg.preResearchModuleGapShort,
+      title: I18N.esg.preResearchGapColDiagnosisPriority,
       dataIndex: 'gap_description',
-      width: 340,
+      width: 250,
       render: (_, record) => (
-        <div className={styles.descCell}>
-          <div className={styles.reqText}>{record.requirement_detail}</div>
-          <Input.TextArea
-            size='small'
-            autoSize={{ minRows: 2, maxRows: 4 }}
-            value={record.gap_description}
-            onChange={e =>
-              updateRow(record.gap_id, 'gap_description', e.target.value)
-            }
-          />
+        <div className={styles.cellStack}>
+          <div>
+            <Tag color={PRIORITY_COLOR[record.priority]}>
+              {priorityBadgeMap[record.priority]}
+            </Tag>
+          </div>
+          <div className={styles.cellText}>{record.gap_description}</div>
         </div>
       ),
     },
     {
-      title: I18N.esg.preResearchDeptListTitle,
-      dataIndex: 'owner_dept',
-      width: 240,
+      title: I18N.esg.preResearchGapColActionDept,
+      dataIndex: 'action_suggestion',
+      width: 260,
       render: (_, record) => (
-        <div className={styles.descCell}>
-          <Input
-            size='small'
-            value={record.owner_dept}
-            onChange={e =>
-              updateRow(record.gap_id, 'owner_dept', e.target.value)
-            }
-          />
-          <Input.TextArea
-            size='small'
-            autoSize={{ minRows: 2, maxRows: 4 }}
-            value={record.action_suggestion}
-            onChange={e =>
-              updateRow(record.gap_id, 'action_suggestion', e.target.value)
-            }
-          />
+        <div className={styles.cellStack}>
+          <div className={styles.cellText}>{record.action_suggestion}</div>
+          <div className={styles.ownerDeptText}>
+            {I18N.template(I18N.esg.preResearchGapOwnerDeptPrefix, {
+              val1: record.owner_dept,
+            })}
+          </div>
         </div>
-      ),
-    },
-    {
-      title: I18N.esg.preResearchTabInterview,
-      dataIndex: 'selectedForInterview',
-      width: 110,
-      render: (_, record) => (
-        <Checkbox
-          checked={record.selectedForInterview}
-          onChange={e =>
-            updateRow(record.gap_id, 'selectedForInterview', e.target.checked)
-          }
-        />
       ),
     },
   ];
@@ -302,42 +231,17 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
               <div className={styles.kpiValueWarn}>{stats.p1}</div>
             </div>
             <div className={styles.kpiCard}>
-              <div className={styles.kpiLabel}>
-                {I18N.esg.preResearchGapCompliantRate}
-              </div>
-              <div className={styles.kpiValueSuccess}>{`${stats.rate}%`}</div>
+              <div className={styles.kpiLabel}>{I18N.esg.preResearchGapP2}</div>
+              <div className={styles.kpiValueMuted}>{stats.p2}</div>
             </div>
           </div>
 
           <div className={styles.toolbar}>
             <div className={styles.filters}>
               <Select
-                value={frameworkFilter}
-                onChange={setFrameworkFilter}
-                style={{ width: 170 }}
-                options={[
-                  {
-                    label: `${I18N.esg.preResearchGapFilterFramework}: ${I18N.esg.preResearchFilterAll}`,
-                    value: 'ALL',
-                  },
-                  {
-                    label: I18N.esg.preResearchGapFrameworkAShare,
-                    value: 'a_share',
-                  },
-                  {
-                    label: I18N.esg.preResearchGapFrameworkHkex,
-                    value: 'hkex',
-                  },
-                  {
-                    label: I18N.esg.preResearchGapFrameworkEv,
-                    value: 'ecovadis',
-                  },
-                ]}
-              />
-              <Select
                 value={pillarFilter}
                 onChange={setPillarFilter}
-                style={{ width: 130 }}
+                style={{ width: 140 }}
                 options={[
                   {
                     label: `${I18N.esg.preResearchFilterPillar}: ${I18N.esg.preResearchFilterAll}`,
@@ -391,16 +295,6 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
               />
             </div>
             <div className={styles.actions}>
-              <Button icon={<PlusOutlined />} onClick={handleAddRow}>
-                {I18N.esg.preResearchAddGapItem}
-              </Button>
-              <Button
-                icon={<SyncOutlined />}
-                loading={generating}
-                onClick={onRegenerate}
-              >
-                {I18N.esg.preResearchGenerateGap}
-              </Button>
               <Button
                 type='primary'
                 icon={<DownloadOutlined />}
@@ -416,7 +310,7 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
             columns={columns}
             dataSource={filteredItems}
             pagination={false}
-            scroll={{ x: 1200 }}
+            scroll={{ x: 1320 }}
           />
         </>
       )}
