@@ -1,22 +1,18 @@
 import {
-  CopyOutlined,
-  FileWordOutlined,
+  DownloadOutlined,
   RocketOutlined,
+  SearchOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Card, Empty, Select, Spin, Table, Tag } from 'antd';
+import { Button, Card, Empty, Input, Select, Spin, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
 
-import { Toast } from '@/utils';
-import { copyToClipboard } from '@/utils/clipboard';
-
 import styles from './index.module.less';
-import { exportInterviewOutlineWord } from '../../exportUtils';
+import { exportInterviewOutlineExcel } from '../../exportUtils';
 import {
   GapPriority,
   InterviewQuestionItem,
-  InterviewStageGroup,
   PreResearchProject,
 } from '../../types';
 
@@ -32,47 +28,23 @@ const PRIORITY_COLOR: Record<GapPriority, string> = {
   P2: 'default',
 };
 
-const STAGE_ORDER: InterviewStageGroup[] = [
-  'governance_policy',
-  'actions_gap_closure',
-  'quantitative_scope',
-  'cases_next_plan',
-];
-
-const getStageTitle = (stage: InterviewStageGroup): string => {
-  if (stage === 'governance_policy') return I18N.esg.preResearchStageGov;
-  if (stage === 'actions_gap_closure') return I18N.esg.preResearchStageAction;
-  if (stage === 'quantitative_scope') return I18N.esg.preResearchStageQuant;
-  return I18N.esg.preResearchStageCase;
-};
-
 export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
   project,
   onGenerate,
   generating = false,
 }) => {
-  const deptNames = useMemo(() => {
-    const fromDuty = project.departments.map(d => d.deptName);
-    const fromQuestions = project.interviewQuestions.map(q => q.target_dept);
-    return Array.from(new Set([...fromDuty, ...fromQuestions]));
-  }, [project.departments, project.interviewQuestions]);
-
-  const [deptFilter, setDeptFilter] = useState<string>('ALL');
-  const [stageFilter, setStageFilter] = useState<string>('ALL');
+  const [deptKeyword, setDeptKeyword] = useState<string>('');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
 
-  const filteredQuestions = useMemo(
-    () =>
-      project.interviewQuestions.filter(q => {
-        if (deptFilter !== 'ALL' && q.target_dept !== deptFilter) return false;
-        if (stageFilter !== 'ALL' && q.stage_group !== stageFilter)
-          return false;
-        if (priorityFilter !== 'ALL' && q.priority_level !== priorityFilter)
-          return false;
-        return true;
-      }),
-    [project.interviewQuestions, deptFilter, stageFilter, priorityFilter],
-  );
+  const filteredQuestions = useMemo(() => {
+    const kw = deptKeyword.trim().toLowerCase();
+    return project.interviewQuestions.filter(q => {
+      if (kw && !q.target_dept.toLowerCase().includes(kw)) return false;
+      if (priorityFilter !== 'ALL' && q.priority_level !== priorityFilter)
+        return false;
+      return true;
+    });
+  }, [project.interviewQuestions, deptKeyword, priorityFilter]);
 
   const columns: ColumnsType<InterviewQuestionItem> = [
     {
@@ -88,27 +60,22 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
       ),
     },
     {
-      title: I18N.esg.preResearchStageCol,
-      dataIndex: 'stage_group',
-      width: 170,
+      title: I18N.esg.preResearchFilterPriority,
+      dataIndex: 'priority_level',
+      width: 90,
       render: (_, record) => (
-        <div className={styles.stageText}>
-          {getStageTitle(record.stage_group)}
-        </div>
+        <Tag color={PRIORITY_COLOR[record.priority_level]}>
+          {record.priority_level}
+        </Tag>
       ),
     },
     {
-      title: I18N.esg.preResearchTopicPriorityCol,
-      dataIndex: 'esg_topic',
-      width: 200,
+      title: I18N.esg.preResearchInterviewColOrigin,
+      dataIndex: 'question_origin',
+      width: 230,
       render: (_, record) => (
         <div className={styles.topicCell}>
-          <div className={styles.topicHeader}>
-            <span className={styles.topicName}>{record.esg_topic}</span>
-            <Tag color={PRIORITY_COLOR[record.priority_level]}>
-              {record.priority_level}
-            </Tag>
-          </div>
+          <div className={styles.topicName}>{record.esg_topic}</div>
           {record.question_origin && (
             <div className={styles.originText}>{record.question_origin}</div>
           )}
@@ -118,56 +85,40 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
     {
       title: I18N.esg.preResearchQuestionCol,
       dataIndex: 'main_question',
-      width: 320,
+      width: 300,
       render: (_, record) => (
         <div className={styles.questionText}>{record.main_question}</div>
       ),
     },
     {
-      title: I18N.esg.preResearchFollowUpCol,
+      title: I18N.esg.preResearchInterviewColFollowUp,
       dataIndex: 'follow_up_prompts',
-      width: 310,
+      width: 280,
       render: (_, record) => (
-        <div className={styles.followCell}>
-          <div className={styles.followList}>
-            {record.follow_up_prompts.map((prompt, idx) => (
-              <div
-                key={`${record.question_id}-${prompt}`}
-                className={styles.followItem}
-              >
-                {`${idx + 1}. ${prompt}`}
-              </div>
-            ))}
-          </div>
-          <div className={styles.materialTags}>
-            {record.expected_materials.map(mat => (
-              <Tag key={mat} color='cyan'>
-                {mat}
-              </Tag>
-            ))}
-          </div>
+        <div className={styles.followList}>
+          {record.follow_up_prompts.map((prompt, idx) => (
+            <div
+              key={`${record.question_id}-${prompt}`}
+              className={styles.followItem}
+            >
+              {`${idx + 1}. ${prompt}`}
+            </div>
+          ))}
         </div>
       ),
     },
     {
-      title: I18N.esg.preResearchActionCol,
-      width: 72,
-      align: 'center',
-      fixed: 'right',
+      title: I18N.esg.preResearchExpectedMaterials,
+      dataIndex: 'expected_materials',
+      width: 240,
       render: (_, record) => (
-        <Button
-          type='text'
-          size='small'
-          icon={<CopyOutlined />}
-          onClick={() => {
-            const textBlock = `${record.question_id} ${
-              record.main_question
-            }\n${record.follow_up_prompts.join('\n')}`;
-            copyToClipboard(textBlock)
-              .then(() => Toast('success', I18N.esg.preResearchCopiedTip))
-              .catch(() => {});
-          }}
-        />
+        <div className={styles.materialTags}>
+          {record.expected_materials.map(mat => (
+            <Tag key={mat} color='cyan'>
+              {mat}
+            </Tag>
+          ))}
+        </div>
       ),
     },
   ];
@@ -206,26 +157,15 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
           <>
             <div className={styles.toolbar}>
               <div className={styles.filters}>
-                <Select
-                  value={deptFilter}
-                  onChange={setDeptFilter}
-                  style={{ width: 170 }}
-                  options={[
-                    { label: I18N.esg.preResearchAllDepts, value: 'ALL' },
-                    ...deptNames.map(d => ({ label: d, value: d })),
-                  ]}
-                />
-                <Select
-                  value={stageFilter}
-                  onChange={setStageFilter}
-                  style={{ width: 180 }}
-                  options={[
-                    { label: I18N.esg.preResearchAllStages, value: 'ALL' },
-                    ...STAGE_ORDER.map(s => ({
-                      label: getStageTitle(s),
-                      value: s,
-                    })),
-                  ]}
+                <Input
+                  allowClear
+                  prefix={<SearchOutlined />}
+                  value={deptKeyword}
+                  onChange={e => setDeptKeyword(e.target.value)}
+                  placeholder={
+                    I18N.esg.preResearchInterviewSearchDeptPlaceholder
+                  }
+                  style={{ width: 200 }}
                 />
                 <Select
                   value={priorityFilter}
@@ -243,21 +183,13 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
                 />
               </div>
               <div className={styles.actions}>
-                {deptFilter !== 'ALL' && (
-                  <Button
-                    icon={<FileWordOutlined />}
-                    onClick={() =>
-                      exportInterviewOutlineWord(project, deptFilter)
-                    }
-                  >
-                    {I18N.esg.preResearchExportDeptWord}
-                  </Button>
-                )}
                 <Button
-                  icon={<FileWordOutlined />}
-                  onClick={() => exportInterviewOutlineWord(project)}
+                  icon={<DownloadOutlined />}
+                  onClick={() =>
+                    exportInterviewOutlineExcel(project, filteredQuestions)
+                  }
                 >
-                  {I18N.esg.preResearchExportAllWord}
+                  {I18N.esg.preResearchExportExcel}
                 </Button>
               </div>
             </div>
@@ -268,7 +200,7 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
               dataSource={filteredQuestions}
               loading={generating}
               pagination={{ pageSize: 12, showSizeChanger: false }}
-              scroll={{ x: 1180 }}
+              scroll={{ x: 'max-content' }}
             />
           </>
         )}
