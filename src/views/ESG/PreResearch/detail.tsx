@@ -291,14 +291,7 @@ export const PreResearchDetail: FC = () => {
                         sections={['gapCompare', 'self']}
                       />
                     </Card>
-                    <GapDiagnosisPanel
-                      project={project}
-                      onChange={gapItems =>
-                        persistProject({ ...project, gapItems })
-                      }
-                      onRegenerate={handleGenerateGap}
-                      generating={generating}
-                    />
+                    <GapDiagnosisPanel project={project} />
                   </div>
                 ),
               },
