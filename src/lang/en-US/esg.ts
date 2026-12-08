@@ -614,6 +614,9 @@ export default {
   preResearchInterviewUploadParseSuccess:
     'Parsed and imported {val2} departments from "{val1}"',
   preResearchInterviewOutlineTitle: 'Department Interview Outline',
+  preResearchInterviewSearchDeptPlaceholder: 'Search department',
+  preResearchInterviewColOrigin: 'Question Rationale',
+  preResearchInterviewColFollowUp: 'Follow-Up Prompts',
   collabBtn: 'Collaboration',
   collabShareBtn: 'Members & Share',
   collabMembersBtn: 'Collaborators',

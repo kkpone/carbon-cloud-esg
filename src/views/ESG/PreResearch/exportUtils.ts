@@ -268,3 +268,48 @@ export const exportInterviewOutlineWord = (
   );
   saveAs(blob, `${project.companyName}_${project.period}_${fileSuffix}.docx`);
 };
+
+export const exportInterviewOutlineExcel = (
+  project: PreResearchProject,
+  items: InterviewQuestionItem[] = project.interviewQuestions,
+) => {
+  const headers = [
+    '受访部门',
+    '问题编号',
+    '优先级',
+    '所属议题',
+    '提问依据',
+    '访谈问题',
+    '现场追问',
+    '预期索要底稿资料',
+  ];
+  const rowsHtml = items
+    .map(item => {
+      const prioCls =
+        item.priority_level === 'P0'
+          ? 'p0'
+          : item.priority_level === 'P1'
+          ? 'p1'
+          : '';
+      return `<tr>
+        <td>${escapeHtml(item.target_dept)}</td>
+        <td>${escapeHtml(item.question_id)}</td>
+        <td class="${prioCls}">${escapeHtml(item.priority_level)}</td>
+        <td>${escapeHtml(item.esg_topic)}</td>
+        <td>${escapeHtml(item.question_origin)}</td>
+        <td>${escapeHtml(item.main_question)}</td>
+        <td>${item.follow_up_prompts
+          .map((p, i) => `${i + 1}. ${escapeHtml(p)}`)
+          .join('<br/>')}</td>
+        <td>${item.expected_materials
+          .map((m, i) => `${i + 1}. ${escapeHtml(m)}`)
+          .join('<br/>')}</td>
+      </tr>`;
+    })
+    .join('');
+  const tableHtml = `<table><thead><tr>${headers
+    .map(h => `<th>${escapeHtml(h)}</th>`)
+    .join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  const blob = buildExcelBlob('分部门访谈提纲', tableHtml);
+  saveAs(blob, `${project.companyName}_${project.period}_分部门访谈提纲.xls`);
+};

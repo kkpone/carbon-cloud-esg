@@ -584,6 +584,9 @@ export default {
   preResearchInterviewUploadParseSuccess:
     '已從「{val1}」解析並匯入 {val2} 個受訪部門',
   preResearchInterviewOutlineTitle: '分部門訪談提綱',
+  preResearchInterviewSearchDeptPlaceholder: '搜尋受訪部門',
+  preResearchInterviewColOrigin: '提問依據',
+  preResearchInterviewColFollowUp: '現場追問',
   collabBtn: '多人協同',
   collabShareBtn: '成員與分享',
   collabMembersBtn: '協作成員',
