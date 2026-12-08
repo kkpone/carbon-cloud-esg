@@ -112,11 +112,11 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
       dataIndex: 'expected_materials',
       width: 240,
       render: (_, record) => (
-        <div className={styles.materialTags}>
+        <div className={styles.materialList}>
           {record.expected_materials.map(mat => (
-            <Tag key={mat} color='cyan'>
+            <div key={mat} className={styles.materialItem}>
               {mat}
-            </Tag>
+            </div>
           ))}
         </div>
       ),

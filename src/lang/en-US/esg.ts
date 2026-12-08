@@ -617,6 +617,17 @@ export default {
   preResearchInterviewSearchDeptPlaceholder: 'Search department',
   preResearchInterviewColOrigin: 'Question Rationale',
   preResearchInterviewColFollowUp: 'Follow-Up Prompts',
+  preResearchInterviewSourcesTitle: 'Reference Sources',
+  preResearchInterviewSourceTypeUrl: 'Web Link',
+  preResearchInterviewSourceTypeFile: 'Uploaded File',
+  preResearchInterviewUploadModalTitle:
+    'Upload Attachment to Parse Departments',
+  preResearchInterviewUploadDragText:
+    'Click or drag files to this area to upload',
+  preResearchInterviewUploadDragHint:
+    'Supports org charts, department duty docs, annual reports, or ESG reports (PDF / Word / Excel)',
+  preResearchInterviewUploadConfirmBtn: 'Parse & Import',
+  preResearchInterviewUploadEmptyWarn: 'Please upload at least 1 file first',
   collabBtn: 'Collaboration',
   collabShareBtn: 'Members & Share',
   collabMembersBtn: 'Collaborators',

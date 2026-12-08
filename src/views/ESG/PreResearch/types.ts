@@ -37,6 +37,15 @@ export interface DepartmentDutyItem {
   contactRole?: string;
 }
 
+export interface DepartmentSourceItem {
+  id: string;
+  type: 'url' | 'file';
+  title: string;
+  url?: string;
+  fileSize?: string;
+  addedAt: string;
+}
+
 export interface PeerCompanyItem {
   id: string;
   name: string;
@@ -125,6 +134,7 @@ export interface PreResearchProject {
   websiteHighlights: string;
   annualReportClues: string;
   departments: DepartmentDutyItem[];
+  departmentSources?: DepartmentSourceItem[];
   /** 看监管与评级 */
   standards: string[];
   ratings: string[];
