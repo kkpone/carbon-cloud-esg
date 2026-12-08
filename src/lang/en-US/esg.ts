@@ -593,23 +593,27 @@ export default {
     'No company files uploaded yet. Upload prior ESG reports, annual reports, or policies to improve diagnosis accuracy.',
   preResearchGapGeneratingTip:
     'AI is diagnosing disclosure gaps against the selected frameworks...',
-  preResearchInterviewConfigTitle: 'Interview Departments & Context Clues',
+  preResearchInterviewConfigTitle: 'Interview Departments',
   preResearchInterviewAiGenerateBtn: 'AI Generate',
   preResearchInterviewDeptPlaceholder: 'Enter department name',
   preResearchInterviewRecommendDeptsBtn: 'AI Recommend Departments',
   preResearchInterviewRecommendDeptsTip:
     'Added recommended core ESG interview departments',
   preResearchInterviewDeptsEmptyTip:
-    'No departments configured yet. Add one manually or click AI Recommend Departments.',
+    'No departments configured yet. Click AI Recommend Departments or Upload & Parse Attachment.',
   preResearchInterviewSelectAtLeastOneDept:
     'Please configure at least one interview department',
   preResearchInterviewGeneratingTip:
-    'AI is generating customized interview outlines from departments and clues...',
+    'AI is generating customized interview outlines from department duties...',
   preResearchInterviewEmptyTip:
-    'Configure interview departments and clues above, then click AI Generate to view the outline.',
+    'Configure interview departments above, then click AI Generate to create the outline.',
   preResearchInterviewDeptAddedTip: 'Added department "{val1}"',
   preResearchInterviewDeptExistsTip: 'Department "{val1}" already exists',
   preResearchInterviewDutyCol: 'ESG Responsibilities',
+  preResearchInterviewUploadParseBtn: 'Upload & Parse Attachment',
+  preResearchInterviewUploadParseSuccess:
+    'Parsed and imported {val2} departments from "{val1}"',
+  preResearchInterviewOutlineTitle: 'Department Interview Outline',
   collabBtn: 'Collaboration',
   collabShareBtn: 'Members & Share',
   collabMembersBtn: 'Collaborators',

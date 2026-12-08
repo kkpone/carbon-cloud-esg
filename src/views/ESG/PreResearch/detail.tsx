@@ -381,37 +381,25 @@ export const PreResearchDetail: FC = () => {
                       size='small'
                       title={I18N.esg.preResearchInterviewConfigTitle}
                       extra={
-                        <div className={styles.peerCardExtra}>
-                          {project.departments.length > 0 && (
-                            <span className={styles.peerReportSummary}>
-                              {I18N.template(
-                                I18N.esg.preResearchDeptCountLabel,
-                                { val1: project.departments.length },
-                              )}
-                            </span>
-                          )}
-                          <Button
-                            type='primary'
-                            size='small'
-                            icon={<RocketOutlined />}
-                            loading={generating}
-                            disabled={project.departments.length === 0}
-                            onClick={handleGenerateInterview}
-                          >
-                            {I18N.esg.preResearchInterviewAiGenerateBtn}
-                          </Button>
-                        </div>
+                        project.departments.length > 0 ? (
+                          <span className={styles.peerReportSummary}>
+                            {I18N.template(I18N.esg.preResearchDeptCountLabel, {
+                              val1: project.departments.length,
+                            })}
+                          </span>
+                        ) : null
                       }
                     >
                       <InputMaterialsPanel
                         project={project}
                         onChange={next => persistProject(next)}
                         generating={generating}
-                        sections={['dept', 'clues']}
+                        sections={['dept']}
                       />
                     </Card>
                     <InterviewOutlinePanel
                       project={project}
+                      onGenerate={handleGenerateInterview}
                       generating={generating}
                     />
                   </div>

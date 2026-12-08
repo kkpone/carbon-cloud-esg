@@ -9,7 +9,6 @@ import { getYear, uuid } from '@/utils';
 
 import styles from './index.module.less';
 import {
-  DEFAULT_DEPARTMENTS,
   DEFAULT_RATING_OPTIONS,
   DEFAULT_STANDARD_OPTIONS,
 } from '../../mockService';
@@ -100,7 +99,7 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
       selfMaterials: [],
       websiteHighlights: '',
       annualReportClues: '',
-      departments: DEFAULT_DEPARTMENTS,
+      departments: [],
       standards: values.standards || [],
       ratings: values.ratings || [],
       gapFrameworks: [],

@@ -565,21 +565,25 @@ export default {
     '暂无上传自身资料，点击右上角上传历史 ESG 报告、年报或制度文件，辅助 AI 精准诊断。',
   preResearchGapGeneratingTip:
     'AI 正在对照所选合规与评级体系进行逐项差距诊断...',
-  preResearchInterviewConfigTitle: '受访部门与背景线索',
+  preResearchInterviewConfigTitle: '受访部门清单',
   preResearchInterviewAiGenerateBtn: 'AI生成提纲',
   preResearchInterviewDeptPlaceholder: '输入受访部门名称',
   preResearchInterviewRecommendDeptsBtn: 'AI 推荐受访部门',
   preResearchInterviewRecommendDeptsTip: '已为您补充推荐的核心受访部门',
   preResearchInterviewDeptsEmptyTip:
-    '暂未配置受访部门，请手动添加或点击「AI 推荐受访部门」',
+    '暂未配置受访部门，请点击「AI 推荐受访部门」或「上传附件解析」获取部门清单',
   preResearchInterviewSelectAtLeastOneDept: '请至少配置 1 个受访部门',
   preResearchInterviewGeneratingTip:
-    'AI 正在结合受访部门与背景线索生成定制化访谈提纲...',
+    'AI 正在结合受访部门职责生成定制化访谈提纲...',
   preResearchInterviewEmptyTip:
-    '请先配置受访部门与背景线索，点击右上角「AI生成提纲」后查看分部门访谈提纲',
+    '完成上方受访部门配置后，点击「AI生成提纲」生成分部门定制化访谈提纲',
   preResearchInterviewDeptAddedTip: '已添加受访部门「{val1}」',
   preResearchInterviewDeptExistsTip: '受访部门「{val1}」已存在',
   preResearchInterviewDutyCol: 'ESG 职责说明',
+  preResearchInterviewUploadParseBtn: '上传附件解析',
+  preResearchInterviewUploadParseSuccess:
+    '已从「{val1}」解析并导入 {val2} 个受访部门',
+  preResearchInterviewOutlineTitle: '分部门访谈提纲',
   collabBtn: '多人协同',
   collabShareBtn: '成员与分享',
   collabMembersBtn: '协作成员',
