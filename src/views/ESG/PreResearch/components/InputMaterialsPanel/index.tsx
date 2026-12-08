@@ -35,7 +35,6 @@ import { isEsgMockModeEnabled } from '../../../mockReportService';
 import {
   CrawledPeerReportItem,
   DepartmentDutyItem,
-  EsgPillar,
   GapCompareFramework,
   PeerCompanyItem,
   PreResearchProject,
@@ -64,13 +63,6 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
   ) => !sections || sections.includes(sec);
   const [newPeerName, setNewPeerName] = useState('');
   const [queryingPeerIds, setQueryingPeerIds] = useState<string[]>([]);
-  const [newDeptName, setNewDeptName] = useState('');
-
-  const pillarTagColor: Record<EsgPillar, string> = {
-    E: 'green',
-    S: 'blue',
-    G: 'purple',
-  };
 
   const selectedGapFrameworks: GapCompareFramework[] =
     project.gapFrameworks || [];
@@ -134,39 +126,6 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
     updateField('selfMaterials', [...project.selfMaterials, item]);
   };
 
-  const handleAddDepartment = () => {
-    const trimmedName = newDeptName.trim();
-    if (!trimmedName) {
-      Toast('warn', I18N.esg.preResearchInterviewDeptPlaceholder);
-      return;
-    }
-    if (project.departments.some(d => d.deptName === trimmedName)) {
-      Toast(
-        'warn',
-        I18N.template(I18N.esg.preResearchInterviewDeptExistsTip, {
-          val1: trimmedName,
-        }),
-      );
-      return;
-    }
-    const nextDept: DepartmentDutyItem = {
-      id: `dept-${uuid().slice(0, 6)}`,
-      deptCode: `D${project.departments.length + 1}`,
-      deptName: trimmedName,
-      pillars: ['S'],
-      topics: [I18N.esg.preResearchDefaultDeptTopic],
-      dutySummary: I18N.esg.preResearchDefaultDeptDuty,
-    };
-    updateField('departments', [...project.departments, nextDept]);
-    setNewDeptName('');
-    Toast(
-      'success',
-      I18N.template(I18N.esg.preResearchInterviewDeptAddedTip, {
-        val1: trimmedName,
-      }),
-    );
-  };
-
   const handleRecommendDepartments = () => {
     const existingNames = new Set(project.departments.map(d => d.deptName));
     const toAppend = DEFAULT_DEPARTMENTS.filter(
@@ -178,6 +137,44 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
         : project.departments;
     updateField('departments', nextDepts);
     Toast('success', I18N.esg.preResearchInterviewRecommendDeptsTip);
+  };
+
+  const handleParseDepartmentsFromFile = (fileName: string) => {
+    const parsedExtras: DepartmentDutyItem[] = [
+      {
+        id: 'dept-fin',
+        deptCode: 'FIN',
+        deptName: '财务与内控部',
+        pillars: ['G'],
+        topics: ['财务重要性与气候风险评估', '研发与环保资本开支'],
+        dutySummary:
+          '配合评估气候与ESG议题财务影响、核实绿色技改与研发投入台账及内控合规',
+      },
+      {
+        id: 'dept-ops',
+        deptCode: 'OPS',
+        deptName: '生产运营部',
+        pillars: ['E', 'S'],
+        topics: ['精益制造与节能降耗', '产线安全与职业健康'],
+        dutySummary:
+          '统筹各基地生产排程与技改落地、提供单位产值能耗与良率改进案例',
+      },
+    ];
+    const candidates = [...DEFAULT_DEPARTMENTS, ...parsedExtras];
+    const existingNames = new Set(project.departments.map(d => d.deptName));
+    const toAppend = candidates.filter(d => !existingNames.has(d.deptName));
+    const nextDepts =
+      toAppend.length > 0
+        ? [...project.departments, ...toAppend]
+        : project.departments;
+    updateField('departments', nextDepts);
+    Toast(
+      'success',
+      I18N.template(I18N.esg.preResearchInterviewUploadParseSuccess, {
+        val1: fileName,
+        val2: toAppend.length > 0 ? toAppend.length : nextDepts.length,
+      }),
+    );
   };
 
   const handleAddPeer = () => {
@@ -358,26 +355,7 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       dataIndex: 'deptName',
       width: 200,
       render: (_, record) => (
-        <div className={styles.peerCompanyCell}>
-          <span className={styles.peerName}>{record.deptName}</span>
-          {record.contactRole && (
-            <span className={styles.deptContactRole}>{record.contactRole}</span>
-          )}
-        </div>
-      ),
-    },
-    {
-      title: I18N.esg.preResearchFilterPillar,
-      dataIndex: 'pillars',
-      width: 130,
-      render: (_, record) => (
-        <div className={styles.pillarTagRow}>
-          {record.pillars.map(p => (
-            <Tag key={p} color={pillarTagColor[p]}>
-              {p}
-            </Tag>
-          ))}
-        </div>
+        <span className={styles.peerName}>{record.deptName}</span>
       ),
     },
     {
@@ -636,22 +614,25 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       {has('dept') && (
         <div className={styles.peerSection}>
           <div className={styles.peerAddBar}>
-            <Input
-              value={newDeptName}
-              onChange={e => setNewDeptName(e.target.value)}
-              onPressEnter={handleAddDepartment}
-              placeholder={I18N.esg.preResearchInterviewDeptPlaceholder}
-              style={{ width: 220 }}
-            />
-            <Button icon={<PlusOutlined />} onClick={handleAddDepartment}>
-              {I18N.esg.preResearchAddDept}
-            </Button>
             <Button
               icon={<RobotOutlined />}
               onClick={handleRecommendDepartments}
             >
               {I18N.esg.preResearchInterviewRecommendDeptsBtn}
             </Button>
+            <Upload
+              name='file'
+              showUploadList={false}
+              accept={ACCEPT_FILES}
+              beforeUpload={file => {
+                handleParseDepartmentsFromFile(file.name);
+                return false;
+              }}
+            >
+              <Button icon={<UploadOutlined />}>
+                {I18N.esg.preResearchInterviewUploadParseBtn}
+              </Button>
+            </Upload>
           </div>
           {project.departments.length === 0 ? (
             <div className={styles.peerEmptyHint}>

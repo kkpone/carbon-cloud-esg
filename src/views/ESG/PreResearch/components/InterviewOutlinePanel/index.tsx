@@ -1,6 +1,10 @@
-import { CopyOutlined, FileWordOutlined } from '@ant-design/icons';
+import {
+  CopyOutlined,
+  FileWordOutlined,
+  RocketOutlined,
+} from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Empty, Select, Spin, Table, Tag } from 'antd';
+import { Button, Card, Empty, Select, Spin, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
 
@@ -18,6 +22,7 @@ import {
 
 export interface IInterviewOutlinePanelProps {
   project: PreResearchProject;
+  onGenerate?: () => void;
   generating?: boolean;
 }
 
@@ -43,6 +48,7 @@ const getStageTitle = (stage: InterviewStageGroup): string => {
 
 export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
   project,
+  onGenerate,
   generating = false,
 }) => {
   const deptNames = useMemo(() => {
@@ -167,87 +173,106 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
   ];
 
   return (
-    <div className={styles.wrapper}>
-      {generating && project.interviewQuestions.length === 0 ? (
-        <div className={styles.emptyPanel}>
-          <Spin tip={I18N.esg.preResearchInterviewGeneratingTip}>
-            <div style={{ height: 80 }} />
-          </Spin>
-        </div>
-      ) : project.interviewQuestions.length === 0 ? (
-        <div className={styles.emptyPanel}>
-          <Empty description={I18N.esg.preResearchInterviewEmptyTip} />
-        </div>
-      ) : (
-        <>
-          <div className={styles.toolbar}>
-            <div className={styles.filters}>
-              <Select
-                value={deptFilter}
-                onChange={setDeptFilter}
-                style={{ width: 170 }}
-                options={[
-                  { label: I18N.esg.preResearchAllDepts, value: 'ALL' },
-                  ...deptNames.map(d => ({ label: d, value: d })),
-                ]}
-              />
-              <Select
-                value={stageFilter}
-                onChange={setStageFilter}
-                style={{ width: 180 }}
-                options={[
-                  { label: I18N.esg.preResearchAllStages, value: 'ALL' },
-                  ...STAGE_ORDER.map(s => ({
-                    label: getStageTitle(s),
-                    value: s,
-                  })),
-                ]}
-              />
-              <Select
-                value={priorityFilter}
-                onChange={setPriorityFilter}
-                style={{ width: 132 }}
-                options={[
-                  {
-                    label: `${I18N.esg.preResearchFilterPriority}: ${I18N.esg.preResearchFilterAll}`,
-                    value: 'ALL',
-                  },
-                  { label: 'P0', value: 'P0' },
-                  { label: 'P1', value: 'P1' },
-                  { label: 'P2', value: 'P2' },
-                ]}
-              />
-            </div>
-            <div className={styles.actions}>
-              {deptFilter !== 'ALL' && (
+    <Card
+      size='small'
+      title={I18N.esg.preResearchInterviewOutlineTitle}
+      extra={
+        onGenerate ? (
+          <Button
+            type='primary'
+            size='small'
+            icon={<RocketOutlined />}
+            loading={generating}
+            disabled={project.departments.length === 0}
+            onClick={onGenerate}
+          >
+            {I18N.esg.preResearchInterviewAiGenerateBtn}
+          </Button>
+        ) : null
+      }
+    >
+      <div className={styles.wrapper}>
+        {generating && project.interviewQuestions.length === 0 ? (
+          <div className={styles.emptyPanel}>
+            <Spin tip={I18N.esg.preResearchInterviewGeneratingTip}>
+              <div style={{ height: 80 }} />
+            </Spin>
+          </div>
+        ) : project.interviewQuestions.length === 0 ? (
+          <div className={styles.emptyPanel}>
+            <Empty description={I18N.esg.preResearchInterviewEmptyTip} />
+          </div>
+        ) : (
+          <>
+            <div className={styles.toolbar}>
+              <div className={styles.filters}>
+                <Select
+                  value={deptFilter}
+                  onChange={setDeptFilter}
+                  style={{ width: 170 }}
+                  options={[
+                    { label: I18N.esg.preResearchAllDepts, value: 'ALL' },
+                    ...deptNames.map(d => ({ label: d, value: d })),
+                  ]}
+                />
+                <Select
+                  value={stageFilter}
+                  onChange={setStageFilter}
+                  style={{ width: 180 }}
+                  options={[
+                    { label: I18N.esg.preResearchAllStages, value: 'ALL' },
+                    ...STAGE_ORDER.map(s => ({
+                      label: getStageTitle(s),
+                      value: s,
+                    })),
+                  ]}
+                />
+                <Select
+                  value={priorityFilter}
+                  onChange={setPriorityFilter}
+                  style={{ width: 132 }}
+                  options={[
+                    {
+                      label: `${I18N.esg.preResearchFilterPriority}: ${I18N.esg.preResearchFilterAll}`,
+                      value: 'ALL',
+                    },
+                    { label: 'P0', value: 'P0' },
+                    { label: 'P1', value: 'P1' },
+                    { label: 'P2', value: 'P2' },
+                  ]}
+                />
+              </div>
+              <div className={styles.actions}>
+                {deptFilter !== 'ALL' && (
+                  <Button
+                    icon={<FileWordOutlined />}
+                    onClick={() =>
+                      exportInterviewOutlineWord(project, deptFilter)
+                    }
+                  >
+                    {I18N.esg.preResearchExportDeptWord}
+                  </Button>
+                )}
                 <Button
                   icon={<FileWordOutlined />}
-                  onClick={() =>
-                    exportInterviewOutlineWord(project, deptFilter)
-                  }
+                  onClick={() => exportInterviewOutlineWord(project)}
                 >
-                  {I18N.esg.preResearchExportDeptWord}
+                  {I18N.esg.preResearchExportAllWord}
                 </Button>
-              )}
-              <Button
-                icon={<FileWordOutlined />}
-                onClick={() => exportInterviewOutlineWord(project)}
-              >
-                {I18N.esg.preResearchExportAllWord}
-              </Button>
+              </div>
             </div>
-          </div>
 
-          <Table
-            rowKey='question_id'
-            columns={columns}
-            dataSource={filteredQuestions}
-            loading={generating}
-            pagination={{ pageSize: 12, showSizeChanger: false }}
-            scroll={{ x: 1180 }}
-          />
-        </>
-      )}
-    </div>
+            <Table
+              rowKey='question_id'
+              columns={columns}
+              dataSource={filteredQuestions}
+              loading={generating}
+              pagination={{ pageSize: 12, showSizeChanger: false }}
+              scroll={{ x: 1180 }}
+            />
+          </>
+        )}
+      </div>
+    </Card>
   );
 };

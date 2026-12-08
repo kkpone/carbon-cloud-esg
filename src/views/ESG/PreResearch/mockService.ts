@@ -1131,7 +1131,7 @@ export const createDefaultSampleProject = (): PreResearchProject => {
       '官网2025年7月发布《华东高温保供与苏州基地屋顶光伏一期并网投运》新闻；9月公告新增欧洲储能客户定点协议。',
     annualReportClues:
       '2025年报已公开信息：全年研发投入3.2亿元（同比增长18%），共拥有有效发明专利146项，苏州/合肥两大生产基地已全部投产。',
-    departments: DEFAULT_DEPARTMENTS,
+    departments: [],
     standards: [
       '沪深北交易所《可持续发展报告指引》',
       'GRI Standards',
