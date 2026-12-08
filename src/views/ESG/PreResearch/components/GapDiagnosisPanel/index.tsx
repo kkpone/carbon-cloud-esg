@@ -9,7 +9,6 @@ import { exportGapDiagnosisExcel } from '../../exportUtils';
 import {
   EsgPillar,
   GapClientStatus,
-  GapCompareFramework,
   GapDiagnosisItem,
   GapPriority,
   PreResearchProject,
@@ -38,28 +37,6 @@ const STATUS_COLOR: Record<GapClientStatus, string> = {
   missing: 'error',
   not_applicable: 'default',
 };
-const FRAMEWORK_COLOR: Record<GapCompareFramework, string> = {
-  a_share: 'geekblue',
-  hkex: 'cyan',
-  ecovadis: 'gold',
-};
-
-const inferFramework = (
-  item: GapDiagnosisItem,
-): GapCompareFramework | undefined => {
-  if (item.framework) return item.framework;
-  const src = `${item.gap_id} ${item.standard_source}`.toLowerCase();
-  if (src.includes('hkex') || src.includes('港股') || src.includes('港交所')) {
-    return 'hkex';
-  }
-  if (src.includes('ecovadis') || src.includes('gap-ev')) {
-    return 'ecovadis';
-  }
-  if (src.includes('a股') || src.includes('沪深北') || src.includes('上交所')) {
-    return 'a_share';
-  }
-  return undefined;
-};
 
 export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
   project,
@@ -70,12 +47,6 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
 
   const items = project.gapItems;
-
-  const frameworkLabelMap: Record<GapCompareFramework, string> = {
-    a_share: I18N.esg.preResearchGapFrameworkAShare,
-    hkex: I18N.esg.preResearchGapFrameworkHkex,
-    ecovadis: I18N.esg.preResearchGapFrameworkEv,
-  };
 
   const pillarLabelMap: Record<EsgPillar, string> = {
     E: I18N.esg.preResearchGapPillarE,
@@ -137,23 +108,18 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
       ),
     },
     {
-      title: I18N.esg.preResearchGapColSourceAttr,
+      title: I18N.esg.preResearchGapColSource,
       dataIndex: 'standard_source',
-      width: 190,
-      render: (_, record) => {
-        const fw = inferFramework(record);
-        return (
-          <div className={styles.cellStack}>
-            <div className={styles.cellText}>{record.standard_source}</div>
-            <div className={styles.tagRow}>
-              {fw && (
-                <Tag color={FRAMEWORK_COLOR[fw]}>{frameworkLabelMap[fw]}</Tag>
-              )}
-              <Tag>{record.requirement_type}</Tag>
-            </div>
-          </div>
-        );
-      },
+      width: 220,
+      render: (_, record) => (
+        <div className={styles.cellText}>{record.standard_source}</div>
+      ),
+    },
+    {
+      title: I18N.esg.preResearchGapColAttr,
+      dataIndex: 'requirement_type',
+      width: 115,
+      render: (_, record) => <Tag>{record.requirement_type}</Tag>,
     },
     {
       title: I18N.esg.preResearchGapColRequirement,
@@ -164,33 +130,39 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
       ),
     },
     {
-      title: I18N.esg.preResearchGapColStatusEvidence,
-      dataIndex: 'evidence_ref',
-      width: 230,
+      title: I18N.esg.preResearchGapColStatus,
+      dataIndex: 'client_status',
+      width: 110,
       render: (_, record) => (
-        <div className={styles.cellStack}>
-          <div>
-            <Tag color={STATUS_COLOR[record.client_status]}>
-              {statusLabelMap[record.client_status]}
-            </Tag>
-          </div>
-          <div className={styles.cellText}>{record.evidence_ref || '-'}</div>
-        </div>
+        <Tag color={STATUS_COLOR[record.client_status]}>
+          {statusLabelMap[record.client_status]}
+        </Tag>
       ),
     },
     {
-      title: I18N.esg.preResearchGapColDiagnosisPriority,
-      dataIndex: 'gap_description',
-      width: 250,
+      title: I18N.esg.preResearchGapColEvidence,
+      dataIndex: 'evidence_ref',
+      width: 220,
       render: (_, record) => (
-        <div className={styles.cellStack}>
-          <div>
-            <Tag color={PRIORITY_COLOR[record.priority]}>
-              {priorityBadgeMap[record.priority]}
-            </Tag>
-          </div>
-          <div className={styles.cellText}>{record.gap_description}</div>
-        </div>
+        <div className={styles.cellText}>{record.evidence_ref || '-'}</div>
+      ),
+    },
+    {
+      title: I18N.esg.preResearchGapColPriority,
+      dataIndex: 'priority',
+      width: 120,
+      render: (_, record) => (
+        <Tag color={PRIORITY_COLOR[record.priority]}>
+          {priorityBadgeMap[record.priority]}
+        </Tag>
+      ),
+    },
+    {
+      title: I18N.esg.preResearchGapColDiagnosis,
+      dataIndex: 'gap_description',
+      width: 240,
+      render: (_, record) => (
+        <div className={styles.cellText}>{record.gap_description}</div>
       ),
     },
     {
@@ -319,7 +291,7 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
             dataSource={filteredItems}
             loading={generating}
             pagination={false}
-            scroll={{ x: 1320 }}
+            scroll={{ x: 1660 }}
           />
         </>
       )}

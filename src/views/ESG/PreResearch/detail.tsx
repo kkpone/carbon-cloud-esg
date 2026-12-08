@@ -255,7 +255,7 @@ export const PreResearchDetail: FC = () => {
             items={[
               {
                 key: 'gap',
-                label: `${I18N.esg.preResearchModuleGapShort} (${project.gapItems.length})`,
+                label: I18N.esg.preResearchModuleGapShort,
                 children: (
                   <div className={styles.moduleStack}>
                     <Card
@@ -304,7 +304,7 @@ export const PreResearchDetail: FC = () => {
               },
               {
                 key: 'benchmark',
-                label: `${I18N.esg.preResearchModuleBenchmarkShort} (${project.benchmarkRows.length})`,
+                label: I18N.esg.preResearchModuleBenchmarkShort,
                 children: (
                   <div className={styles.moduleStack}>
                     <Card
@@ -368,7 +368,7 @@ export const PreResearchDetail: FC = () => {
               },
               {
                 key: 'interview',
-                label: `${I18N.esg.preResearchModuleInterviewShort} (${project.interviewQuestions.length})`,
+                label: I18N.esg.preResearchModuleInterviewShort,
                 children: (
                   <div className={styles.moduleStack}>
                     <Card
