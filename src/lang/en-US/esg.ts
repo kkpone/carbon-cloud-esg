@@ -430,7 +430,7 @@ export default {
   preResearchGapTotal: 'Total Clauses',
   preResearchGapP0: 'P0 Mandatory',
   preResearchGapP1: 'P1 Rating Boost',
-  preResearchGapP2: 'P2 Count',
+  preResearchGapP2: 'P2 Long-Term',
   preResearchGapCompliantRate: 'Compliant Rate',
   preResearchExportExcel: 'Export Excel',
   preResearchExportWord: 'Export Word',
@@ -553,27 +553,34 @@ export default {
   preResearchGapCompareTitle: 'Select Compliance & Rating Frameworks',
   preResearchGapCompareDesc:
     'Select regulatory or rating frameworks to compare, then click AI Diagnose to generate the gap matrix',
-  preResearchGapFrameworkAShare: 'A-Share',
-  preResearchGapFrameworkAShareDesc:
+  preResearchGapFrameworkAShare:
     'SSE / SZSE / BSE Sustainability Reporting Guidelines',
-  preResearchGapFrameworkHkex: 'HKEX',
+  preResearchGapFrameworkAShareDesc:
+    'Self-Regulatory Guidelines for Listed Companies on Sustainability Reporting',
+  preResearchGapFrameworkHkex: 'HKEX ESG Reporting Code',
   preResearchGapFrameworkHkexDesc:
-    'HKEX ESG Reporting Code & New Climate Requirements',
-  preResearchGapFrameworkEv: 'EV (EcoVadis)',
+    'Main Board ESG Reporting Code & Climate-related Disclosure Requirements',
+  preResearchGapFrameworkEv: 'EcoVadis Sustainability Rating',
   preResearchGapFrameworkEvDesc:
     'EcoVadis 4 Themes (Environment / Labor / Ethics / Sustainable Procurement)',
   preResearchGapSelectAtLeastOneFramework:
-    'Please select at least 1 framework (A-Share / HKEX / EV)',
+    'Please select at least 1 compliance or rating framework',
   preResearchGapAiDiagnoseBtn: 'AI Diagnose',
   preResearchGapEmptyTip:
-    'Select comparison frameworks above (A-Share, HKEX, or EV) and click AI Diagnose to generate the gap table.',
+    'Select compliance or rating frameworks above and click AI Diagnose to generate the gap table.',
   preResearchGapFilterFramework: 'Framework',
   preResearchGapSelectedFrameworksCount: '{val1} frameworks selected',
   preResearchGapColIdDimension: 'ID & Dimension',
   preResearchGapColSourceAttr: 'Source Standard & Attribute',
+  preResearchGapColSource: 'Source Standard',
+  preResearchGapColAttr: 'Disclosure Attribute',
   preResearchGapColRequirement: 'Disclosure Requirement',
   preResearchGapColStatusEvidence: 'Status & Prior Evidence',
+  preResearchGapColStatus: 'Disclosure Status',
+  preResearchGapColEvidence: 'Prior Evidence',
   preResearchGapColDiagnosisPriority: 'Gap Diagnosis & Priority',
+  preResearchGapColPriority: 'Priority',
+  preResearchGapColDiagnosis: 'Gap Diagnosis',
   preResearchGapColActionDept: 'Action Plan & Owner Dept',
   preResearchGapPillarE: 'Environment (E)',
   preResearchGapPillarS: 'Social (S)',

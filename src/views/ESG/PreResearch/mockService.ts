@@ -214,7 +214,7 @@ export const buildGeneratedGaps = (
       esg_pillar: 'E',
       framework: 'a_share',
       topic_name: '应对气候变化',
-      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第22条',
+      standard_source: '沪深北交易所《可持续发展报告指引》第22条',
       requirement_type: '强制披露',
       requirement_detail:
         '识别气候变化物理风险与转型风险，并定性或定量评估其对公司财务状况（营收/成本）的影响',
@@ -237,7 +237,7 @@ export const buildGeneratedGaps = (
       esg_pillar: 'E',
       framework: 'a_share',
       topic_name: '温室气体排放与核算口径',
-      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第25条',
+      standard_source: '沪深北交易所《可持续发展报告指引》第25条',
       requirement_type: '强制披露',
       requirement_detail:
         '披露范围一、范围二温室气体排放总量、核算方法与排放因子来源，并说明有条件披露范围三进展',
@@ -257,7 +257,7 @@ export const buildGeneratedGaps = (
       esg_pillar: 'S',
       framework: 'a_share',
       topic_name: '创新驱动与供应链安全',
-      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第42/47条',
+      standard_source: '沪深北交易所《可持续发展报告指引》第42/47条',
       requirement_type: '强制披露',
       requirement_detail:
         '披露科技伦理、绿色低碳研发投入与核心专利成果，以及供应链稳定性与责任管理机制',
@@ -280,7 +280,7 @@ export const buildGeneratedGaps = (
       esg_pillar: 'G',
       framework: 'a_share',
       topic_name: '双重实质性与ESG管治',
-      standard_source: 'A股 · 沪深北交易所《可持续发展报告指引》第5/12条',
+      standard_source: '沪深北交易所《可持续发展报告指引》第5/12条',
       requirement_type: '强制披露',
       requirement_detail:
         '按“财务重要性+影响重要性”开展双重实质性评估，并披露董事会监督ESG议题的频次与履职记录',
@@ -303,7 +303,8 @@ export const buildGeneratedGaps = (
       esg_pillar: 'E',
       framework: 'hkex',
       topic_name: '新气候规定：情景分析与转型计划',
-      standard_source: '港股 · HKEX《ESG报告守则》D部分（新气候规定）',
+      standard_source:
+        '香港联交所《环境、社会及管治报告守则》D部分（新气候规定）',
       requirement_type: '强制披露',
       requirement_detail:
         '对齐IFRS S2开展气候情景分析，披露过渡计划、减排目标路径及气候相关资本开支安排',
@@ -326,7 +327,7 @@ export const buildGeneratedGaps = (
       esg_pillar: 'E',
       framework: 'hkex',
       topic_name: '范围三排放与气候KPI目标',
-      standard_source: '港股 · HKEX《ESG报告守则》A1/D部分',
+      standard_source: '香港联交所《环境、社会及管治报告守则》A1/D部分',
       requirement_type: '不遵守就解释',
       requirement_detail:
         '披露范围三温室气体排放及核算类别、减排目标基准年，以及能源/水耗/废弃物密度与减量步骤',
@@ -349,7 +350,7 @@ export const buildGeneratedGaps = (
       esg_pillar: 'S',
       framework: 'hkex',
       topic_name: '雇佣多元化、流失率与培训颗粒度',
-      standard_source: '港股 · HKEX《ESG报告守则》B1/B2/B3',
+      standard_source: '香港联交所《环境、社会及管治报告守则》B1/B2/B3',
       requirement_type: '不遵守就解释',
       requirement_detail:
         '按性别、雇佣类型、年龄组别及地区披露员工总数、流失比率、受训百分比及人均培训时数，以及过去三年因工亡故人数',
@@ -372,7 +373,7 @@ export const buildGeneratedGaps = (
       esg_pillar: 'G',
       framework: 'hkex',
       topic_name: '董事会声明与反贪污培训',
-      standard_source: '港股 · HKEX《ESG报告守则》强制披露 / B7',
+      standard_source: '香港联交所《环境、社会及管治报告守则》强制披露 / B7',
       requirement_type: '强制披露',
       requirement_detail:
         '单独披露董事会ESG管治声明（含目标检讨机制），并披露向董事及员工提供的反贪污培训及举报机制',
@@ -397,8 +398,8 @@ export const buildGeneratedGaps = (
       gap_id: 'GAP-EV-01',
       esg_pillar: 'E',
       framework: 'ecovadis',
-      topic_name: 'EV 环境：能源/碳目标与ISO 14001证据链',
-      standard_source: 'EV（EcoVadis）· 环境主题（权重30%）',
+      topic_name: 'EcoVadis 环境：能源/碳目标与ISO 14001证据链',
+      standard_source: 'EcoVadis 企业社会责任评级 · 环境主题（权重30%）',
       requirement_type: '评级高权重',
       requirement_detail:
         '提供覆盖所有主要基地的ISO 14001有效证书、带基准年与目标年的定量减排/绿电目标及近3年能耗碳排数据',
@@ -417,8 +418,8 @@ export const buildGeneratedGaps = (
       gap_id: 'GAP-EV-02',
       esg_pillar: 'S',
       framework: 'ecovadis',
-      topic_name: 'EV 劳工与人权：职业安全与反歧视申诉',
-      standard_source: 'EV（EcoVadis）· 劳工与人权主题（权重30%）',
+      topic_name: 'EcoVadis 劳工与人权：职业安全与反歧视申诉',
+      standard_source: 'EcoVadis 企业社会责任评级 · 劳工与人权主题（权重30%）',
       requirement_type: '评级高权重',
       requirement_detail:
         '提供ISO 45001认证、可记录工伤率（TRIR/LTIR）、反歧视/反骚扰政策、社会对话机制及全员培训覆盖率佐证',
@@ -440,8 +441,8 @@ export const buildGeneratedGaps = (
       gap_id: 'GAP-EV-03',
       esg_pillar: 'G',
       framework: 'ecovadis',
-      topic_name: 'EV 商业道德：反腐败培训与信息安全',
-      standard_source: 'EV（EcoVadis）· 商业道德主题（权重20%）',
+      topic_name: 'EcoVadis 商业道德：反腐败培训与信息安全',
+      standard_source: 'EcoVadis 企业社会责任评级 · 商业道德主题（权重20%）',
       requirement_type: '评级高权重',
       requirement_detail:
         '提供反腐败/反贿赂专项政策、高风险岗位培训覆盖率、匿名举报人保护流程及ISO 27001信息安全佐证',
@@ -460,8 +461,8 @@ export const buildGeneratedGaps = (
       gap_id: 'GAP-EV-04',
       esg_pillar: 'S',
       framework: 'ecovadis',
-      topic_name: 'EV 可持续采购：供应商准则与现场稽核',
-      standard_source: 'EV（EcoVadis）· 可持续采购主题（权重20%）',
+      topic_name: 'EcoVadis 可持续采购：供应商准则与现场稽核',
+      standard_source: 'EcoVadis 企业社会责任评级 · 可持续采购主题（权重20%）',
       requirement_type: '评级高权重',
       requirement_detail:
         '提供《供应商行为准则》签署覆盖率、采购人员可持续采购培训、供应商ESG风险评估及现场审核整改率',
