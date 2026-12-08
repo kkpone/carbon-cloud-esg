@@ -26,14 +26,74 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
 .fieldGroup {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 12px;
+}
+
+.subSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subSectionWithDivider {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.subSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.subSectionTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subSectionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #04252b;
+}
+
+.subSectionMeta {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.cluesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 960px) {
+  .cluesGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.deptContactRole {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.pillarTagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .fieldLabel {

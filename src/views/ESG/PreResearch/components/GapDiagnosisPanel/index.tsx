@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Empty, Select, Table, Tag } from 'antd';
+import { Button, Empty, Select, Spin, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
 
@@ -61,7 +61,10 @@ const inferFramework = (
   return undefined;
 };
 
-export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({ project }) => {
+export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
+  project,
+  generating = false,
+}) => {
   const [pillarFilter, setPillarFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
@@ -209,7 +212,13 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({ project }) => {
 
   return (
     <div className={styles.wrapper}>
-      {items.length === 0 ? (
+      {generating && items.length === 0 ? (
+        <div className={styles.emptyPanel}>
+          <Spin tip={I18N.esg.preResearchGapGeneratingTip}>
+            <div style={{ height: 80 }} />
+          </Spin>
+        </div>
+      ) : items.length === 0 ? (
         <div className={styles.emptyPanel}>
           <Empty description={I18N.esg.preResearchGapEmptyTip} />
         </div>
@@ -296,7 +305,6 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({ project }) => {
             </div>
             <div className={styles.actions}>
               <Button
-                type='primary'
                 icon={<DownloadOutlined />}
                 onClick={() => exportGapDiagnosisExcel(project, filteredItems)}
               >
@@ -309,6 +317,7 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({ project }) => {
             rowKey='gap_id'
             columns={columns}
             dataSource={filteredItems}
+            loading={generating}
             pagination={false}
             scroll={{ x: 1320 }}
           />
