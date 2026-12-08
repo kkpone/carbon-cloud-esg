@@ -97,6 +97,9 @@ export const PreResearchDetail: FC = () => {
     }
     setGenerating(true);
     try {
+      await new Promise<void>(resolve => {
+        window.setTimeout(resolve, 450);
+      });
       let nextGaps = buildGeneratedGaps(project);
       if (!isEsgMockModeEnabled()) {
         const res = await generatePreResearchGapApi(project.id, {
@@ -175,6 +178,9 @@ export const PreResearchDetail: FC = () => {
     }
     setGenerating(true);
     try {
+      await new Promise<void>(resolve => {
+        window.setTimeout(resolve, 450);
+      });
       let nextQuestions = buildGeneratedInterviews(project);
       if (!isEsgMockModeEnabled()) {
         const res = await generatePreResearchInterviewApi(project.id, {
