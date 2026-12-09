@@ -1,0 +1,375 @@
+import {
+  CopyOutlined,
+  DeleteOutlined,
+  PlusOutlined,
+  SendOutlined,
+  SettingOutlined,
+} from '@ant-design/icons';
+import I18N from '@src/lang/I18N';
+import {
+  Button,
+  Input,
+  InputNumber,
+  Modal,
+  QRCode,
+  Select,
+  Space,
+  Table,
+  Tag,
+} from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import dayjs from 'dayjs';
+import { FC, useMemo, useState } from 'react';
+
+import { RouteMaps } from '@/router/route-paths';
+import { Toast } from '@/utils';
+import { copyToClipboard } from '@/utils/clipboard';
+
+import styles from './index.module.less';
+import { buildDefaultSurveyState } from '../../phase1/mockService';
+import { getAxisLabels } from '../../phase1/rules';
+import {
+  Phase1AnalysisProject,
+  SurveyRoleConfig,
+  SurveyStepState,
+} from '../../phase1/types';
+
+interface SurveyConfigStepProps {
+  project: Phase1AnalysisProject;
+  onChange: (next: Phase1AnalysisProject) => void;
+}
+
+export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
+  project,
+  onChange,
+}) => {
+  const [newRoleName, setNewRoleName] = useState('');
+  const [newQuestion, setNewQuestion] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [weightOpen, setWeightOpen] = useState(false);
+
+  const enabledTopics = useMemo(
+    () => project.topics.filter(t => t.enabled),
+    [project.topics],
+  );
+  const { xLabel, yLabel } = getAxisLabels(project.listingMarket);
+
+  const survey: SurveyStepState =
+    project.survey ||
+    buildDefaultSurveyState(
+      project.companyName,
+      project.year,
+      enabledTopics.length,
+    );
+
+  const updateSurvey = (patch: Partial<SurveyStepState>) => {
+    onChange({
+      ...project,
+      survey: {
+        ...survey,
+        ...patch,
+      },
+    });
+  };
+
+  const shareUrl = `${
+    window.location.origin
+  }${RouteMaps.ESGImportanceAnalysisFill.replace(':id', project.id)}`;
+
+  const handleAddRole = () => {
+    const trimmed = newRoleName.trim();
+    if (!trimmed) return;
+    updateSurvey({
+      roles: [
+        ...survey.roles,
+        {
+          id: `role-${Date.now()}`,
+          name: trimmed,
+          financialWeight: 10,
+          impactWeight: 10,
+          submittedCount: 0,
+          recommendedCount: 20,
+        },
+      ],
+    });
+    setNewRoleName('');
+  };
+
+  const handleAddQuestion = () => {
+    const trimmed = newQuestion.trim();
+    if (!trimmed) return;
+    updateSurvey({
+      openQuestions: [
+        ...survey.openQuestions,
+        { id: `oq-${Date.now()}`, question: trimmed },
+      ],
+    });
+    setNewQuestion('');
+  };
+
+  const handlePublish = () => {
+    updateSurvey({
+      published: true,
+      publishedAt: dayjs().format('YYYY-MM-DD HH:mm'),
+    });
+    setShareOpen(true);
+    Toast('success', I18N.cbam.publishedSuccessfully);
+  };
+
+  const weightColumns: ColumnsType<SurveyRoleConfig> = [
+    { title: I18N.dashborad.role, dataIndex: 'name' },
+    {
+      title: I18N.esg.phase1SurveyRoleFinWeight,
+      dataIndex: 'financialWeight',
+      width: 130,
+      render: (val: number, record) => (
+        <InputNumber
+          size='small'
+          min={0}
+          max={100}
+          value={val}
+          addonAfter='%'
+          onChange={nextVal =>
+            updateSurvey({
+              roles: survey.roles.map(r =>
+                r.id === record.id
+                  ? { ...r, financialWeight: Number(nextVal || 0) }
+                  : r,
+              ),
+            })
+          }
+        />
+      ),
+    },
+    {
+      title: I18N.esg.phase1SurveyRoleImpWeight,
+      dataIndex: 'impactWeight',
+      width: 130,
+      render: (val: number, record) => (
+        <InputNumber
+          size='small'
+          min={0}
+          max={100}
+          value={val}
+          addonAfter='%'
+          onChange={nextVal =>
+            updateSurvey({
+              roles: survey.roles.map(r =>
+                r.id === record.id
+                  ? { ...r, impactWeight: Number(nextVal || 0) }
+                  : r,
+              ),
+            })
+          }
+        />
+      ),
+    },
+  ];
+
+  return (
+    <div className={styles.sheet}>
+      <div className={styles.sheetTop}>
+        <Space>
+          {survey.published && (
+            <Tag color='green'>
+              {I18N.supplyChainCarbonManagement.published}
+            </Tag>
+          )}
+        </Space>
+        <Space>
+          <Button
+            icon={<SettingOutlined />}
+            onClick={() => setWeightOpen(true)}
+          >
+            {I18N.esg.phase1SurveyWeightBtn}
+          </Button>
+          <Button
+            type='primary'
+            icon={<SendOutlined />}
+            onClick={handlePublish}
+          >
+            {I18N.esg.phase1PublishShareBtn}
+          </Button>
+        </Space>
+      </div>
+
+      <div className={styles.block}>
+        <div className={styles.label}>
+          {I18N.supplyChainCarbonManagement.questionnaireName2}
+        </div>
+        <Input
+          value={survey.title}
+          onChange={e => updateSurvey({ title: e.target.value })}
+        />
+      </div>
+
+      <div className={styles.block}>
+        <div className={styles.label}>
+          {I18N.supplyChainCarbonManagement.questionnaireDescription}
+        </div>
+        <Input.TextArea
+          autoSize={{ minRows: 2, maxRows: 4 }}
+          value={survey.introduction}
+          onChange={e => updateSurvey({ introduction: e.target.value })}
+        />
+      </div>
+
+      <div className={styles.block}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{I18N.esg.whatIsYourIdentity}</span>
+          <Space>
+            <Input
+              size='small'
+              value={newRoleName}
+              placeholder={I18N.auth.pleaseEnterTheRole}
+              style={{ width: 160 }}
+              onChange={e => setNewRoleName(e.target.value)}
+              onPressEnter={handleAddRole}
+            />
+            <Button
+              size='small'
+              icon={<PlusOutlined />}
+              onClick={handleAddRole}
+            >
+              {I18N.auth.addRole}
+            </Button>
+          </Space>
+        </div>
+        <Select
+          mode='multiple'
+          open={false}
+          suffixIcon={null}
+          value={survey.roles.map(r => r.id)}
+          options={survey.roles.map(r => ({ value: r.id, label: r.name }))}
+          onChange={ids =>
+            updateSurvey({
+              roles: survey.roles.filter(r => ids.includes(r.id)),
+            })
+          }
+        />
+      </div>
+
+      <div className={styles.block}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>
+            {I18N.template(I18N.esg.phase1SurveyTopicPreviewTitle, {
+              val1: String(enabledTopics.length),
+            })}
+          </span>
+          <span className={styles.subText}>
+            {xLabel} / {yLabel}（1-{project.scoreScale}）
+          </span>
+        </div>
+        <div className={styles.topicList}>
+          {enabledTopics.map(topic => (
+            <div key={topic.id} className={styles.topicItem}>
+              <div className={styles.topicName}>
+                {topic.orderNum}. {topic.name}
+              </div>
+              <div className={styles.topicDef}>{topic.definition}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.block}>
+        <div className={styles.labelRow}>
+          <span className={styles.label}>{I18N.esg.otherIssues}</span>
+          <Space>
+            <Input
+              size='small'
+              value={newQuestion}
+              placeholder={I18N.esg.pleaseEnterTheQuestion}
+              style={{ width: 240 }}
+              onChange={e => setNewQuestion(e.target.value)}
+              onPressEnter={handleAddQuestion}
+            />
+            <Button
+              size='small'
+              icon={<PlusOutlined />}
+              onClick={handleAddQuestion}
+            >
+              {I18N.esg.addQuestion}
+            </Button>
+          </Space>
+        </div>
+        <div className={styles.questionList}>
+          {survey.openQuestions.map(q => (
+            <div key={q.id} className={styles.questionRow}>
+              <Input
+                value={q.question}
+                onChange={e =>
+                  updateSurvey({
+                    openQuestions: survey.openQuestions.map(item =>
+                      item.id === q.id
+                        ? { ...item, question: e.target.value }
+                        : item,
+                    ),
+                  })
+                }
+              />
+              <Button
+                type='link'
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() =>
+                  updateSurvey({
+                    openQuestions: survey.openQuestions.filter(
+                      item => item.id !== q.id,
+                    ),
+                  })
+                }
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <Modal
+        open={weightOpen}
+        width={560}
+        footer={null}
+        title={I18N.esg.phase1SurveyWeightBtn}
+        onCancel={() => setWeightOpen(false)}
+      >
+        <Table
+          rowKey='id'
+          size='small'
+          columns={weightColumns}
+          dataSource={survey.roles}
+          pagination={false}
+        />
+      </Modal>
+
+      <Modal
+        open={shareOpen}
+        width={460}
+        footer={null}
+        title={I18N.questionnaire.shareQuestionnaire}
+        onCancel={() => setShareOpen(false)}
+      >
+        <div className={styles.shareBody}>
+          <div className={styles.shareUrlRow}>
+            <Input value={shareUrl} readOnly />
+            <Button
+              type='primary'
+              icon={<CopyOutlined />}
+              onClick={() =>
+                copyToClipboard(shareUrl).then(() =>
+                  Toast('success', I18N.carbonFootprint3.copySuccessful),
+                )
+              }
+            >
+              {I18N.carbonFootprint.copy}
+            </Button>
+          </div>
+          <div className={styles.qrWrap}>
+            <QRCode value={shareUrl} size={160} bordered={false} />
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+export default SurveyConfigStep;

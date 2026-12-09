@@ -1,6 +1,6 @@
 import I18N from '@src/lang/I18N';
-import { Button, Empty, Segmented, Select, Space, Tag } from 'antd';
-import { FC, useEffect, useState } from 'react';
+import { Button, Empty, Select, Space, Steps } from 'antd';
+import { FC, useEffect, useMemo, useState } from 'react';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
 
 import IconFont from '@/components/iconfont';
@@ -9,7 +9,8 @@ import { Toast } from '@/utils';
 
 import styles from './index.module.less';
 import { CandidateTopicPool } from '../CandidateTopicPool';
-import { NonSurveyWorkbench } from '../NonSurveyWorkbench';
+import { MatrixResultStep } from '../MatrixResultStep';
+import { SurveyConfigStep } from '../SurveyConfigStep';
 import {
   getLocalPhase1ProjectById,
   saveLocalPhase1Project,
@@ -22,17 +23,20 @@ import {
 } from '../../phase1/types';
 import { resolveEsgRoute } from '../../../routeUtils';
 
+type LogicalStep = 'topics' | 'survey' | 'matrix';
+
 export const Phase1Workbench: FC = () => {
   const { id } = useParams<{ id: string }>();
   const history = useHistory();
   const location = useLocation();
-  const [step, setStep] = useState(1);
   const [project, setProject] = useState<Phase1AnalysisProject | null>(null);
+  const [activeStep, setActiveStep] = useState<LogicalStep>('topics');
 
   useEffect(() => {
     if (!id) return;
     const found = getLocalPhase1ProjectById(id);
     setProject(found || null);
+    setActiveStep('topics');
   }, [id]);
 
   const persist = (next: Phase1AnalysisProject) => {
@@ -46,6 +50,21 @@ export const Phase1Workbench: FC = () => {
     );
   };
 
+  const stepsConfig = useMemo<{ key: LogicalStep; title: string }[]>(() => {
+    if (!project) return [];
+    if (project.evaluationMode === 'questionnaire') {
+      return [
+        { key: 'topics', title: I18N.esg.phase1Step1Topics },
+        { key: 'survey', title: I18N.esg.phase1Step2Survey },
+        { key: 'matrix', title: I18N.esg.phase1Step3SurveyMatrix },
+      ];
+    }
+    return [
+      { key: 'topics', title: I18N.esg.phase1Step1Topics },
+      { key: 'matrix', title: I18N.esg.phase1Step3DocMatrix },
+    ];
+  }, [project]);
+
   if (!project) {
     return (
       <div className={styles.emptyWrap}>
@@ -54,6 +73,37 @@ export const Phase1Workbench: FC = () => {
       </div>
     );
   }
+
+  const currentIdx = Math.max(
+    0,
+    stepsConfig.findIndex(item => item.key === activeStep),
+  );
+  const isFirst = currentIdx === 0;
+  const isLast = currentIdx === stepsConfig.length - 1;
+
+  const handleModeChange = (mode: EvaluationModeType) => {
+    const next: Phase1AnalysisProject = {
+      ...project,
+      evaluationMode: mode,
+    };
+    next.processStatement = buildAutoProcessStatement(next);
+    persist(next);
+    if (mode === 'non_questionnaire' && activeStep === 'survey') {
+      setActiveStep('matrix');
+    }
+  };
+
+  const handleNext = () => {
+    if (currentIdx < stepsConfig.length - 1) {
+      setActiveStep(stepsConfig[currentIdx + 1].key);
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIdx > 0) {
+      setActiveStep(stepsConfig[currentIdx - 1].key);
+    }
+  };
 
   return (
     <div className={styles.page}>
@@ -67,17 +117,12 @@ export const Phase1Workbench: FC = () => {
           </div>
           <div className={styles.split} />
           <div className={styles.yearText}>{project.year}</div>
-          <Tag color='cyan'>
-            {project.evaluationMode === 'non_questionnaire'
-              ? I18N.esg.phase1ModeNonSurvey
-              : I18N.esg.phase1ModeSurvey}
-          </Tag>
         </div>
-        <Space wrap>
+        <Space>
           <Select
             size='small'
             value={project.listingMarket}
-            style={{ width: 180 }}
+            style={{ width: 170 }}
             options={[
               { value: 'a_share', label: I18N.esg.phase1MarketAShare },
               { value: 'hkex', label: I18N.esg.phase1MarketHkex },
@@ -97,47 +142,60 @@ export const Phase1Workbench: FC = () => {
           <Select
             size='small'
             value={project.evaluationMode}
-            style={{ width: 140 }}
+            style={{ width: 120 }}
             options={[
+              { value: 'questionnaire', label: I18N.esg.phase1ModeSurvey },
               {
                 value: 'non_questionnaire',
                 label: I18N.esg.phase1ModeNonSurvey,
               },
-              { value: 'questionnaire', label: I18N.esg.phase1ModeSurvey },
             ]}
-            onChange={val => {
-              const next: Phase1AnalysisProject = {
-                ...project,
-                evaluationMode: val as EvaluationModeType,
-              };
-              next.processStatement = buildAutoProcessStatement(next);
-              persist(next);
-            }}
-          />
-          <Segmented
-            size='small'
-            value={step}
-            options={[
-              { value: 0, label: I18N.esg.phase1StepPool },
-              { value: 1, label: I18N.esg.phase1StepEvaluate },
-            ]}
-            onChange={val => setStep(Number(val))}
+            onChange={handleModeChange}
           />
         </Space>
       </div>
 
+      <div className={styles.stepsBar}>
+        <Steps
+          size='small'
+          current={currentIdx}
+          className={styles.stepsInner}
+          items={stepsConfig.map(item => ({ title: item.title }))}
+          onChange={idx => {
+            const target = stepsConfig[idx];
+            if (target) setActiveStep(target.key);
+          }}
+        />
+      </div>
+
       <div className={styles.body}>
-        <div className={styles.stepContent}>
-          {step === 0 ? (
-            <CandidateTopicPool
-              project={project}
-              onChange={persist}
-              onNextStep={() => setStep(1)}
-            />
-          ) : (
-            <NonSurveyWorkbench project={project} onChange={persist} />
-          )}
-        </div>
+        {activeStep === 'topics' && (
+          <CandidateTopicPool project={project} onChange={persist} />
+        )}
+        {activeStep === 'survey' && (
+          <SurveyConfigStep project={project} onChange={persist} />
+        )}
+        {activeStep === 'matrix' && (
+          <MatrixResultStep project={project} onChange={persist} />
+        )}
+      </div>
+
+      <div className={styles.footer}>
+        {isFirst ? (
+          <Button onClick={handleBack}>{I18N.carbonFootprint.return}</Button>
+        ) : (
+          <Button onClick={handlePrev}>{I18N.esg.phase1PrevStepBtn}</Button>
+        )}
+        {!isLast && (
+          <Button type='primary' onClick={handleNext}>
+            {activeStep === 'topics' &&
+            project.evaluationMode === 'questionnaire'
+              ? I18N.esg.phase1NextToSurveyBtn
+              : activeStep === 'topics'
+              ? I18N.esg.phase1NextToDocMatrixBtn
+              : I18N.esg.phase1NextToResultMatrixBtn}
+          </Button>
+        )}
       </div>
     </div>
   );
