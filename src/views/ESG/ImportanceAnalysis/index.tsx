@@ -172,7 +172,7 @@ const ImportanceAnalysis: FC = () => {
     {
       dataIndex: 'listingMarket',
       title: I18N.esg.phase1ListingMarketLabel,
-      width: 160,
+      width: 230,
       ellipsis: true,
       render: (_, record) => getListingMarketLabel(record.listingMarket),
     },
