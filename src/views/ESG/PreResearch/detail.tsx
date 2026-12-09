@@ -238,7 +238,7 @@ export const PreResearchDetail: FC = () => {
     }
   };
 
-  const handleGenerateInterview = async () => {
+  const handleGenerateInterview = async (customPrompt?: string) => {
     if (!project) return;
     if (project.departments.length === 0) {
       Toast('warn', I18N.esg.preResearchInterviewSelectAtLeastOneDept);
@@ -251,9 +251,13 @@ export const PreResearchDetail: FC = () => {
       });
       let nextQuestions = buildGeneratedInterviews(project);
       if (!isEsgMockModeEnabled()) {
-        const res = await generatePreResearchInterviewApi(project.id, {
-          silentResponseError: true,
-        }).catch(() => null);
+        const res = await generatePreResearchInterviewApi(
+          project.id,
+          customPrompt ? { prompt: customPrompt } : undefined,
+          {
+            silentResponseError: true,
+          },
+        ).catch(() => null);
         if (res?.data?.data?.length) {
           nextQuestions = res.data.data;
         }
@@ -262,6 +266,7 @@ export const PreResearchDetail: FC = () => {
         ...project,
         status: 'completed',
         interviewQuestions: nextQuestions,
+        interviewPrompt: customPrompt ?? project.interviewPrompt,
       });
       Toast('success', I18N.esg.preResearchGeneratedTip);
     } finally {
@@ -371,6 +376,9 @@ export const PreResearchDetail: FC = () => {
                     </Card>
                     <GapDiagnosisPanel
                       project={project}
+                      onChange={gapItems =>
+                        persistProject({ ...project, gapItems })
+                      }
                       generating={generating}
                       crawlingSelfReport={crawlingSelfReport}
                     />
@@ -468,6 +476,9 @@ export const PreResearchDetail: FC = () => {
                     </Card>
                     <InterviewOutlinePanel
                       project={project}
+                      onChange={interviewQuestions =>
+                        persistProject({ ...project, interviewQuestions })
+                      }
                       onGenerate={handleGenerateInterview}
                       generating={generating}
                     />

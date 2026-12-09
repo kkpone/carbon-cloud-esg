@@ -603,6 +603,18 @@ export default {
     '支援上傳組織架構圖、部門職責說明書、年報或 ESG 報告（PDF / Word / Excel）',
   preResearchInterviewUploadConfirmBtn: '開始解析',
   preResearchInterviewUploadEmptyWarn: '請先上傳至少 1 份附件',
+  preResearchInterviewRegenerateConfirmTitle: '確認重新生成訪談提綱？',
+  preResearchInterviewRegenerateConfirmContent:
+    '當前已有生成的訪談提綱內容，重新生成將會覆蓋已有提綱及手動修改的內容，是否繼續？',
+  preResearchInterviewPromptModalTitle: 'AI 生成提綱提示詞確認',
+  preResearchInterviewPromptLabel: '生成提示詞（支援直接查看與修改）',
+  preResearchInterviewPromptResetBtn: '恢復默認提示詞',
+  preResearchInterviewPromptConfirmBtn: '確認生成',
+  preResearchInterviewPromptEmptyWarn: '提示詞內容不能為空',
+  preResearchInterviewQuestionPlaceholder: '請輸入訪談問題',
+  preResearchInterviewMaterialsPlaceholder: '每行輸入一個預期索要底稿資料名稱',
+  preResearchInterviewOverwriteAlert:
+    '注意：當前已存在訪談提綱，確認生成後將覆蓋已有內容。',
   collabBtn: '多人協同',
   collabShareBtn: '成員與分享',
   collabMembersBtn: '協作成員',

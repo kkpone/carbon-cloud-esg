@@ -88,10 +88,12 @@ export const generatePreResearchBenchmarkApi = (
 
 export const generatePreResearchInterviewApi = (
   id: string,
+  data?: { prompt?: string },
   options?: { silentResponseError?: boolean },
 ) =>
   request<{ data: InterviewQuestionItem[] }>({
     url: `/esg/preResearch/${id}/generateInterview`,
     method: 'POST',
+    data,
     ...options,
   });

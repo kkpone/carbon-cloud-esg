@@ -41,6 +41,7 @@ const STATUS_COLOR: Record<GapClientStatus, string> = {
 
 export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
   project,
+  onChange,
   generating = false,
   crawlingSelfReport = false,
 }) => {
@@ -90,6 +91,13 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
       }),
     [items, pillarFilter, statusFilter, priorityFilter],
   );
+
+  const handlePriorityChange = (gapId: string, priority: GapPriority) => {
+    if (!onChange) return;
+    onChange(
+      items.map(item => (item.gap_id === gapId ? { ...item, priority } : item)),
+    );
+  };
 
   const columns: ColumnsType<GapDiagnosisItem> = [
     {
@@ -152,12 +160,28 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
     {
       title: I18N.esg.preResearchGapColPriority,
       dataIndex: 'priority',
-      width: 120,
-      render: (_, record) => (
-        <Tag color={PRIORITY_COLOR[record.priority]}>
-          {priorityBadgeMap[record.priority]}
-        </Tag>
-      ),
+      width: 152,
+      render: (_, record) =>
+        onChange ? (
+          <Select<GapPriority>
+            size='small'
+            value={record.priority}
+            style={{ width: 132 }}
+            onChange={val => handlePriorityChange(record.gap_id, val)}
+            options={(['P0', 'P1', 'P2'] as GapPriority[]).map(p => ({
+              value: p,
+              label: (
+                <Tag color={PRIORITY_COLOR[p]} style={{ marginRight: 0 }}>
+                  {priorityBadgeMap[p]}
+                </Tag>
+              ),
+            }))}
+          />
+        ) : (
+          <Tag color={PRIORITY_COLOR[record.priority]}>
+            {priorityBadgeMap[record.priority]}
+          </Tag>
+        ),
     },
     {
       title: I18N.esg.preResearchGapColDiagnosis,

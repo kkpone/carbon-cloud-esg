@@ -603,6 +603,18 @@ export default {
     '支持上传组织架构图、部门职责说明书、年报或 ESG 报告（PDF / Word / Excel）',
   preResearchInterviewUploadConfirmBtn: '开始解析',
   preResearchInterviewUploadEmptyWarn: '请先上传至少 1 份附件',
+  preResearchInterviewRegenerateConfirmTitle: '确认重新生成访谈提纲？',
+  preResearchInterviewRegenerateConfirmContent:
+    '当前已有生成的访谈提纲内容，重新生成将会覆盖已有提纲及手动修改的内容，是否继续？',
+  preResearchInterviewPromptModalTitle: 'AI 生成提纲提示词确认',
+  preResearchInterviewPromptLabel: '生成提示词（支持直接查看与修改）',
+  preResearchInterviewPromptResetBtn: '恢复默认提示词',
+  preResearchInterviewPromptConfirmBtn: '确认生成',
+  preResearchInterviewPromptEmptyWarn: '提示词内容不能为空',
+  preResearchInterviewQuestionPlaceholder: '请输入访谈问题',
+  preResearchInterviewMaterialsPlaceholder: '每行输入一个预期索要底稿资料名称',
+  preResearchInterviewOverwriteAlert:
+    '注意：当前已存在访谈提纲，确认生成后将覆盖已有内容。',
   collabBtn: '多人协同',
   collabShareBtn: '成员与分享',
   collabMembersBtn: '协作成员',

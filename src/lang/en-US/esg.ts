@@ -636,6 +636,19 @@ export default {
     'Supports org charts, department duty docs, annual reports, or ESG reports (PDF / Word / Excel)',
   preResearchInterviewUploadConfirmBtn: 'Parse & Import',
   preResearchInterviewUploadEmptyWarn: 'Please upload at least 1 file first',
+  preResearchInterviewRegenerateConfirmTitle: 'Regenerate Interview Outline?',
+  preResearchInterviewRegenerateConfirmContent:
+    'An interview outline already exists. Regenerating will overwrite the current content and manual edits. Continue?',
+  preResearchInterviewPromptModalTitle: 'Confirm AI Outline Prompt',
+  preResearchInterviewPromptLabel: 'Generation Prompt (editable)',
+  preResearchInterviewPromptResetBtn: 'Reset Default',
+  preResearchInterviewPromptConfirmBtn: 'Confirm & Generate',
+  preResearchInterviewPromptEmptyWarn: 'Prompt cannot be empty',
+  preResearchInterviewQuestionPlaceholder: 'Enter interview question',
+  preResearchInterviewMaterialsPlaceholder:
+    'Enter one expected supporting document per line',
+  preResearchInterviewOverwriteAlert:
+    'Note: Existing interview outline content will be overwritten after confirmation.',
   collabBtn: 'Collaboration',
   collabShareBtn: 'Members & Share',
   collabMembersBtn: 'Collaborators',
