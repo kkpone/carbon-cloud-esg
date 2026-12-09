@@ -1,0 +1,305 @@
+.canvasCard {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  row-gap: 12px;
+}
+
+.canvasHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toggleItem {
+  display: inline-flex;
+  align-items: center;
+  column-gap: 6px;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.thresholdBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: #4b5563;
+  background: #f8fafc;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.dragHint {
+  color: #026961;
+  margin-left: auto;
+}
+
+.exportStage {
+  background: #fff;
+  padding: 8px 4px;
+}
+
+.legendRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #374151;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  column-gap: 6px;
+
+  i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+}
+
+.prevLegendDot {
+  background: #cbd5e1;
+  border: 1px dashed #64748b;
+}
+
+.plotShell {
+  display: flex;
+  align-items: stretch;
+  column-gap: 8px;
+}
+
+.yAxisTitle {
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 12px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.plotMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  row-gap: 8px;
+}
+
+.xAxisTitle {
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.plotArea {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 540px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.quadrantBgTopLeft,
+.quadrantBgTopRight,
+.quadrantBgBottomLeft,
+.quadrantBgBottomRight {
+  position: absolute;
+  padding: 8px;
+  pointer-events: none;
+
+  span {
+    font-size: 11px;
+    font-weight: 500;
+    color: #475569;
+    opacity: 0.85;
+  }
+}
+
+.quadrantBgTopLeft {
+  top: 0;
+  left: 0;
+  background: rgba(12, 191, 159, 0.06);
+}
+
+.quadrantBgTopRight {
+  top: 0;
+  background: rgba(12, 191, 159, 0.16);
+}
+
+.quadrantBgBottomLeft {
+  left: 0;
+  background: rgba(241, 245, 249, 0.75);
+}
+
+.quadrantBgBottomRight {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.thresholdLineX {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin-left: -4px;
+  cursor: ew-resize;
+  z-index: 6;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px dashed #026961;
+  }
+}
+
+.thresholdLineY {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  margin-top: -4px;
+  cursor: ns-resize;
+  z-index: 6;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 0;
+    right: 0;
+    border-top: 1.5px dashed #026961;
+  }
+}
+
+.thresholdDragging {
+  opacity: 0.7;
+}
+
+.arrowLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.bubble {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  z-index: 10;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  border: 2px solid #fff;
+}
+
+.bubbleSelected {
+  box-shadow: 0 0 0 3px rgba(2, 105, 97, 0.35);
+  z-index: 12;
+}
+
+.bubbleDragging {
+  cursor: grabbing;
+  z-index: 20;
+}
+
+.bubbleLabel {
+  position: absolute;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.86);
+  padding: 1px 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.bubbleLabelSelected {
+  color: #026961;
+  font-weight: 600;
+  border: 1px solid #026961;
+}
+
+.nineGridWrap {
+  display: flex;
+  flex-direction: column;
+  row-gap: 8px;
+}
+
+.nineGridBody {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.nineGridCell {
+  min-height: 132px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  row-gap: 6px;
+}
+
+.nineGridCellHighlight {
+  background: rgba(12, 191, 159, 0.14);
+  border-color: #0cbf9f;
+}
+
+.nineGridCellHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.nineGridTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nineGridTopicTag {
+  cursor: pointer;
+  margin-inline-end: 0;
+}
+
+.nineGridFooter {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #64748b;
+}
