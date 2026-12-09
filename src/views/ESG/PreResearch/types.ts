@@ -24,6 +24,9 @@ export interface UploadedMaterialItem {
   url?: string;
   fileSize?: string;
   category: 'esg_report' | 'annual_report' | 'org_doc' | 'peer_report';
+  source?: 'uploaded' | 'crawled';
+  sourceChannel?: string;
+  status?: 'crawling' | 'done';
   uploadedAt: string;
 }
 

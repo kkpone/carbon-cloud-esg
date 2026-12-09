@@ -24,7 +24,7 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import type { UploadFile } from 'antd/es/upload/interface';
 import dayjs from 'dayjs';
-import { FC, useState } from 'react';
+import { FC, ReactNode, useState } from 'react';
 
 import { Toast, uuid } from '@/utils';
 
@@ -117,11 +117,20 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
 
   const appendSelfMaterial = (name: string, url?: string, size?: number) => {
     const lower = name.toLowerCase();
-    let category: UploadedMaterialItem['category'] = 'esg_report';
-    if (lower.includes('annual') || /\b20\d{2}.*report/i.test(name)) {
+    let category: UploadedMaterialItem['category'] = 'org_doc';
+    if (
+      /(esg|可持续发展|可持續發展|社会责任|社會責任|csr|sustainability)/i.test(
+        name,
+      )
+    ) {
+      category = 'esg_report';
+    } else if (
+      lower.includes('annual') ||
+      name.includes('年报') ||
+      name.includes('年度报告') ||
+      name.includes('年度報告')
+    ) {
       category = 'annual_report';
-    } else if (lower.includes('org') || lower.includes('.xls')) {
-      category = 'org_doc';
     }
     const item: UploadedMaterialItem = {
       id: `mat-${uuid().slice(0, 8)}`,
@@ -129,6 +138,8 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       url,
       fileSize: size ? `${(size / 1024).toFixed(1)} KB` : '—',
       category,
+      source: 'uploaded',
+      status: 'done',
       uploadedAt: dayjs().format('YYYY-MM-DD'),
     };
     updateField('selfMaterials', [...project.selfMaterials, item]);
@@ -568,21 +579,40 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
                 </div>
               ) : (
                 <div className={styles.fileTags}>
-                  {project.selfMaterials.map(mat => (
-                    <Tag
-                      key={mat.id}
-                      closable
-                      color='cyan'
-                      onClose={() =>
-                        updateField(
-                          'selfMaterials',
-                          project.selfMaterials.filter(m => m.id !== mat.id),
-                        )
-                      }
-                    >
-                      {`${mat.name} (${mat.fileSize || '—'})`}
-                    </Tag>
-                  ))}
+                  {project.selfMaterials.map(mat => {
+                    const isCrawling = mat.status === 'crawling';
+                    const isCrawled = mat.source === 'crawled';
+                    let tagIcon: ReactNode;
+                    let tagColor = 'cyan';
+                    let tagLabel = `${mat.name} (${mat.fileSize || '—'})`;
+                    if (isCrawling) {
+                      tagIcon = <SyncOutlined spin />;
+                      tagColor = 'processing';
+                      tagLabel = `${I18N.esg.preResearchSelfCrawlingBadge}：${mat.name}`;
+                    } else if (isCrawled) {
+                      tagIcon = <RobotOutlined />;
+                      tagColor = 'geekblue';
+                      tagLabel = `[${I18N.esg.preResearchSelfCrawledBadge}] ${
+                        mat.name
+                      } (${mat.fileSize || '—'})`;
+                    }
+                    return (
+                      <Tag
+                        key={mat.id}
+                        closable={!isCrawling}
+                        icon={tagIcon}
+                        color={tagColor}
+                        onClose={() =>
+                          updateField(
+                            'selfMaterials',
+                            project.selfMaterials.filter(m => m.id !== mat.id),
+                          )
+                        }
+                      >
+                        {tagLabel}
+                      </Tag>
+                    );
+                  })}
                 </div>
               )}
               {has('clues') && (

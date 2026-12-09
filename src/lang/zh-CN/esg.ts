@@ -493,7 +493,7 @@ export default {
   preResearchConfirmPeersTip:
     '请先选择并确认对标企业，点击「确认对标企业并生成对标结果」生成分析矩阵',
   preResearchInputCollapseLabel: '输入资料配置（{val1}）',
-  preResearchSelfFileCount: '已上传 {val1} 份自身文件',
+  preResearchSelfFileCount: '共 {val1} 份自身资料',
   preResearchPeerCountLabel: '已配置 {val1} 家标杆企业',
   preResearchDeptCountLabel: '已配置 {val1} 个受访部门',
   preResearchCluesSummary: '官网及年报线索（用于免问已知信息）',
@@ -562,7 +562,14 @@ export default {
   preResearchGapPriorityP2Badge: 'P2 建议完善',
   preResearchGapOwnerDeptPrefix: '对接部门：{val1}',
   preResearchSelfMaterialsEmptyTip:
-    '暂无上传自身资料，点击右上角上传历史 ESG 报告、年报或制度文件，辅助 AI 精准诊断。',
+    '暂无上传自身资料，点击右上角上传历史 ESG 报告、年报或制度文件；若未上传 ESG 报告，点击「AI诊断」将自动检索爬取本企业公开 ESG 报告用于比对。',
+  preResearchSelfCrawledBadge: 'AI爬取',
+  preResearchSelfCrawlingBadge: '正在爬取ESG报告',
+  preResearchGapCrawlingSelfTip:
+    '未检测到自身 ESG 报告，正在自动爬取本企业公开 ESG 报告并执行差距比对...',
+  preResearchGapCrawledAndDiagnosedTip:
+    '未检测到上传的 ESG 报告，已自动爬取「{val1}」并完成差距诊断',
+  preResearchGapDirectDiagnosedTip: '已基于自身 ESG 报告完成差距诊断',
   preResearchGapGeneratingTip:
     'AI 正在对照所选合规与评级体系进行逐项差距诊断...',
   preResearchInterviewConfigTitle: '受访部门清单',

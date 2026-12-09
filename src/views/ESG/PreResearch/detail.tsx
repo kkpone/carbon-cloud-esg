@@ -14,11 +14,13 @@ import { PeerBenchmarkPanel } from './components/PeerBenchmarkPanel';
 import styles from './detail.module.less';
 import {
   buildCrawledPeerReports,
+  buildCrawledSelfEsgReport,
   buildGeneratedBenchmarks,
   buildGeneratedGaps,
   buildGeneratedInterviews,
   createDefaultSampleProject,
   getLocalPreResearchById,
+  isSelfEsgReportMaterial,
   saveLocalPreResearchProject,
 } from './mockService';
 import {
@@ -41,6 +43,7 @@ export const PreResearchDetail: FC = () => {
 
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [crawlingSelfReport, setCrawlingSelfReport] = useState(false);
   const [activeTab, setActiveTab] = useState('gap');
   const [project, setProject] = useState<PreResearchProject | null>(() => {
     const local = id ? getLocalPreResearchById(id) : undefined;
@@ -96,26 +99,91 @@ export const PreResearchDetail: FC = () => {
       return;
     }
     setGenerating(true);
+    const hasSelfEsgReport = project.selfMaterials.some(
+      isSelfEsgReportMaterial,
+    );
     try {
-      await new Promise<void>(resolve => {
-        window.setTimeout(resolve, 450);
-      });
+      let nextSelfMaterials = project.selfMaterials;
+      let crawledSelfReport = !hasSelfEsgReport
+        ? buildCrawledSelfEsgReport(project, 'done')
+        : undefined;
+
+      if (!hasSelfEsgReport) {
+        setCrawlingSelfReport(true);
+        const crawlingPlaceholder = buildCrawledSelfEsgReport(
+          project,
+          'crawling',
+        );
+        setProject({
+          ...project,
+          selfMaterials: [...project.selfMaterials, crawlingPlaceholder],
+        });
+        await new Promise<void>(resolve => {
+          window.setTimeout(resolve, 650);
+        });
+      } else {
+        await new Promise<void>(resolve => {
+          window.setTimeout(resolve, 450);
+        });
+      }
+
       let nextGaps = buildGeneratedGaps(project);
       if (!isEsgMockModeEnabled()) {
         const res = await generatePreResearchGapApi(project.id, {
           silentResponseError: true,
         }).catch(() => null);
-        if (res?.data?.data?.length) {
-          nextGaps = res.data.data;
+        const resData = res?.data?.data;
+        if (Array.isArray(resData) && resData.length) {
+          nextGaps = resData;
+        } else if (resData && !Array.isArray(resData)) {
+          if (resData.gapItems?.length) {
+            nextGaps = resData.gapItems;
+          }
+          if (!hasSelfEsgReport && resData.crawledSelfReport) {
+            crawledSelfReport = {
+              ...resData.crawledSelfReport,
+              category: 'esg_report',
+              source: 'crawled',
+              status: 'done',
+            };
+          }
         }
       }
+
+      if (!hasSelfEsgReport && crawledSelfReport) {
+        const exists = nextSelfMaterials.some(
+          item =>
+            item.id === crawledSelfReport?.id ||
+            item.name === crawledSelfReport?.name,
+        );
+        nextSelfMaterials = exists
+          ? nextSelfMaterials.map(item =>
+              item.id === crawledSelfReport?.id ||
+              item.name === crawledSelfReport?.name
+                ? crawledSelfReport
+                : item,
+            )
+          : [...nextSelfMaterials, crawledSelfReport];
+      }
+
       await persistProject({
         ...project,
         status: 'in_progress',
+        selfMaterials: nextSelfMaterials,
         gapItems: nextGaps,
       });
-      Toast('success', I18N.esg.preResearchGeneratedTip);
+      if (!hasSelfEsgReport && crawledSelfReport) {
+        Toast(
+          'success',
+          I18N.template(I18N.esg.preResearchGapCrawledAndDiagnosedTip, {
+            val1: crawledSelfReport.name,
+          }),
+        );
+      } else {
+        Toast('success', I18N.esg.preResearchGapDirectDiagnosedTip);
+      }
     } finally {
+      setCrawlingSelfReport(false);
       setGenerating(false);
     }
   };
@@ -304,6 +372,7 @@ export const PreResearchDetail: FC = () => {
                     <GapDiagnosisPanel
                       project={project}
                       generating={generating}
+                      crawlingSelfReport={crawlingSelfReport}
                     />
                   </div>
                 ),
