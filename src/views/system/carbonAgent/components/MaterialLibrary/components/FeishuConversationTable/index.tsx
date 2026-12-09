@@ -1,4 +1,5 @@
-import { Empty, Pagination, Spin } from 'antd';
+import { Drawer, Empty, Pagination, Spin } from 'antd';
+import { useState } from 'react';
 import dayjs from 'dayjs';
 import I18N from '@/lang/I18N';
 import type { FeishuReceipt } from '../../../FeishuCollection/service';
@@ -11,6 +12,15 @@ export type FeishuConversationRecord = {
   text: string;
   senderName: string;
   timestamp: string;
+};
+
+export type FeishuConversationSession = {
+  id: string;
+  bindingId: string;
+  groupName: string;
+  subject: string;
+  latestTimestamp: string;
+  records: FeishuConversationRecord[];
 };
 
 /** 提取飞书消息正文，兼容文本 JSON、富文本 post 节点及历史纯文本。 */
@@ -60,9 +70,50 @@ export function isConversationReceipt(receipt: FeishuReceipt): boolean {
   );
 }
 
-/** 飞书收数下的对话记录表格，支持分页与空状态展示。 */
+/** 将收件消息按批次（batchReceiptId）聚合为飞书会话，未分批时按单条消息展示。 */
+export function buildFeishuConversationSessions(
+  records: FeishuConversationRecord[],
+  fallbackSubject: string,
+): FeishuConversationSession[] {
+  const grouped = new Map<string, FeishuConversationRecord[]>();
+  for (const record of records) {
+    const sessionKey = record.receipt.batchReceiptId
+      ? `${record.bindingId}:batch:${record.receipt.batchReceiptId}`
+      : `${record.bindingId}:msg:${record.receipt.receiptId}`;
+    const bucket = grouped.get(sessionKey);
+    if (bucket) bucket.push(record);
+    else grouped.set(sessionKey, [record]);
+  }
+  const sessions: FeishuConversationSession[] = [];
+  for (const [id, list] of grouped.entries()) {
+    const chronological = [...list].sort(
+      (a, b) => dayjs(a.timestamp).valueOf() - dayjs(b.timestamp).valueOf(),
+    );
+    const firstWithText = chronological.find(item => item.text.trim());
+    const latest = chronological[chronological.length - 1];
+    const firstLine = (firstWithText?.text || '')
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .find(Boolean);
+    sessions.push({
+      id,
+      bindingId: latest.bindingId,
+      groupName: latest.groupName,
+      subject: firstLine || fallbackSubject,
+      latestTimestamp: latest.timestamp,
+      records: chronological,
+    });
+  }
+  sessions.sort(
+    (a, b) =>
+      dayjs(b.latestTimestamp).valueOf() - dayjs(a.latestTimestamp).valueOf(),
+  );
+  return sessions;
+}
+
+/** 飞书会话表格：展示会话主题、所属群聊、记录时间与查看详情抽屉。 */
 export default function FeishuConversationTable({
-  records,
+  sessions,
   loading,
   error,
   hasGroups,
@@ -71,7 +122,7 @@ export default function FeishuConversationTable({
   mobile,
   onPageChange,
 }: {
-  records: FeishuConversationRecord[];
+  sessions: FeishuConversationSession[];
   loading: boolean;
   error: string;
   hasGroups: boolean;
@@ -81,6 +132,8 @@ export default function FeishuConversationTable({
   onPageChange: (nextPage: number) => void;
 }) {
   const text = I18N.feishuCollection;
+  const [activeSession, setActiveSession] =
+    useState<FeishuConversationSession>();
   const statusLabels: Record<string, string> = {
     STARTING: text.analysisWaiting,
     RUNNING: text.analyzing,
@@ -99,7 +152,7 @@ export default function FeishuConversationTable({
     post: text.recordTypePost,
   };
   const start = (page - 1) * pageSize;
-  const pageItems = records.slice(start, start + pageSize);
+  const pageItems = sessions.slice(start, start + pageSize);
   const emptyDescription = !hasGroups
     ? text.noFeishuGroupsForRecords
     : text.noConversationRecords;
@@ -110,17 +163,16 @@ export default function FeishuConversationTable({
         <div
           className={styles.tableScroll}
           role='region'
-          aria-label={text.conversationRecords}
+          aria-label={text.feishuConversations}
         >
           <table className={styles.table}>
             <thead>
               <tr>
                 {[
+                  text.conversationSubject,
                   text.recordGroup,
-                  text.recordContent,
-                  text.recordReply,
-                  text.recordStatus,
                   text.recordTime,
+                  text.actions,
                 ].map(label => (
                   <th key={label} scope='col'>
                     {label}
@@ -130,68 +182,123 @@ export default function FeishuConversationTable({
             </thead>
             <tbody>
               {!error &&
-                pageItems.map(item => {
-                  const statusText =
-                    statusLabels[item.receipt.dispatchStatus || ''] ||
-                    statusLabels[item.receipt.status] ||
-                    text.contextSaved;
-                  const typeText =
-                    typeLabels[item.receipt.messageType] ||
-                    text.recordTypeOther;
-                  return (
-                    <tr key={`${item.bindingId}:${item.receipt.receiptId}`}>
-                      <td>
-                        <div className={styles.groupCell}>
-                          <strong title={item.groupName}>
-                            {item.groupName}
-                          </strong>
-                          <small title={item.senderName}>
-                            {item.senderName}
+                pageItems.map(session => (
+                  <tr key={session.id}>
+                    <td>
+                      <div className={styles.subjectCell}>
+                        <strong title={session.subject}>
+                          {session.subject}
+                        </strong>
+                        {session.records.length > 1 && (
+                          <small>
+                            {I18N.template(text.conversationMessageCount, {
+                              val1: session.records.length,
+                            })}
                           </small>
-                        </div>
-                      </td>
-                      <td>
-                        <p className={styles.messageBody}>{item.text || '—'}</p>
-                        <span className={styles.typeTag}>{typeText}</span>
-                      </td>
-                      <td>
-                        {item.receipt.replyText ? (
-                          <p className={styles.replyBody}>
-                            {item.receipt.replyText}
-                          </p>
-                        ) : (
-                          <span className={styles.muted}>—</span>
                         )}
-                      </td>
-                      <td>
-                        <span className={styles.statusTag}>{statusText}</span>
-                      </td>
-                      <td className={styles.timeCell}>
-                        {item.timestamp && dayjs(item.timestamp).isValid()
-                          ? dayjs(item.timestamp).format('YYYY/MM/DD HH:mm')
-                          : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
+                      </div>
+                    </td>
+                    <td>
+                      <div className={styles.groupCell}>
+                        <span title={session.groupName}>
+                          {session.groupName}
+                        </span>
+                      </div>
+                    </td>
+                    <td className={styles.timeCell}>
+                      {session.latestTimestamp &&
+                      dayjs(session.latestTimestamp).isValid()
+                        ? dayjs(session.latestTimestamp).format(
+                            'YYYY/MM/DD HH:mm',
+                          )
+                        : '—'}
+                    </td>
+                    <td>
+                      <button
+                        type='button'
+                        className={styles.detailButton}
+                        onClick={() => setActiveSession(session)}
+                      >
+                        {text.viewDetails}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
-        {!loading && !error && !records.length && (
+        {!loading && !error && !sessions.length && (
           <Empty className={styles.empty} description={emptyDescription} />
         )}
       </Spin>
-      {records.length > pageSize && (
+      {sessions.length > pageSize && (
         <Pagination
           className={styles.pagination}
           current={page}
           pageSize={pageSize}
-          total={records.length}
+          total={sessions.length}
           showSizeChanger={false}
           onChange={onPageChange}
           simple={mobile}
         />
       )}
+      <Drawer
+        title={text.conversationDetailTitle}
+        open={Boolean(activeSession)}
+        width={mobile ? '100%' : 640}
+        onClose={() => setActiveSession(undefined)}
+      >
+        {activeSession && (
+          <>
+            <div className={styles.drawerMeta}>
+              <span>
+                {text.recordGroup}: <strong>{activeSession.groupName}</strong>
+              </span>
+              <span>
+                {I18N.template(text.conversationMessageCount, {
+                  val1: activeSession.records.length,
+                })}
+              </span>
+            </div>
+            <div className={styles.threadList}>
+              {activeSession.records.map(item => {
+                const statusText =
+                  statusLabels[item.receipt.dispatchStatus || ''] ||
+                  statusLabels[item.receipt.status] ||
+                  text.contextSaved;
+                const typeText =
+                  typeLabels[item.receipt.messageType] || text.recordTypeOther;
+                return (
+                  <article
+                    key={`${item.bindingId}:${item.receipt.receiptId}`}
+                    className={styles.messageCard}
+                  >
+                    <div className={styles.messageHeader}>
+                      <strong>{item.senderName}</strong>
+                      <time>
+                        {item.timestamp && dayjs(item.timestamp).isValid()
+                          ? dayjs(item.timestamp).format('YYYY/MM/DD HH:mm')
+                          : '—'}
+                      </time>
+                    </div>
+                    <p className={styles.messageBody}>{item.text || '—'}</p>
+                    <div className={styles.messageFooter}>
+                      <span className={styles.typeTag}>{typeText}</span>
+                      <span className={styles.statusTag}>{statusText}</span>
+                    </div>
+                    {item.receipt.replyText && (
+                      <div className={styles.replyBox}>
+                        <strong>{text.recordReply}</strong>
+                        <p>{item.receipt.replyText}</p>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </Drawer>
     </>
   );
 }

@@ -4272,14 +4272,6 @@ const CarbonAgent = () => {
     personal: personalWorkspace,
     refresh: refreshWorkspace,
   } = useWorkspace();
-  const securityModeActive =
-    !isShareMode && isSecurityModeActive(workspaceAccess);
-  const canShareConversation = canShareWorkspaceConversation(
-    personalWorkspace,
-    workspaceAccess,
-  );
-  const shareBlockedBySecurity =
-    !personalWorkspace && securityModeActive && !canShareConversation;
   const { factorId = '', shareId = '' } = useParams<{
     factorId?: string;
     shareId?: string;
@@ -4288,6 +4280,14 @@ const CarbonAgent = () => {
   const location = useLocation();
   const isShareMode = Boolean(shareId);
   const isFactorLandingMode = Boolean(factorId);
+  const securityModeActive =
+    !isShareMode && isSecurityModeActive(workspaceAccess);
+  const canShareConversation = canShareWorkspaceConversation(
+    personalWorkspace,
+    workspaceAccess,
+  );
+  const shareBlockedBySecurity =
+    !personalWorkspace && securityModeActive && !canShareConversation;
   const factorShareId = new URLSearchParams(location.search).get('share') || '';
 
   useTitle(

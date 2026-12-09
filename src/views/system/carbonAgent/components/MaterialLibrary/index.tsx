@@ -54,13 +54,14 @@ import {
   type MaterialPage,
 } from './service';
 import FeishuConversationTable, {
+  buildFeishuConversationSessions,
   extractFeishuMessageText,
   isConversationReceipt,
   type FeishuConversationRecord,
 } from './components/FeishuConversationTable';
 import styles from './index.module.less';
 
-type FeishuSubTab = 'files' | 'conversations';
+type MaterialTab = 'manual' | 'feishu' | 'conversations';
 type GroupOption = { bindingId: string; name: string; count?: number };
 
 /** 翻页拉取单个飞书收数群下的对话消息收件，避免大群遗漏较早记录。 */
@@ -118,8 +119,7 @@ export default function MaterialLibrary({
   const mobile = useMobile();
   const [query, setQuery] = useState('');
   const [keyword, setKeyword] = useState('');
-  const [source, setSource] = useState('');
-  const [feishuSubTab, setFeishuSubTab] = useState<FeishuSubTab>('files');
+  const [activeTab, setActiveTab] = useState<MaterialTab>('manual');
   const [bindingId, setBindingId] = useState('');
   const [page, setPage] = useState(1);
   const [conversationPage, setConversationPage] = useState(1);
@@ -184,15 +184,16 @@ export default function MaterialLibrary({
     return () => controller.abort();
   }, [projectId, refresh]);
   useEffect(() => {
+    if (activeTab === 'conversations') return;
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    const effectiveBindingId = source === 'feishu' ? bindingId : '';
+    const effectiveBindingId = activeTab === 'feishu' ? bindingId : '';
     searchMaterials(
       projectId,
       {
         keyword,
-        source,
+        source: activeTab,
         bindingId: effectiveBindingId,
         offset: (page - 1) * 20,
       },
@@ -223,7 +224,7 @@ export default function MaterialLibrary({
   }, [
     projectId,
     keyword,
-    source,
+    activeTab,
     bindingId,
     page,
     refresh,
@@ -251,10 +252,12 @@ export default function MaterialLibrary({
     }
     return [...merged.values()];
   }, [data?.groups, feishuGroups]);
-  const isFeishuTab = source === 'feishu';
-  const isConversationView = isFeishuTab && feishuSubTab === 'conversations';
+  const showFeishu = available || hasFeishuMaterials;
+  const isFeishuFilterVisible =
+    showFeishu && (activeTab === 'feishu' || activeTab === 'conversations');
+  const isConversationView = showFeishu && activeTab === 'conversations';
   useEffect(() => {
-    if (!isFeishuTab) return;
+    if (!showFeishu) return;
     if (!groupOptions.length) {
       setConversationRecords([]);
       setConversationLoaded(true);
@@ -304,37 +307,48 @@ export default function MaterialLibrary({
     return () => controller.abort();
   }, [
     projectId,
-    isFeishuTab,
+    showFeishu,
     groupOptions,
     refresh,
     text.conversationLoadFailed,
     text.submitterUnavailable,
   ]);
-  const filteredConversations = useMemo(() => {
+  const conversationSessions = useMemo(
+    () =>
+      buildFeishuConversationSessions(
+        conversationRecords,
+        text.unnamedConversation,
+      ),
+    [conversationRecords, text.unnamedConversation],
+  );
+  const filteredConversationSessions = useMemo(() => {
     const normalizedKeyword = keyword.trim().toLowerCase();
-    return conversationRecords.filter(record => {
-      if (bindingId && record.bindingId !== bindingId) return false;
+    return conversationSessions.filter(session => {
+      if (bindingId && session.bindingId !== bindingId) return false;
       if (!normalizedKeyword) return true;
-      return [
-        record.groupName,
-        record.senderName,
-        record.text,
-        record.receipt.replyText || '',
-      ].some(field => field.toLowerCase().includes(normalizedKeyword));
+      if (
+        [session.subject, session.groupName].some(field =>
+          field.toLowerCase().includes(normalizedKeyword),
+        )
+      )
+        return true;
+      return session.records.some(record =>
+        [record.senderName, record.text, record.receipt.replyText || ''].some(
+          field => field.toLowerCase().includes(normalizedKeyword),
+        ),
+      );
     });
-  }, [conversationRecords, bindingId, keyword]);
+  }, [conversationSessions, bindingId, keyword]);
   useEffect(() => {
-    const maxPage = Math.max(1, Math.ceil(filteredConversations.length / 20));
+    const maxPage = Math.max(
+      1,
+      Math.ceil(filteredConversationSessions.length / 20),
+    );
     if (conversationPage > maxPage) setConversationPage(maxPage);
-  }, [filteredConversations.length, conversationPage]);
-  const filter = (nextSource: string, nextGroup = '') => {
-    setSource(nextSource);
-    setBindingId(nextSource === 'feishu' ? nextGroup : '');
-    setPage(1);
-    setConversationPage(1);
-  };
-  const switchFeishuSubTab = (nextTab: FeishuSubTab) => {
-    setFeishuSubTab(nextTab);
+  }, [filteredConversationSessions.length, conversationPage]);
+  const switchTab = (nextTab: MaterialTab) => {
+    setActiveTab(nextTab);
+    if (nextTab === 'manual') setBindingId('');
     setPage(1);
     setConversationPage(1);
   };
@@ -366,12 +380,21 @@ export default function MaterialLibrary({
       if (!controller.signal.aborted) setDownloading(undefined);
     }
   };
-  const showFeishu = available || hasFeishuMaterials;
-  const filters = [
-    { key: '', label: text.allMaterials, count: data?.counts?.all },
+  const tabs: { key: MaterialTab; label: string; count?: number }[] = [
     { key: 'manual', label: text.manualUpload, count: data?.counts?.manual },
     ...(showFeishu
-      ? [{ key: 'feishu', label: text.title, count: data?.counts?.feishu }]
+      ? [
+          {
+            key: 'feishu' as const,
+            label: text.feishuMaterials,
+            count: data?.counts?.feishu,
+          },
+          {
+            key: 'conversations' as const,
+            label: text.feishuConversations,
+            count: conversationLoaded ? conversationSessions.length : undefined,
+          },
+        ]
       : []),
   ];
   const activeError = isConversationView ? conversationError : error;
@@ -396,48 +419,21 @@ export default function MaterialLibrary({
       </header>
       <div className={styles.tabBar}>
         <div className={styles.filters} role='tablist' aria-label={text.source}>
-          {filters.map(item => (
+          {tabs.map(item => (
             <button
               type='button'
               role='tab'
               key={item.key}
-              aria-selected={source === item.key}
-              onClick={() => filter(item.key)}
+              aria-selected={activeTab === item.key}
+              onClick={() => switchTab(item.key)}
             >
               {item.label} <span>{item.count ?? '—'}</span>
             </button>
           ))}
         </div>
-        {showFeishu && isFeishuTab && (
-          <div
-            className={styles.subTabs}
-            role='tablist'
-            aria-label={text.title}
-          >
-            <button
-              type='button'
-              role='tab'
-              aria-selected={feishuSubTab === 'files'}
-              onClick={() => switchFeishuSubTab('files')}
-            >
-              {text.materialFiles} <span>{data?.counts?.feishu ?? '—'}</span>
-            </button>
-            <button
-              type='button'
-              role='tab'
-              aria-selected={feishuSubTab === 'conversations'}
-              onClick={() => switchFeishuSubTab('conversations')}
-            >
-              {text.conversationRecords}{' '}
-              <span>
-                {conversationLoaded ? conversationRecords.length : '—'}
-              </span>
-            </button>
-          </div>
-        )}
       </div>
       <div className={styles.listToolbar}>
-        {showFeishu && isFeishuTab && (
+        {isFeishuFilterVisible && (
           <Select
             className={styles.groupSelect}
             allowClear
@@ -499,7 +495,7 @@ export default function MaterialLibrary({
               if (mounted.current) {
                 setQuery('');
                 setKeyword('');
-                filter('');
+                switchTab('manual');
                 setRefresh(value => value + 1);
                 onChanged?.();
               }
@@ -530,7 +526,7 @@ export default function MaterialLibrary({
       )}
       {isConversationView ? (
         <FeishuConversationTable
-          records={filteredConversations}
+          sessions={filteredConversationSessions}
           loading={conversationLoading}
           error={conversationError}
           hasGroups={groupOptions.length > 0}
