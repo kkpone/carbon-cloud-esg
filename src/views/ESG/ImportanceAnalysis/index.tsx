@@ -1,9 +1,9 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import I18N, { LocaleType } from '@src/lang/I18N';
-import { Button, Input, Select, Table, TableColumnsType, App } from 'antd';
+import { App, Button, Input, Select, Table, TableColumnsType, Tag } from 'antd';
 import { debounce } from 'lodash-es';
 import { FC, useContext, useEffect, useMemo, useState } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 
 import { LocaleContext } from '@/components/LocaleProvider';
 import { checkPermissions } from '@/components/Permission/utils';
@@ -19,9 +19,22 @@ import {
 } from './constant';
 import styles from './index.module.less';
 import {
+  deleteLocalPhase1Project,
+  getLocalPhase1Projects,
+} from './phase1/mockService';
+import { ListingMarketType, Phase1AnalysisProject } from './phase1/types';
+import {
   getImportanceAnalysisList,
   publishImportanceAnalysis,
 } from './service';
+import { resolveEsgRoute } from '../routeUtils';
+
+const getListingMarketLabel = (market?: ListingMarketType) => {
+  if (market === 'hkex') return I18N.esg.phase1MarketHkex;
+  if (market === 'a_plus_h') return I18N.esg.phase1MarketAPlusH;
+  if (market === 'non_listed') return I18N.esg.phase1MarketNonListed;
+  return I18N.esg.phase1MarketAShare;
+};
 
 const ImportanceAnalysis: FC = () => {
   const { modal } = App.useApp();
@@ -36,6 +49,9 @@ const ImportanceAnalysis: FC = () => {
   }>({ pageNum: 1, pageSize: 10 });
 
   const [tableData, setTableData] = useState<Record<string, any>[]>([]);
+  const [phase1Projects, setPhase1Projects] = useState<Phase1AnalysisProject[]>(
+    () => getLocalPhase1Projects(),
+  );
 
   const [total, setTotal] = useState(0);
 
@@ -53,6 +69,7 @@ const ImportanceAnalysis: FC = () => {
   const isZh = locale === LocaleType.zhCN;
 
   const history = useHistory();
+  const location = useLocation();
 
   const getTableData = async params => {
     try {
@@ -60,6 +77,9 @@ const ImportanceAnalysis: FC = () => {
       const { data } = await getImportanceAnalysisList(params);
       setTableData(data.rows);
       setTotal(data.total);
+    } catch {
+      setTableData([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -89,6 +109,46 @@ const ImportanceAnalysis: FC = () => {
   const editPermission = !!checkPermissions(true, 'esg:survey:edit');
   const addPermission = !!checkPermissions(true, 'esg:survey:add');
 
+  const mergedRows = useMemo(() => {
+    const kw = (searchParams.name || '').trim().toLowerCase();
+    const localRows = phase1Projects
+      .filter(p => {
+        const matchKw =
+          !kw ||
+          p.name.toLowerCase().includes(kw) ||
+          p.companyName.toLowerCase().includes(kw);
+        const matchYear = !searchParams.year || p.year === searchParams.year;
+        const mappedStatus =
+          p.status === 'approved'
+            ? IMPORTANCE_ANALYSIS_STATUS.CLOSED
+            : p.status === 'in_progress'
+            ? IMPORTANCE_ANALYSIS_STATUS.PUBLISHED
+            : IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED;
+        const matchStatus =
+          searchParams.status === undefined ||
+          searchParams.status === mappedStatus;
+        return matchKw && matchYear && matchStatus;
+      })
+      .map(p => ({
+        id: p.id,
+        name: p.name,
+        nameEn: p.name,
+        year: p.year,
+        status:
+          p.status === 'approved'
+            ? IMPORTANCE_ANALYSIS_STATUS.CLOSED
+            : p.status === 'in_progress'
+            ? IMPORTANCE_ANALYSIS_STATUS.PUBLISHED
+            : IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED,
+        submitCount: p.evaluationMode === 'non_questionnaire' ? '-' : 0,
+        isPhase1Local: true,
+        listingMarket: p.listingMarket,
+        evaluationMode: p.evaluationMode,
+        approvedVersion: p.approvedVersion,
+      }));
+    return [...localRows, ...tableData];
+  }, [phase1Projects, tableData, searchParams]);
+
   const columns: TableColumnsType<Record<string, any>> = [
     {
       dataIndex: 'name',
@@ -97,6 +157,24 @@ const ImportanceAnalysis: FC = () => {
       ellipsis: true,
       fixed: 'left',
       render: (_, record) => record[isZh ? 'name' : 'nameEn'] || '-',
+    },
+    {
+      dataIndex: 'evaluationMode',
+      title: I18N.esg.phase1EvalModeLabel,
+      width: 140,
+      render: (_, record) =>
+        record.evaluationMode === 'non_questionnaire' ? (
+          <Tag color='cyan'>{I18N.esg.phase1ModeNonSurvey}</Tag>
+        ) : (
+          <Tag>{I18N.esg.phase1ModeSurvey}</Tag>
+        ),
+    },
+    {
+      dataIndex: 'listingMarket',
+      title: I18N.esg.phase1ListingMarketLabel,
+      width: 160,
+      ellipsis: true,
+      render: (_, record) => getListingMarketLabel(record.listingMarket),
     },
     {
       dataIndex: 'year',
@@ -123,6 +201,44 @@ const ImportanceAnalysis: FC = () => {
       fixed: 'right',
       render: (_, record) => {
         const { status, id } = record;
+        if (record.isPhase1Local) {
+          return (
+            <div className={styles.operateColumn}>
+              <Button
+                type='link'
+                onClick={() =>
+                  history.push(
+                    resolveEsgRoute(
+                      RouteMaps.ESGImportanceAnalysisWorkbench.replace(
+                        ':id',
+                        String(id),
+                      ),
+                      location.pathname,
+                    ),
+                  )
+                }
+              >
+                {I18N.esg.phase1EnterWorkbenchBtn}
+              </Button>
+              <Button
+                type='link'
+                danger
+                onClick={() => {
+                  modal.confirm({
+                    icon: null,
+                    title: I18N.esg.preResearchDeleteConfirm,
+                    onOk: () => {
+                      deleteLocalPhase1Project(String(id));
+                      setPhase1Projects(getLocalPhase1Projects());
+                    },
+                  });
+                }}
+              >
+                {I18N.carbonFootprint.delete}
+              </Button>
+            </div>
+          );
+        }
         return (
           <div className={styles.operateColumn}>
             {[
@@ -208,7 +324,10 @@ const ImportanceAnalysis: FC = () => {
     <div className={styles.importanceAnalysis}>
       <AddAnalysisModal
         open={addModalOpen}
-        onCancel={() => setAddModalOpen(false)}
+        onCancel={() => {
+          setAddModalOpen(false);
+          setPhase1Projects(getLocalPhase1Projects());
+        }}
       />
       <LinkModal
         open={linkModalProps.open}
@@ -268,12 +387,12 @@ const ImportanceAnalysis: FC = () => {
         rowKey='id'
         loading={loading}
         columns={columns}
-        dataSource={tableData}
+        dataSource={mergedRows}
         scroll={{ x: 1200 }}
         pagination={{
           current: searchParams.pageNum,
           pageSize: searchParams.pageSize,
-          total,
+          total: total + phase1Projects.length,
           onChange: (page, pageSize) => {
             setSearchParams({ ...searchParams, pageNum: page, pageSize });
           },

@@ -99,6 +99,16 @@ const esgSubRoutes: Routes[] = [
         },
       },
       {
+        path: RouteMaps.ESGImportanceAnalysisWorkbench,
+        component: lazy(
+          () =>
+            import('@views/ESG/ImportanceAnalysis/components/Phase1Workbench'),
+        ),
+        meta: {
+          title: '重要性议题分析工作台',
+        },
+      },
+      {
         path: RouteMaps.ESGImportanceAnalysisInfo,
         component: lazy(() => import('@views/ESG/ImportanceAnalysisInfo')),
         meta: {

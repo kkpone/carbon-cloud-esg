@@ -806,6 +806,7 @@ export enum RouteMaps {
   'ESGMsciRatingDetail' = '/ESG/msciRatingDetail',
   'ESGImportanceAnalysis' = '/ESG/importanceAnalysis',
   'ESGImportanceAnalysisAdd' = '/ESG/importanceAnalysis/add',
+  'ESGImportanceAnalysisWorkbench' = '/ESG/importanceAnalysis/workbench/:id',
   'ESGImportanceAnalysisInfo' = '/ESG/importanceAnalysis/:id',
   'ESGImportanceAnalysisFill' = '/ESG/importanceAnalysis/fill/:id',
   'ESGImportanceAnalysisResult' = '/ESG/importanceAnalysis/result/:id',
