@@ -519,7 +519,7 @@ export default {
   preResearchConfirmPeersTip:
     'Select benchmark peers above and click Confirm to generate comparison results',
   preResearchInputCollapseLabel: 'Input Materials & Config ({val1})',
-  preResearchSelfFileCount: '{val1} internal files uploaded',
+  preResearchSelfFileCount: '{val1} company materials',
   preResearchPeerCountLabel: '{val1} benchmark peers',
   preResearchDeptCountLabel: '{val1} departments',
   preResearchCluesSummary: 'Website & Annual Report Clues (Skip Known Facts)',
@@ -590,7 +590,15 @@ export default {
   preResearchGapPriorityP2Badge: 'P2 Optional',
   preResearchGapOwnerDeptPrefix: 'Owner Dept: {val1}',
   preResearchSelfMaterialsEmptyTip:
-    'No company files uploaded yet. Upload prior ESG reports, annual reports, or policies to improve diagnosis accuracy.',
+    'No company files uploaded yet. Upload prior ESG reports, annual reports, or policies; if no ESG report is uploaded, AI Diagnose will automatically crawl your public ESG report for comparison.',
+  preResearchSelfCrawledBadge: 'AI Crawled',
+  preResearchSelfCrawlingBadge: 'Crawling ESG Report',
+  preResearchGapCrawlingSelfTip:
+    'No self ESG report detected. Crawling your public ESG report and running gap diagnosis...',
+  preResearchGapCrawledAndDiagnosedTip:
+    'No uploaded ESG report found. Automatically crawled "{val1}" and completed gap diagnosis.',
+  preResearchGapDirectDiagnosedTip:
+    'Gap diagnosis completed using your company ESG report.',
   preResearchGapGeneratingTip:
     'AI is diagnosing disclosure gaps against the selected frameworks...',
   preResearchInterviewConfigTitle: 'Interview Departments',

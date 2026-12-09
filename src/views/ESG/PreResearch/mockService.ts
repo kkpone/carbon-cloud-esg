@@ -10,6 +10,7 @@ import {
   PeerBenchmarkRow,
   PeerCompanyItem,
   PreResearchProject,
+  UploadedMaterialItem,
 } from './types';
 
 const STORAGE_KEY = 'esg_pre_research_projects_v3';
@@ -192,6 +193,43 @@ export const buildCrawledPeerReports = (
       status,
     };
   });
+};
+
+export const isSelfEsgReportMaterial = (
+  item: UploadedMaterialItem,
+): boolean => {
+  if (item.category === 'esg_report') {
+    return true;
+  }
+  return /(esg|可持续发展|可持續發展|社会责任|社會責任|csr|sustainability)/i.test(
+    item.name || '',
+  );
+};
+
+export const buildCrawledSelfEsgReport = (
+  project: Pick<PreResearchProject, 'companyName' | 'period' | 'listingType'>,
+  status: 'crawling' | 'done' = 'done',
+): UploadedMaterialItem => {
+  const parsedYear = Number.parseInt(project.period || '', 10);
+  const reportYear = Number.isNaN(parsedYear)
+    ? String(dayjs().year() - 1)
+    : String(parsedYear - 1);
+  const cleanCompany =
+    (project.companyName || '').replace(/（.*?）|\(.*?\)/g, '').trim() ||
+    '本企业';
+  const sourceChannel = project.listingType?.includes('港')
+    ? '港交所披露易 / 企业官网公开ESG披露专区'
+    : '巨潮资讯网 / 企业官网公开ESG披露专区';
+  return {
+    id: `mat-crawled-esg-${reportYear}`,
+    name: `${cleanCompany}_${reportYear}年度ESG报告.pdf`,
+    fileSize: '3.86 MB',
+    category: 'esg_report',
+    source: 'crawled',
+    sourceChannel,
+    status,
+    uploadedAt: dayjs().format('YYYY-MM-DD'),
+  };
 };
 
 export const buildGeneratedGaps = (

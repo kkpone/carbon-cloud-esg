@@ -7,6 +7,7 @@ import {
   InterviewQuestionItem,
   PeerBenchmarkRow,
   PreResearchProject,
+  UploadedMaterialItem,
 } from './types';
 
 export const getPreResearchList = (
@@ -56,7 +57,14 @@ export const generatePreResearchGapApi = (
   id: string,
   options?: { silentResponseError?: boolean },
 ) =>
-  request<{ data: GapDiagnosisItem[] }>({
+  request<{
+    data:
+      | GapDiagnosisItem[]
+      | {
+          gapItems: GapDiagnosisItem[];
+          crawledSelfReport?: UploadedMaterialItem;
+        };
+  }>({
     url: `/esg/preResearch/${id}/generateGap`,
     method: 'POST',
     ...options,

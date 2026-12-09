@@ -19,6 +19,7 @@ export interface IGapDiagnosisPanelProps {
   onChange?: (items: GapDiagnosisItem[]) => void;
   onRegenerate?: () => void;
   generating?: boolean;
+  crawlingSelfReport?: boolean;
 }
 
 const PILLAR_COLOR: Record<EsgPillar, string> = {
@@ -41,6 +42,7 @@ const STATUS_COLOR: Record<GapClientStatus, string> = {
 export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
   project,
   generating = false,
+  crawlingSelfReport = false,
 }) => {
   const [pillarFilter, setPillarFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -186,7 +188,13 @@ export const GapDiagnosisPanel: FC<IGapDiagnosisPanelProps> = ({
     <div className={styles.wrapper}>
       {generating && items.length === 0 ? (
         <div className={styles.emptyPanel}>
-          <Spin tip={I18N.esg.preResearchGapGeneratingTip}>
+          <Spin
+            tip={
+              crawlingSelfReport
+                ? I18N.esg.preResearchGapCrawlingSelfTip
+                : I18N.esg.preResearchGapGeneratingTip
+            }
+          >
             <div style={{ height: 80 }} />
           </Spin>
         </div>
