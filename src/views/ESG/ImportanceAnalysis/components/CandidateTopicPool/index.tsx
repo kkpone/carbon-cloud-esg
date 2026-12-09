@@ -1,13 +1,8 @@
-import {
-  PlusOutlined,
-  ReloadOutlined,
-  ThunderboltOutlined,
-} from '@ant-design/icons';
+import { PlusOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
   App,
   Button,
-  Checkbox,
   Form,
   Input,
   Modal,
@@ -16,7 +11,6 @@ import {
   Switch,
   Table,
   Tag,
-  Tooltip,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FC, useMemo, useState } from 'react';
@@ -27,7 +21,6 @@ import styles from './index.module.less';
 import { buildCandidateTopicsByMarket } from '../../phase1/mockService';
 import { LISTING_RULES } from '../../phase1/rules';
 import {
-  ImpactBoundaryType,
   Phase1AnalysisProject,
   Phase1TopicItem,
   TopicPillar,
@@ -37,18 +30,9 @@ import {
 interface CandidateTopicPoolProps {
   project: Phase1AnalysisProject;
   onChange: (next: Phase1AnalysisProject) => void;
-  onNextStep: () => void;
 }
 
-const SOURCE_COLOR_MAP: Record<TopicSourceTag, string> = {
-  exchange_mandatory: 'green',
-  sasb: 'blue',
-  peer_high_freq: 'cyan',
-  interview_pain: 'orange',
-  custom: 'default',
-};
-
-const PILLAR_COLOR_MAP: Record<TopicPillar, string> = {
+const PILLAR_COLOR: Record<TopicPillar, string> = {
   E: '#3ab86e',
   S: '#d4a62a',
   G: '#4b86d4',
@@ -65,19 +49,9 @@ const getSourceLabel = (source: TopicSourceTag): string => {
   return map[source];
 };
 
-const getBoundaryLabel = (boundary: ImpactBoundaryType): string => {
-  const map: Record<ImpactBoundaryType, string> = {
-    own: I18N.esg.phase1BoundaryOwn,
-    upstream: I18N.esg.phase1BoundaryUpstream,
-    downstream: I18N.esg.phase1BoundaryDownstream,
-  };
-  return map[boundary];
-};
-
 export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   project,
   onChange,
-  onNextStep,
 }) => {
   const { modal } = App.useApp();
   const [pillarFilter, setPillarFilter] = useState<TopicPillar | 'ALL'>('ALL');
@@ -87,7 +61,6 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   const [form] = Form.useForm<{
     name: string;
     pillar: TopicPillar;
-    impactBoundary: ImpactBoundaryType[];
     definition: string;
   }>();
 
@@ -100,70 +73,52 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       const matchKw =
         !kw ||
         t.name.toLowerCase().includes(kw) ||
-        t.code.toLowerCase().includes(kw) ||
         t.definition.toLowerCase().includes(kw);
       return matchPillar && matchKw;
     });
   }, [project.topics, pillarFilter, keyword]);
 
-  const handleToggleEnabled = (
-    topic: Phase1TopicItem,
-    nextEnabled: boolean,
-  ) => {
-    const applyToggle = () => {
-      const nextTopics = project.topics.map(item =>
-        item.id === topic.id ? { ...item, enabled: nextEnabled } : item,
-      );
-      onChange({ ...project, topics: nextTopics });
+  const handleToggleEnabled = (topic: Phase1TopicItem, enabled: boolean) => {
+    const apply = () => {
+      onChange({
+        ...project,
+        topics: project.topics.map(item =>
+          item.id === topic.id ? { ...item, enabled } : item,
+        ),
+      });
     };
-
     if (
-      !nextEnabled &&
+      !enabled &&
       topic.isStatutoryBase &&
       ruleSpec.requiresArticle7Explanation
     ) {
       modal.confirm({
+        icon: null,
         title: I18N.esg.phase1StatutoryDisableTitle,
         content: I18N.esg.phase1StatutoryDisableDesc,
-        onOk: applyToggle,
+        onOk: apply,
       });
       return;
     }
-    applyToggle();
+    apply();
   };
 
-  const handleUpdateDefinition = (topicId: string, definition: string) => {
-    const nextTopics = project.topics.map(item =>
-      item.id === topicId ? { ...item, definition } : item,
-    );
-    onChange({ ...project, topics: nextTopics });
-  };
-
-  const handleRegenerateDefinition = (topic: Phase1TopicItem) => {
-    const boundaryText = topic.impactBoundary.map(getBoundaryLabel).join('及');
-    const generated = I18N.template(I18N.esg.phase1ThreePartDefTemplate, {
-      val1: project.companyName,
-      val2: boundaryText || I18N.esg.phase1BoundaryOwn,
-      val3: topic.name,
-    });
-    handleUpdateDefinition(topic.id, generated);
-    Toast('success', I18N.esg.phase1DefRegeneratedTip);
-  };
-
-  const handleAiFourSourceAggregate = () => {
+  const handleAiRegenerate = () => {
     setAggregating(true);
     setTimeout(() => {
-      const generated = buildCandidateTopicsByMarket(
-        project.listingMarket,
-        project.nonSurveyStrategy,
-      );
-      onChange({ ...project, topics: generated });
+      onChange({
+        ...project,
+        topics: buildCandidateTopicsByMarket(
+          project.listingMarket,
+          project.nonSurveyStrategy,
+        ),
+      });
       setAggregating(false);
       Toast('success', I18N.esg.phase1FourSourceDoneTip);
-    }, 450);
+    }, 350);
   };
 
-  const handleAddCustomTopic = async () => {
+  const handleAddTopic = async () => {
     const values = await form.validateFields();
     const nextOrder = project.topics.length + 1;
     const newTopic: Phase1TopicItem = {
@@ -176,10 +131,10 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       enabled: true,
       isStatutoryBase: false,
       sourceTags: ['custom'],
-      impactBoundary: values.impactBoundary,
+      impactBoundary: ['own'],
       definition: values.definition.trim(),
       definitionEn: values.definition.trim(),
-      iroSummary: I18N.esg.phase1CustomIroDefault,
+      iroSummary: '',
       financialScore: 3.5,
       impactScore: 3.5,
       initialFinancialScore: 3.5,
@@ -191,7 +146,6 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     });
     setAddOpen(false);
     form.resetFields();
-    Toast('success', I18N.esg.phase1CustomTopicAddedTip);
   };
 
   const columns: ColumnsType<Phase1TopicItem> = [
@@ -212,49 +166,44 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       dataIndex: 'name',
       width: 240,
       render: (_, record) => (
-        <div className={styles.topicNameWrap}>
-          <div className={styles.topicTitleRow}>
-            <span
-              className={styles.pillarDot}
-              style={{ background: PILLAR_COLOR_MAP[record.pillar] }}
-            >
-              {record.pillar}
-            </span>
-            <span className={styles.topicNameText}>{record.name}</span>
-          </div>
-          <div className={styles.topicMetaRow}>
-            <span className={styles.codeText}>{record.code}</span>
-            {record.isStatutoryBase && (
-              <Tag color='green' className={styles.statutoryTag}>
-                {I18N.esg.phase1StatutoryBadge}
-              </Tag>
-            )}
-          </div>
+        <div className={styles.nameCell}>
+          <span
+            className={styles.pillarDot}
+            style={{ background: PILLAR_COLOR[record.pillar] }}
+          >
+            {record.pillar}
+          </span>
+          <Input
+            variant='borderless'
+            className={styles.nameInput}
+            value={record.name}
+            onChange={e =>
+              onChange({
+                ...project,
+                topics: project.topics.map(item =>
+                  item.id === record.id
+                    ? { ...item, name: e.target.value }
+                    : item,
+                ),
+              })
+            }
+          />
+          {record.isStatutoryBase && (
+            <Tag color='green' className={styles.baseTag}>
+              {I18N.esg.phase1StatutoryBadge}
+            </Tag>
+          )}
         </div>
       ),
     },
     {
       title: I18N.esg.phase1ColSource,
       dataIndex: 'sourceTags',
-      width: 200,
+      width: 170,
       render: (tags: TopicSourceTag[]) => (
         <div className={styles.tagWrap}>
-          {tags.map(tag => (
-            <Tag key={tag} color={SOURCE_COLOR_MAP[tag]}>
-              {getSourceLabel(tag)}
-            </Tag>
-          ))}
-        </div>
-      ),
-    },
-    {
-      title: I18N.esg.phase1ColBoundary,
-      dataIndex: 'impactBoundary',
-      width: 150,
-      render: (boundaries: ImpactBoundaryType[]) => (
-        <div className={styles.tagWrap}>
-          {boundaries.map(b => (
-            <Tag key={b}>{getBoundaryLabel(b)}</Tag>
+          {tags.slice(0, 2).map(tag => (
+            <Tag key={tag}>{getSourceLabel(tag)}</Tag>
           ))}
         </div>
       ),
@@ -263,23 +212,22 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       title: I18N.esg.phase1ColDefinition,
       dataIndex: 'definition',
       render: (_, record) => (
-        <div className={styles.defCell}>
-          <Input.TextArea
-            autoSize={{ minRows: 2, maxRows: 4 }}
-            value={record.definition}
-            onChange={e => handleUpdateDefinition(record.id, e.target.value)}
-          />
-          <Tooltip title={I18N.esg.phase1RegenDefTooltip}>
-            <Button
-              size='small'
-              type='link'
-              icon={<ReloadOutlined />}
-              onClick={() => handleRegenerateDefinition(record)}
-            >
-              {I18N.esg.phase1RegenDefBtn}
-            </Button>
-          </Tooltip>
-        </div>
+        <Input.TextArea
+          variant='borderless'
+          autoSize={{ minRows: 1, maxRows: 3 }}
+          className={styles.defInput}
+          value={record.definition}
+          onChange={e =>
+            onChange({
+              ...project,
+              topics: project.topics.map(item =>
+                item.id === record.id
+                  ? { ...item, definition: e.target.value }
+                  : item,
+              ),
+            })
+          }
+        />
       ),
     },
   ];
@@ -287,17 +235,17 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   return (
     <div className={styles.poolWrapper}>
       <div className={styles.toolbar}>
-        <Space wrap>
+        <Space>
           <Input.Search
             allowClear
             placeholder={I18N.esg.phase1SearchTopicPlaceholder}
             value={keyword}
             onChange={e => setKeyword(e.target.value)}
-            style={{ width: 240 }}
+            style={{ width: 220 }}
           />
           <Select
             value={pillarFilter}
-            style={{ width: 140 }}
+            style={{ width: 120 }}
             options={[
               { value: 'ALL', label: I18N.esg.phase1FilterAllPillars },
               { value: 'E', label: I18N.esg.environment },
@@ -307,21 +255,16 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
             onChange={setPillarFilter}
           />
         </Space>
-        <Space wrap>
+        <Space>
           <Button
             icon={<ThunderboltOutlined />}
             loading={aggregating}
-            onClick={handleAiFourSourceAggregate}
+            onClick={handleAiRegenerate}
           >
             {I18N.esg.phase1AiAggregateBtn}
           </Button>
           <Button icon={<PlusOutlined />} onClick={() => setAddOpen(true)}>
             {I18N.esg.phase1AddCustomTopicBtn}
-          </Button>
-          <Button type='primary' onClick={onNextStep}>
-            {project.evaluationMode === 'non_questionnaire'
-              ? I18N.esg.phase1EnterNonSurveyBtn
-              : I18N.esg.phase1EnterMatrixBtn}
           </Button>
         </Space>
       </div>
@@ -332,20 +275,15 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
         columns={columns}
         dataSource={filteredTopics}
         pagination={false}
-        scroll={{ x: 960 }}
       />
 
       <Modal
         open={addOpen}
         title={I18N.esg.phase1AddCustomTopicBtn}
         onCancel={() => setAddOpen(false)}
-        onOk={handleAddCustomTopic}
+        onOk={handleAddTopic}
       >
-        <Form
-          form={form}
-          layout='vertical'
-          initialValues={{ pillar: 'E', impactBoundary: ['own'] }}
-        >
+        <Form form={form} layout='vertical' initialValues={{ pillar: 'E' }}>
           <Form.Item
             name='name'
             label={I18N.esg.topicName}
@@ -361,22 +299,6 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
                 { value: 'E', label: I18N.esg.environment },
                 { value: 'S', label: I18N.esg.society },
                 { value: 'G', label: I18N.esg.governance },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            name='impactBoundary'
-            label={I18N.esg.phase1ColBoundary}
-            rules={[{ required: true }]}
-          >
-            <Checkbox.Group
-              options={[
-                { value: 'own', label: I18N.esg.phase1BoundaryOwn },
-                { value: 'upstream', label: I18N.esg.phase1BoundaryUpstream },
-                {
-                  value: 'downstream',
-                  label: I18N.esg.phase1BoundaryDownstream,
-                },
               ]}
             />
           </Form.Item>

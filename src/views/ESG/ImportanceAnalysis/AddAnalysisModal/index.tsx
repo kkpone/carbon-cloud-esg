@@ -13,7 +13,6 @@ import { RootState } from '@/store';
 import { getYear, Toast } from '@/utils';
 
 import styles from './index.module.less';
-import { checkCompanyTopics } from './service';
 import { createPhase1ProjectFromModal } from '../phase1/mockService';
 import {
   EvaluationModeType,
@@ -74,47 +73,24 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
         Toast('warn', I18N.esg.pleaseEnterTheCompany);
         return;
       }
-
-      if (evaluationMode === 'non_questionnaire') {
-        const matchedPre = preResearchOptions.find(
-          item => item.value === preResearchId,
-        );
-        const created = createPhase1ProjectFromModal({
-          companyName: companyName.trim(),
-          year,
-          description: query.trim(),
-          listingMarket,
-          evaluationMode,
-          nonSurveyStrategy,
-          scoreScale: 5,
-          preResearchId,
-          preResearchName: matchedPre?.label,
-        });
-        onCancel();
-        history.push(
-          resolveEsgRoute(
-            RouteMaps.ESGImportanceAnalysisWorkbench.replace(':id', created.id),
-            location.pathname,
-          ),
-        );
-        return;
-      }
-
-      const { data } = await checkCompanyTopics();
-
-      if (!data.data) {
-        Toast('warn', I18N.esg.thisOrganizationIsCurrentlyUnavailable);
-        return;
-      }
+      const matchedPre = preResearchOptions.find(
+        item => item.value === preResearchId,
+      );
+      const created = createPhase1ProjectFromModal({
+        companyName: companyName.trim(),
+        year,
+        description: query.trim(),
+        listingMarket,
+        evaluationMode,
+        nonSurveyStrategy,
+        scoreScale: 5,
+        preResearchId,
+        preResearchName: matchedPre?.label,
+      });
+      onCancel();
       history.push(
         resolveEsgRoute(
-          `${
-            RouteMaps.ESGImportanceAnalysisAdd
-          }?companyName=${encodeURIComponent(
-            companyName.trim(),
-          )}&year=${year}&query=${encodeURIComponent(
-            query,
-          )}&listingMarket=${listingMarket}`,
+          RouteMaps.ESGImportanceAnalysisWorkbench.replace(':id', created.id),
           location.pathname,
         ),
       );

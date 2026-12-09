@@ -7,6 +7,8 @@ import {
   NonSurveyInitStrategy,
   Phase1AnalysisProject,
   Phase1TopicItem,
+  ReferenceDocItem,
+  SurveyStepState,
 } from './types';
 import { buildAutoProcessStatement } from './rules';
 
@@ -20,6 +22,149 @@ export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   nineGridYLow: 2.5,
   nineGridYHigh: 3.8,
 };
+
+export const buildDefaultSurveyState = (
+  companyName: string,
+  year: number,
+  topicCount: number,
+): SurveyStepState => ({
+  title: `${companyName} ${year} 年度 ESG 重要性议题调研问卷`,
+  introduction: `尊敬的利益相关方：您好！${companyName}正在编制《${year}年度可持续发展报告》。为识别公司环境、社会及治理重点议题，特开展本次匿名调研。本问卷包含${topicCount}项议题，预计耗时3-5分钟，感谢支持。`,
+  published: true,
+  publishedAt: dayjs().subtract(2, 'day').format('YYYY-MM-DD HH:mm'),
+  roles: [
+    {
+      id: 'role-exec',
+      name: '董事会 / 高级管理人员',
+      financialWeight: 30,
+      impactWeight: 15,
+      submittedCount: 12,
+      recommendedCount: 15,
+    },
+    {
+      id: 'role-investor',
+      name: '股东 / 机构投资者',
+      financialWeight: 25,
+      impactWeight: 10,
+      submittedCount: 18,
+      recommendedCount: 20,
+    },
+    {
+      id: 'role-staff',
+      name: '公司员工',
+      financialWeight: 15,
+      impactWeight: 25,
+      submittedCount: 68,
+      recommendedCount: 80,
+    },
+    {
+      id: 'role-customer',
+      name: '客户 / 业务伙伴',
+      financialWeight: 15,
+      impactWeight: 20,
+      submittedCount: 34,
+      recommendedCount: 40,
+    },
+    {
+      id: 'role-supplier',
+      name: '供应商',
+      financialWeight: 10,
+      impactWeight: 15,
+      submittedCount: 26,
+      recommendedCount: 30,
+    },
+    {
+      id: 'role-public',
+      name: '社区 / 媒体 / 行业专家',
+      financialWeight: 5,
+      impactWeight: 15,
+      submittedCount: 9,
+      recommendedCount: 15,
+    },
+  ],
+  openQuestions: [
+    {
+      id: 'oq-1',
+      question: `除上述议题外，您认为${companyName}在${year}年可持续发展管理或披露方面还需加强哪些工作？`,
+    },
+  ],
+  responses: [
+    {
+      id: 'resp-1',
+      respondentCode: 'U-2026001',
+      roleId: 'role-exec',
+      roleName: '董事会 / 高级管理人员',
+      submittedAt: dayjs().subtract(1, 'day').format('YYYY-MM-DD 10:15'),
+      durationSec: 218,
+      valid: true,
+      openAnswer: '建议重点披露欧盟CBAM应对测算与绿电采购规划。',
+    },
+    {
+      id: 'resp-2',
+      respondentCode: 'U-2026002',
+      roleId: 'role-investor',
+      roleName: '股东 / 机构投资者',
+      submittedAt: dayjs().subtract(1, 'day').format('YYYY-MM-DD 14:32'),
+      durationSec: 184,
+      valid: true,
+      openAnswer: '关注范围一/二排放强度趋势与研发投入回报。',
+    },
+    {
+      id: 'resp-3',
+      respondentCode: 'U-2026003',
+      roleId: 'role-customer',
+      roleName: '客户 / 业务伙伴',
+      submittedAt: dayjs().subtract(1, 'day').format('YYYY-MM-DD 16:08'),
+      durationSec: 162,
+      valid: true,
+      openAnswer: '希望提供主力出口型号的第三方产品碳足迹证书。',
+    },
+    {
+      id: 'resp-4',
+      respondentCode: 'U-2026004',
+      roleId: 'role-staff',
+      roleName: '公司员工',
+      submittedAt: dayjs().format('YYYY-MM-DD 09:12'),
+      durationSec: 26,
+      valid: false,
+      invalidReason: '作答时长不足45秒',
+    },
+    {
+      id: 'resp-5',
+      respondentCode: 'U-2026005',
+      roleId: 'role-supplier',
+      roleName: '供应商',
+      submittedAt: dayjs().format('YYYY-MM-DD 11:05'),
+      durationSec: 145,
+      valid: true,
+      openAnswer: '希望提供供应商碳盘查培训与辅导。',
+    },
+  ],
+});
+
+export const buildDefaultReferenceDocs = (
+  companyName: string,
+  year: number,
+): ReferenceDocItem[] => [
+  {
+    id: 'doc-prior-esg',
+    name: `${companyName} ${year - 1}年度ESG报告.pdf`,
+    docType: 'prior_esg',
+    uploadedAt: dayjs().subtract(3, 'day').format('YYYY-MM-DD'),
+  },
+  {
+    id: 'doc-peer',
+    name: '阶段一同业标杆对标分析报告（3家竞对）.pdf',
+    docType: 'peer_benchmark',
+    uploadedAt: dayjs().subtract(2, 'day').format('YYYY-MM-DD'),
+  },
+  {
+    id: 'doc-interview',
+    name: '2026年各部门ESG访谈纪要汇总.docx',
+    docType: 'interview',
+    uploadedAt: dayjs().subtract(1, 'day').format('YYYY-MM-DD'),
+  },
+];
 
 export const buildCandidateTopicsByMarket = (
   market: ListingMarketType,
@@ -511,9 +656,16 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
     evaluationMode: 'non_questionnaire',
     nonSurveyStrategy: 'history_matrix',
     scoreScale: 5,
+    currentStep: 0,
     status: 'in_progress',
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
     topics,
+    survey: buildDefaultSurveyState(
+      '绿源智造股份有限公司',
+      2026,
+      topics.length,
+    ),
+    referenceDocs: buildDefaultReferenceDocs('绿源智造股份有限公司', 2026),
     auditLogs: [
       {
         id: 'log-init-1',
@@ -557,7 +709,19 @@ export const getLocalPhase1Projects = (): Phase1AnalysisProject[] => {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify([sample]));
       return [sample];
     }
-    return parsed;
+    return parsed.map(item => ({
+      ...item,
+      survey:
+        item.survey ||
+        buildDefaultSurveyState(
+          item.companyName,
+          item.year,
+          item.topics.filter(t => t.enabled).length,
+        ),
+      referenceDocs:
+        item.referenceDocs ||
+        buildDefaultReferenceDocs(item.companyName, item.year),
+    }));
   } catch {
     return [createDefaultPhase1SampleProject()];
   }
@@ -625,9 +789,16 @@ export const createPhase1ProjectFromModal = (params: {
     evaluationMode: params.evaluationMode,
     nonSurveyStrategy: params.nonSurveyStrategy,
     scoreScale: params.scoreScale,
+    currentStep: 0,
     status: 'draft',
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
     topics,
+    survey: buildDefaultSurveyState(
+      params.companyName,
+      params.year,
+      topics.filter(t => t.enabled).length,
+    ),
+    referenceDocs: buildDefaultReferenceDocs(params.companyName, params.year),
     auditLogs: [],
     processStatement: '',
     updatedAt: now,

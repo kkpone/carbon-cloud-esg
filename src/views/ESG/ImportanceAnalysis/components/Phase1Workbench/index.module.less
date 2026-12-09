@@ -7,20 +7,21 @@
 
 .header {
   padding: 0 40px;
-  min-height: 56px;
+  height: 56px;
+  flex-shrink: 0;
   background: #fff;
   border-bottom: 1px solid #ebedf0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
 }
 
 .headerLeft {
   display: flex;
   align-items: center;
   column-gap: 12px;
+  min-width: 0;
 }
 
 .backBtn {
@@ -30,6 +31,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .backIcon {
@@ -41,7 +43,7 @@
   font-weight: 500;
   line-height: 24px;
   color: #04252b;
-  max-width: 420px;
+  max-width: 440px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -51,6 +53,7 @@
   width: 1px;
   height: 16px;
   background: #343a40;
+  flex-shrink: 0;
 }
 
 .yearText {
@@ -58,16 +61,36 @@
   font-weight: 500;
   line-height: 24px;
   color: #04252b;
+  flex-shrink: 0;
+}
+
+.stepsBar {
+  padding: 14px 40px;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fafafa;
+  flex-shrink: 0;
+}
+
+.stepsInner {
+  max-width: 720px;
+  margin: 0 auto;
 }
 
 .body {
   flex: 1;
   overflow-y: auto;
-  padding: 24px 40px 40px;
+  padding: 24px 40px 32px;
 }
 
-.stepContent {
+.footer {
+  height: 62px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 16px;
   background: #fff;
+  border-top: 1px solid #ebedf0;
 }
 
 .emptyWrap {

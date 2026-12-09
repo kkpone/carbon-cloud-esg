@@ -109,6 +109,49 @@ export interface MatrixThresholds {
   nineGridYHigh: number;
 }
 
+export interface SurveyRoleConfig {
+  id: string;
+  name: string;
+  financialWeight: number;
+  impactWeight: number;
+  submittedCount: number;
+  recommendedCount: number;
+}
+
+export interface SurveyOpenQuestion {
+  id: string;
+  question: string;
+}
+
+export interface SurveyResponseRecord {
+  id: string;
+  respondentCode: string;
+  roleId: string;
+  roleName: string;
+  submittedAt: string;
+  durationSec: number;
+  valid: boolean;
+  invalidReason?: string;
+  openAnswer?: string;
+}
+
+export interface ReferenceDocItem {
+  id: string;
+  name: string;
+  docType: 'prior_esg' | 'peer_benchmark' | 'interview' | 'policy';
+  uploadedAt: string;
+}
+
+export interface SurveyStepState {
+  title: string;
+  introduction: string;
+  published: boolean;
+  publishedAt?: string;
+  roles: SurveyRoleConfig[];
+  openQuestions: SurveyOpenQuestion[];
+  responses: SurveyResponseRecord[];
+}
+
 export interface Phase1AnalysisProject {
   id: string;
   name: string;
@@ -121,12 +164,15 @@ export interface Phase1AnalysisProject {
   evaluationMode: EvaluationModeType;
   nonSurveyStrategy: NonSurveyInitStrategy;
   scoreScale: 5 | 10;
+  currentStep?: 0 | 1 | 2;
   status: 'draft' | 'in_progress' | 'approved';
   approvedVersion?: string;
   approvedAt?: string;
   thresholds: MatrixThresholds;
   topics: Phase1TopicItem[];
   auditLogs: TopicAuditLogEntry[];
+  survey?: SurveyStepState;
+  referenceDocs?: ReferenceDocItem[];
   processStatement: string;
   updatedAt: string;
 }
