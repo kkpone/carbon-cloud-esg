@@ -152,4 +152,5 @@ export interface PreResearchProject {
   highlightCases: HighlightCaseItem[];
   /** 交付物 3 */
   interviewQuestions: InterviewQuestionItem[];
+  interviewPrompt?: string;
 }

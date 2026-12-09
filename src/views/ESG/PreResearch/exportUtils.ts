@@ -4,7 +4,6 @@ import {
   GapClientStatus,
   GapDiagnosisItem,
   InterviewQuestionItem,
-  InterviewStageGroup,
   PreResearchProject,
 } from './types';
 
@@ -20,13 +19,6 @@ const STATUS_LABEL_MAP: Record<GapClientStatus, string> = {
   partial: '部分符合',
   missing: '完全缺失',
   not_applicable: '不适用',
-};
-
-const STAGE_LABEL_MAP: Record<InterviewStageGroup, string> = {
-  governance_policy: '一、治理与制度',
-  actions_gap_closure: '二、本年重点举措与缺口补齐',
-  quantitative_scope: '三、定量数据口径确认',
-  cases_next_plan: '四、亮点案例挖掘与明年计划',
 };
 
 const buildExcelBlob = (sheetName: string, tableHtml: string) => {
@@ -204,50 +196,35 @@ const renderDepartmentInterviewHtml = (
   deptName: string,
   questions: InterviewQuestionItem[],
 ) => {
-  const stageOrder: InterviewStageGroup[] = [
-    'governance_policy',
-    'actions_gap_closure',
-    'quantitative_scope',
-    'cases_next_plan',
-  ];
   const p0Count = questions.filter(q => q.priority_level === 'P0').length;
   const estMinutes = Math.min(60, Math.max(35, questions.length * 5));
-  const sections = stageOrder
-    .map(stage => {
-      const list = questions.filter(q => q.stage_group === stage);
-      if (!list.length) return '';
-      const rows = list
-        .map(
-          q => `<tr>
-            <td><strong>${escapeHtml(q.question_id)}</strong><br/>[${escapeHtml(
-            q.priority_level,
-          )}] ${escapeHtml(q.esg_topic)}</td>
-            <td>${escapeHtml(q.question_origin)}</td>
-            <td><strong>${escapeHtml(q.main_question)}</strong></td>
-            <td>${q.follow_up_prompts
-              .map((p, i) => `${i + 1}. ${escapeHtml(p)}`)
-              .join('<br/>')}</td>
-            <td>${q.expected_materials
-              .map((m, i) => `${i + 1}. ${escapeHtml(m)}`)
-              .join('<br/>')}</td>
-          </tr>`,
-        )
-        .join('');
-      return `<h3>${STAGE_LABEL_MAP[stage]}</h3><table><thead><tr><th style="width:14%">编号与优先级</th><th style="width:18%">提问依据（内部备注）</th><th style="width:24%">定制化主问题</th><th style="width:24%">现场追问方向</th><th style="width:20%">预期索要底稿资料</th></tr></thead><tbody>${rows}</tbody></table>`;
-    })
+  const rows = questions
+    .map(
+      q => `<tr>
+        <td><strong>${escapeHtml(q.question_id)}</strong></td>
+        <td>${escapeHtml(q.priority_level)}</td>
+        <td><strong>${escapeHtml(q.esg_topic)}</strong><br/>${escapeHtml(
+        q.question_origin,
+      )}</td>
+        <td>${escapeHtml(q.main_question)}</td>
+        <td>${q.expected_materials.map(m => escapeHtml(m)).join('<br/>')}</td>
+      </tr>`,
+    )
     .join('');
+  const table = `<table><thead><tr><th style="width:12%">问题编号</th><th style="width:8%">优先级</th><th style="width:22%">提问依据</th><th style="width:34%">访谈问题</th><th style="width:24%">预期索要底稿资料</th></tr></thead><tbody>${rows}</tbody></table>`;
   return `<h2>受访部门：${escapeHtml(deptName)}</h2><div class="meta">共 ${
     questions.length
-  } 题（其中 P0 必问 ${p0Count} 题），建议访谈时长约 ${estMinutes} 分钟。</div>${sections}`;
+  } 题（其中 P0 必问 ${p0Count} 题），建议访谈时长约 ${estMinutes} 分钟。</div>${table}`;
 };
 
 export const exportInterviewOutlineWord = (
   project: PreResearchProject,
   deptName?: string,
+  items: InterviewQuestionItem[] = project.interviewQuestions,
 ) => {
   const targetDepts = deptName
     ? [deptName]
-    : Array.from(new Set(project.interviewQuestions.map(q => q.target_dept)));
+    : Array.from(new Set(items.map(q => q.target_dept)));
   const bodyParts = [
     `<h1>${escapeHtml(project.companyName)} ${escapeHtml(
       project.period,
@@ -257,7 +234,7 @@ export const exportInterviewOutlineWord = (
     ...targetDepts.map(dept =>
       renderDepartmentInterviewHtml(
         dept,
-        project.interviewQuestions.filter(q => q.target_dept === dept),
+        items.filter(q => q.target_dept === dept),
       ),
     ),
   ];

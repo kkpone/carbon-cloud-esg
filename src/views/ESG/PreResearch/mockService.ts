@@ -879,6 +879,47 @@ export const buildGeneratedBenchmarks = (
   return { benchmarkRows, highlightCases };
 };
 
+export const buildDefaultInterviewPrompt = (
+  project: Pick<
+    PreResearchProject,
+    | 'companyName'
+    | 'period'
+    | 'industry'
+    | 'listingType'
+    | 'departments'
+    | 'gapItems'
+    | 'benchmarkRows'
+    | 'selfMaterials'
+  >,
+): string => {
+  const deptNames =
+    project.departments.map(d => d.deptName).join('、') || '各核心业务部门';
+  const gapCount = project.gapItems.filter(
+    g => g.client_status === 'missing' || g.client_status === 'partial',
+  ).length;
+  const blindSpotCount = project.benchmarkRows.filter(
+    r => r.isPeerBlindSpot,
+  ).length;
+  const selfNames =
+    project.selfMaterials.map(m => m.name).join('、') || '待补充';
+  return [
+    `【角色设定】你是一位资深 ESG 咨询项目经理，负责为「${
+      project.companyName
+    }」（${project.listingType || '目标企业'}，${
+      project.period || '2025'
+    }年度）编制可直接用于现场沟通的分部门 ESG 访谈提纲。`,
+    `【受访范围】本次需覆盖受访部门：${deptNames}。`,
+    `【输入依据】`,
+    `1. 合规与评级差距诊断：重点优先覆盖当前识别的 ${gapCount} 项缺失/部分符合条款（P0/P1 优先），回链真实差距编号；`,
+    `2. 同业对标重点提升项：结合当前 ${blindSpotCount} 项同业重点提升维度，按部门职责分配追赶标杆问题；`,
+    `3. 企业自身资料（免问已知信息）：已参考「${selfNames}」，跳过已明确披露的基础事实，聚焦本年度新增进展、口径边界与缺口核实。`,
+    `【生成要求】`,
+    `1. 每个受访部门生成 5-10 个高质量、口语化、可直接提问的访谈问题（按优先级 P0 → P1 → P2 排序）；`,
+    `2. 每条问题须明确所属议题、提问依据、访谈主问题及对应的预期索要底稿资料（一行一个资料名称）；`,
+    `3. 跨部门不重复索要同一份台账或底稿，问题须紧扣该部门 ESG 职责。`,
+  ].join('\n');
+};
+
 export const buildGeneratedInterviews = (
   project: Pick<
     PreResearchProject,
@@ -978,6 +1019,49 @@ export const buildGeneratedInterviews = (
           ],
           expected_materials: ['亮点技改项目总结PPT或前后对比数据表'],
         },
+        {
+          question_id: `Q-${code}-05`,
+          target_dept: dept.deptName,
+          stage_group: 'quantitative_scope',
+          esg_topic: '水资源利用与废水回用',
+          priority_level: 'P1',
+          question_origin:
+            '对应港交所/A股水资源管理指标 + 核实节水技改与水耗强度变化',
+          main_question: `${period}年各生产基地的总取水量、循环用水量及废水达标排放情况如何？是否位于水资源压力区，今年有没有落地中水回用或清洗水循环项目？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年各基地水费结算单与取用水台账`,
+            '第三方废水排放监测报告',
+          ],
+        },
+        {
+          question_id: `Q-${code}-06`,
+          target_dept: dept.deptName,
+          stage_group: 'quantitative_scope',
+          esg_topic: '危废与一般固废合规处置',
+          priority_level: 'P1',
+          question_origin: '对应A股指引污染防治条款 + 固废循环利用核验',
+          main_question: `${period}年危险废物和一般工业固废的产生总量、无害化合规处置率及资源化综合利用率分别是多少？是否发生过环保行政处罚或邻避投诉事件？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年危废转移联单汇总表及处置单位资质`,
+            '环保合规零处罚自查说明',
+          ],
+        },
+        {
+          question_id: `Q-${code}-07`,
+          target_dept: dept.deptName,
+          stage_group: 'actions_gap_closure',
+          esg_topic: '职业健康与安全生产绩效',
+          priority_level: 'P0',
+          question_origin: '对应港交所B2/EcoVadis劳工安全高权重项',
+          main_question: `${period}年公司（含外包及劳务派遣人员）的百万工时可记录工伤率（TRIR）、损工天数、职业病体检覆盖率分别是多少？今年开展了哪些重点安全应急演练？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年安全生产事故与工伤统计台账（近三年）`,
+            '职业健康体检覆盖率统计及应急演练记录',
+          ],
+        },
       );
       return;
     }
@@ -1029,6 +1113,47 @@ export const buildGeneratedInterviews = (
           ],
           expected_materials: [`${period}年主要原料采购量及物流方式汇总表`],
         },
+        {
+          question_id: `Q-${code}-04`,
+          target_dept: dept.deptName,
+          stage_group: 'actions_gap_closure',
+          esg_topic: '供应商ESG赋能与能力建设',
+          priority_level: 'P1',
+          question_origin: 'EcoVadis可持续采购加分项 + 同业标杆实践补齐',
+          main_question: `${period}年是否面向核心供应商组织过双碳、EHS 合规或质量管理专题培训？对于审核中发现问题的供应商，公司是如何跟踪整改并闭环复核的？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年供应商ESG培训签到与课件记录`,
+            '供应商整改闭环跟踪台账',
+          ],
+        },
+        {
+          question_id: `Q-${code}-05`,
+          target_dept: dept.deptName,
+          stage_group: 'quantitative_scope',
+          esg_topic: '供应链地域分布与本地化采购',
+          priority_level: 'P2',
+          question_origin: '港交所B5供应链管理定量披露要求',
+          main_question: `${period}年活跃供应商总数及按地区（境内分区域/海外）划分的分布数量是多少？关键原材料是否存在单一来源风险，本地化采购金额占比同比有何变化？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年供应商地区分布及本地化采购占比统计表`,
+          ],
+        },
+        {
+          question_id: `Q-${code}-06`,
+          target_dept: dept.deptName,
+          stage_group: 'governance_policy',
+          esg_topic: '冲突矿产与廉洁阳光采购',
+          priority_level: 'P1',
+          question_origin: '出海欧洲客户尽调要求 + 商业道德合规项',
+          main_question: `针对出口海外客户关注的冲突矿产（3TG）或涉敏原料，采购端是否建立了溯源尽职调查机制？另外，供应商廉洁协议签署率及违约处置情况如何？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            '冲突矿产尽职调查声明或溯源问卷汇总',
+            `${period}年供应商廉洁合作协议签署率统计`,
+          ],
+        },
       );
       return;
     }
@@ -1066,6 +1191,62 @@ export const buildGeneratedInterviews = (
             '是否制定了《信息披露事务管理制度》修订版及舆情应对预案？',
           ],
           expected_materials: [`${period}年投资者交流活动统计表`],
+        },
+        {
+          question_id: `Q-${code}-03`,
+          target_dept: dept.deptName,
+          stage_group: 'governance_policy',
+          esg_topic: '双重实质性评估与利益相关方沟通',
+          priority_level: 'P0',
+          question_origin: '对应GAP-A-04（沪深北指引双重实质性强制要求）',
+          main_question: `${period}年公司是否按“财务重要性+影响重要性”重新开展了双重实质性议题识别与排序？董事会或管理层是如何参与议题审定及利益相关方调研的？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年利益相关方调研问卷与双重实质性评估底稿`,
+            '董事会对实质性议题矩阵的确认记录',
+          ],
+        },
+        {
+          question_id: `Q-${code}-04`,
+          target_dept: dept.deptName,
+          stage_group: 'governance_policy',
+          esg_topic: '董事会独立性、多元化与培训',
+          priority_level: 'P1',
+          question_origin: '对应港交所强制披露/MSCI公司治理评分项',
+          main_question: `截至${period}年底，董事会成员构成中独立董事占比、女性董事人数以及具备ESG/低碳/行业专业背景的董事情况如何？董事全年参加合规及ESG培训的场次与覆盖率是多少？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年董事会成员结构及履历统计表`,
+            '董事反腐败与ESG专项培训记录',
+          ],
+        },
+        {
+          question_id: `Q-${code}-05`,
+          target_dept: dept.deptName,
+          stage_group: 'actions_gap_closure',
+          esg_topic: 'ESG目标考核与高管激励挂钩',
+          priority_level: 'P0',
+          question_origin: '同业重点提升项（标杆普遍披露高管ESG薪酬挂钩）',
+          main_question: `公司是否已将碳减排、安全生产或 ESG 评级提升等关键指标纳入高管年度绩效考核（KPI）或中长期激励机制？具体权重及考核兑现流程是如何设置的？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            '高管绩效考核办法中ESG/安全生产权重条款摘录',
+            'ESG工作领导小组年度考核办法',
+          ],
+        },
+        {
+          question_id: `Q-${code}-06`,
+          target_dept: dept.deptName,
+          stage_group: 'cases_next_plan',
+          esg_topic: '重大合规风险与ESG报告鉴证规划',
+          priority_level: 'P1',
+          question_origin: '对应A股/港股风险管控与外部鉴证趋势',
+          main_question: `${period}年公司是否发生重大信息披露违规、诉讼或监管问询事件？针对本年度 ESG 报告或关键碳排放数据，管理层是否计划引入第三方独立鉴证？`,
+          follow_up_prompts: [],
+          expected_materials: [
+            `${period}年信息披露合规自查报告`,
+            '第三方ESG/温室气体鉴证立项说明（如有）',
+          ],
         },
       );
       return;
@@ -1125,6 +1306,43 @@ export const buildGeneratedInterviews = (
           '明年在该领域有哪些量化改进目标？',
         ],
         expected_materials: ['年度亮点项目简介或现场照片素材'],
+      },
+      {
+        question_id: `Q-${code}-04`,
+        target_dept: dept.deptName,
+        stage_group: 'actions_gap_closure',
+        esg_topic: dept.topics[0] || '风险识别与合规闭环',
+        priority_level: 'P1',
+        question_origin: `结合${dept.deptName}日常运作核查关键合规与风险防线`,
+        main_question: `${period}年在${dept.deptName}负责的业务条线中，是否识别出新的 ESG 合规风险或客户审核整改项？对应的预防措施和闭环验证机制是如何运作的？`,
+        follow_up_prompts: [],
+        expected_materials: [
+          `${period}年${dept.deptName}合规风险排查及整改闭环台账`,
+        ],
+      },
+      {
+        question_id: `Q-${code}-05`,
+        target_dept: dept.deptName,
+        stage_group: 'actions_gap_closure',
+        esg_topic: '培训赋能与员工参与',
+        priority_level: 'P1',
+        question_origin: '核实部门内部专业培训覆盖度与宣贯落地情况',
+        main_question: `${period}年针对${dept.deptName}相关岗位人员开展了哪些专题培训（如合规、专业技能、安全或双碳意识）？总培训人次、覆盖率与人均培训学时分别是多少？`,
+        follow_up_prompts: [],
+        expected_materials: [
+          `${period}年${dept.deptName}培训记录、签到表与学时统计表`,
+        ],
+      },
+      {
+        question_id: `Q-${code}-06`,
+        target_dept: dept.deptName,
+        stage_group: 'cases_next_plan',
+        esg_topic: '下年度目标与资源投入规划',
+        priority_level: 'P2',
+        question_origin: '补齐ESG报告“目标与未来展望”模块量化承诺',
+        main_question: `面向下一年度，${dept.deptName}在核心 ESG 指标提升上设定了哪些可量化的阶段性目标，预计需要配套哪些预算、系统建设或跨部门协作支持？`,
+        follow_up_prompts: [],
+        expected_materials: [`下一年度${dept.deptName}重点改进计划与预算说明`],
       },
     );
   });
