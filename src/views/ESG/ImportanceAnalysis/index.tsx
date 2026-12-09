@@ -218,7 +218,7 @@ const ImportanceAnalysis: FC = () => {
                   )
                 }
               >
-                {I18N.esg.phase1EnterWorkbenchBtn}
+                {I18N.carbonFootprint3.details}
               </Button>
               <Button
                 type='link'
