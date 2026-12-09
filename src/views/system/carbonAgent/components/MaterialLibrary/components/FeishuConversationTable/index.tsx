@@ -2,7 +2,11 @@ import { Drawer, Empty, Pagination, Spin } from 'antd';
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import I18N from '@/lang/I18N';
-import type { FeishuReceipt } from '../../../FeishuCollection/service';
+import {
+  fetchFeishuGroups,
+  fetchFeishuReceipts,
+  type FeishuReceipt,
+} from '../../../FeishuCollection/service';
 import styles from './index.module.less';
 
 export type FeishuConversationRecord = {
@@ -109,6 +113,102 @@ export function buildFeishuConversationSessions(
       dayjs(b.latestTimestamp).valueOf() - dayjs(a.latestTimestamp).valueOf(),
   );
   return sessions;
+}
+
+/** 翻页拉取单个飞书收数群下的对话消息收件，避免大群遗漏较早记录。 */
+export async function fetchGroupConversationRecords(
+  projectId: string,
+  group: { bindingId: string; name: string },
+  fallbackSender: string,
+  signal: AbortSignal,
+): Promise<FeishuConversationRecord[]> {
+  const pageSize = 50;
+  const maxPages = 10;
+  const records: FeishuConversationRecord[] = [];
+  for (let index = 0; index < maxPages && !signal.aborted; index += 1) {
+    // 顺序按游标翻页直到末页。
+    // eslint-disable-next-line no-await-in-loop
+    const rows = await fetchFeishuReceipts(projectId, group.bindingId, signal, {
+      offset: index * pageSize,
+      limit: pageSize,
+      filter: 'all',
+    });
+    for (const receipt of rows) {
+      if (isConversationReceipt(receipt)) {
+        records.push({
+          receipt,
+          bindingId: group.bindingId,
+          groupName: group.name,
+          text: extractFeishuMessageText(receipt.content),
+          senderName: receipt.senderName || fallbackSender,
+          timestamp: receipt.sentAt || receipt.receivedAt || '',
+        });
+      }
+    }
+    if (rows.length < pageSize) break;
+  }
+  return records;
+}
+
+/** 拉取项目下所有飞书收数群并聚合为飞书会话列表。 */
+export async function fetchProjectFeishuConversationSessions(
+  projectId: string,
+  signal: AbortSignal,
+): Promise<{ hasGroups: boolean; sessions: FeishuConversationSession[] }> {
+  const text = I18N.feishuCollection;
+  const groups = await fetchFeishuGroups(projectId, signal);
+  if (!groups.length || signal.aborted) {
+    return { hasGroups: false, sessions: [] };
+  }
+  const results = await Promise.allSettled(
+    groups.map(group =>
+      fetchGroupConversationRecords(
+        projectId,
+        { bindingId: group.bindingId, name: group.name },
+        text.submitterUnavailable,
+        signal,
+      ),
+    ),
+  );
+  const merged: FeishuConversationRecord[] = [];
+  let succeededCount = 0;
+  let firstError: unknown;
+  for (const result of results) {
+    if (result.status === 'fulfilled') {
+      succeededCount += 1;
+      merged.push(...result.value);
+    } else if (!firstError) {
+      firstError = result.reason;
+    }
+  }
+  if (!succeededCount && firstError) throw firstError;
+  return {
+    hasGroups: true,
+    sessions: buildFeishuConversationSessions(merged, text.unnamedConversation),
+  };
+}
+
+/** 将选中的飞书会话格式化为可插入对话输入框的上下文文本。 */
+export function formatFeishuConversationContext(
+  session: FeishuConversationSession,
+): string {
+  const text = I18N.feishuCollection;
+  const header = I18N.template(text.feishuConversationContextHeader, {
+    val1: session.subject,
+    val2: session.groupName,
+  });
+  const lines = session.records.map(item => {
+    const time =
+      item.timestamp && dayjs(item.timestamp).isValid()
+        ? dayjs(item.timestamp).format('YYYY/MM/DD HH:mm')
+        : '';
+    const prefix = [time, item.senderName].filter(Boolean).join(' ');
+    const body = `${prefix}: ${item.text || '—'}`;
+    return item.receipt.replyText
+      ? `${body}\n${text.recordReply}: ${item.receipt.replyText}`
+      : body;
+  });
+  return [header, ...lines].join('\n');
 }
 
 /** 飞书会话表格：展示会话主题、所属群聊、记录时间与查看详情抽屉。 */

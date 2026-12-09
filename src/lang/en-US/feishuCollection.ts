@@ -61,6 +61,11 @@ export default {
   conversationDetailTitle: 'Conversation details',
   conversationMessageCount: '{val1} messages in this conversation',
   unnamedConversation: 'Feishu group conversation',
+  selectFromFeishuConversations: 'Select Feishu conversation',
+  searchFeishuConversations: 'Search subject, group or messages',
+  feishuConversationContextHeader:
+    'Referenced Feishu conversation “{val1}” ({val2}):',
+  hoverToPreviewConversation: 'Hover over a conversation to preview details',
   noConversationRecords: 'No matching conversation records',
   noFeishuGroupsForRecords:
     'No Feishu collection groups available for this project',

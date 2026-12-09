@@ -38,7 +38,6 @@ import MaterialContextButton from '../MaterialContextButton';
 import {
   fetchFeishuCapability,
   fetchFeishuGroups,
-  fetchFeishuReceipts,
   type FeishuGroup,
 } from '../FeishuCollection/service';
 import {
@@ -55,49 +54,13 @@ import {
 } from './service';
 import FeishuConversationTable, {
   buildFeishuConversationSessions,
-  extractFeishuMessageText,
-  isConversationReceipt,
+  fetchGroupConversationRecords,
   type FeishuConversationRecord,
 } from './components/FeishuConversationTable';
 import styles from './index.module.less';
 
 type MaterialTab = 'manual' | 'feishu' | 'conversations';
 type GroupOption = { bindingId: string; name: string; count?: number };
-
-/** 翻页拉取单个飞书收数群下的对话消息收件，避免大群遗漏较早记录。 */
-async function fetchGroupConversationRecords(
-  projectId: string,
-  group: { bindingId: string; name: string },
-  fallbackSender: string,
-  signal: AbortSignal,
-): Promise<FeishuConversationRecord[]> {
-  const pageSize = 50;
-  const maxPages = 10;
-  const records: FeishuConversationRecord[] = [];
-  for (let index = 0; index < maxPages && !signal.aborted; index += 1) {
-    // 顺序按游标翻页直到末页。
-    // eslint-disable-next-line no-await-in-loop
-    const rows = await fetchFeishuReceipts(projectId, group.bindingId, signal, {
-      offset: index * pageSize,
-      limit: pageSize,
-      filter: 'all',
-    });
-    for (const receipt of rows) {
-      if (isConversationReceipt(receipt)) {
-        records.push({
-          receipt,
-          bindingId: group.bindingId,
-          groupName: group.name,
-          text: extractFeishuMessageText(receipt.content),
-          senderName: receipt.senderName || fallbackSender,
-          timestamp: receipt.sentAt || receipt.receivedAt || '',
-        });
-      }
-    }
-    if (rows.length < pageSize) break;
-  }
-  return records;
-}
 
 /** 项目资料页：资料读取与收数管理分别由项目成员权限和白名单控制。 */
 export default function MaterialLibrary({

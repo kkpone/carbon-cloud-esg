@@ -3,7 +3,7 @@ import attachmentChipIcon from '@src/assets/images/carbonAgent/icons/attachment-
 import quoteContentIcon from '@src/assets/images/carbonAgent/icons/quote-content.svg';
 import quoteRemoveIcon from '@src/assets/images/carbonAgent/icons/quote-remove.svg';
 import I18N from '@src/lang/I18N';
-import { Cascader, Tooltip } from 'antd';
+import { Cascader, Tooltip, message } from 'antd';
 import classNames from 'classnames';
 import {
   CSSProperties,
@@ -157,7 +157,11 @@ const Composer = ({
   const modeMoreButtonRef = useRef<HTMLButtonElement>(null);
   const modeMenuRef = useRef<HTMLDivElement>(null);
   const [modeMenuOpen, setModeMenuOpen] = useState(false);
-  const [projectMention, setProjectMention] = useState<{ start: number; end: number; query: string }>();
+  const [projectMention, setProjectMention] = useState<{
+    start: number;
+    end: number;
+    query: string;
+  }>();
   const [modeMenuPosition, setModeMenuPosition] = useState<{
     left: number;
     top: number;
@@ -500,12 +504,23 @@ const Composer = ({
   };
 
   const detectProjectMention = (input: HTMLTextAreaElement) => {
-    if (!projectId || !onProjectFileSelect || !showAttachmentButton || disabled || submitting) return;
+    if (
+      !projectId ||
+      !onProjectFileSelect ||
+      !showAttachmentButton ||
+      disabled ||
+      submitting
+    )
+      return;
     const end = input.selectionStart;
     const prefix = input.value.slice(0, end);
     const match = prefix.match(/(?:^|[^a-zA-Z0-9._%+-])@([^@\s]*)$/);
     if (match) {
-      setProjectMention({ start: end - match[1].length - 1, end, query: match[1] });
+      setProjectMention({
+        start: end - match[1].length - 1,
+        end,
+        query: match[1],
+      });
     } else {
       setProjectMention(undefined);
     }
@@ -514,11 +529,32 @@ const Composer = ({
   const selectProjectFile = (file: AgentProjectFile) => {
     onProjectFileSelect?.(file);
     if (projectMention) {
-      onChange(value.slice(0, projectMention.start) + value.slice(projectMention.end));
+      onChange(
+        value.slice(0, projectMention.start) + value.slice(projectMention.end),
+      );
       const caret = projectMention.start;
       setProjectMention(undefined);
-      requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.setSelectionRange(caret, caret); });
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        inputRef.current?.setSelectionRange(caret, caret);
+      });
     }
+  };
+
+  const selectFeishuConversation = (contextText: string) => {
+    const nextValue = [value.trimEnd(), contextText]
+      .filter(Boolean)
+      .join('\n\n');
+    if (nextValue.length > maxLength)
+      message.info(I18N.feishuCollection.contextTooLong);
+    onChange(nextValue.slice(0, maxLength));
+    requestAnimationFrame(() => {
+      const element = inputRef.current;
+      if (!element) return;
+      element.focus();
+      const end = element.value.length;
+      element.setSelectionRange(end, end);
+    });
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -622,11 +658,14 @@ const Composer = ({
                   alt=''
                 />
                 <span className={style.composerAttachmentName}>
-                  {attachment.name || I18N.template(I18N.carbonAgent.attachmentN, {
-                    val1: index + 1,
-                  })}
+                  {attachment.name ||
+                    I18N.template(I18N.carbonAgent.attachmentN, {
+                      val1: index + 1,
+                    })}
                 </span>
-                <MaterialReferenceLabel reference={attachment.materialAnalysis} />
+                <MaterialReferenceLabel
+                  reference={attachment.materialAnalysis}
+                />
               </>
             );
 
@@ -639,7 +678,9 @@ const Composer = ({
               >
                 <div
                   className={classNames(style.composerAttachment, {
-                    [promptStyles.materialReferenceAttachment]: Boolean(attachment.materialAnalysis),
+                    [promptStyles.materialReferenceAttachment]: Boolean(
+                      attachment.materialAnalysis,
+                    ),
                     [style.composerAttachmentError]:
                       attachment.status === 'error',
                   })}
@@ -743,6 +784,7 @@ const Composer = ({
                 projectId={projectId}
                 onLocalFilesSelect={() => fileInputRef.current?.click()}
                 onProjectFileSelect={selectProjectFile}
+                onFeishuConversationSelect={selectFeishuConversation}
                 mentionQuery={projectMention?.query}
                 onMentionClose={() => setProjectMention(undefined)}
               />
@@ -827,9 +869,19 @@ const Composer = ({
             {messageLength}/{maxLength}
           </span>
         ) : null}
-        {projectId && <FeishuSupplementEntry projectId={projectId} disabled={disabled || submitting}
-          assetIds={attachments.filter(attachment => attachment.assetId && String(attachment.projectId) === projectId)
-            .map(attachment => attachment.assetId as number | string)} />}
+        {projectId && (
+          <FeishuSupplementEntry
+            projectId={projectId}
+            disabled={disabled || submitting}
+            assetIds={attachments
+              .filter(
+                attachment =>
+                  attachment.assetId &&
+                  String(attachment.projectId) === projectId,
+              )
+              .map(attachment => attachment.assetId as number | string)}
+          />
+        )}
         <button
           className={classNames(style.sendButton, {
             [style.sendButtonActive]: canSubmit,
