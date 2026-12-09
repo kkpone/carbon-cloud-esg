@@ -890,4 +890,29 @@ export default {
   phase1ValidRate: '有效率',
   phase1FilteredInvalid: '已過濾無效',
   phase1ViewMatrixTabBtn: '查看重要性矩陣',
+  phase1AnalysisDescLabel: '分析描述',
+  phase1RemoveTopicBtn: '移除',
+  phase1AddTabCatalog: '從議題庫選擇',
+  phase1AddTabCustom: '自定義新增',
+  phase1CatalogAll: '全部推薦',
+  phase1CatalogListing: '上市要求議題',
+  phase1CatalogIndustry: '行業議題',
+  phase1AlreadyAddedTag: '已納入',
+  phase1SelectAtLeastOneCatalogTopic: '請至少選擇一個議題',
+  phase1CatalogAddedTip: '已添加 {val1} 項議題',
+  phase1Scale5: '5分制',
+  phase1Scale10: '10分制',
+  phase1SurveyScoreSectionTitle:
+    '議題重要性評分項（1=非常不重要，{val1}=非常重要；共 {val2} 題）',
+  phase1SurveyTopicHeading: '【議題 {val1}：{val2}】',
+  phase1SurveyDefPrefix: '議題定義：',
+  phase1SurveyPromptImpact:
+    '您認為公司在該議題上的表現對環境和社會的影響程度如何？',
+  phase1SurveyPromptFinancial:
+    '您認為該議題帶來的風險與機遇對公司成本、訂單及經營業績的影響程度如何？',
+  phase1SurveyPromptStakeholder:
+    '您認為公司在該議題上的表現對利益相關方的重要性程度如何？',
+  phase1SurveyPromptBusiness:
+    '您認為該議題對公司業務運營及長期發展的重要性程度如何？',
+  phase1ViewResultBtn: '查看分析結果',
 };

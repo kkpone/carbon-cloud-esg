@@ -929,4 +929,29 @@ export default {
   phase1ValidRate: 'Valid Rate',
   phase1FilteredInvalid: 'Filtered Out',
   phase1ViewMatrixTabBtn: 'View Matrix',
+  phase1AnalysisDescLabel: 'Description',
+  phase1RemoveTopicBtn: 'Remove',
+  phase1AddTabCatalog: 'Select from Catalog',
+  phase1AddTabCustom: 'Custom Topic',
+  phase1CatalogAll: 'All Recommended',
+  phase1CatalogListing: 'Listing Mandatory',
+  phase1CatalogIndustry: 'Industry Topics',
+  phase1AlreadyAddedTag: 'Added',
+  phase1SelectAtLeastOneCatalogTopic: 'Please select at least one topic',
+  phase1CatalogAddedTip: 'Added {val1} topics',
+  phase1Scale5: '5-Point',
+  phase1Scale10: '10-Point',
+  phase1SurveyScoreSectionTitle:
+    'Topic Rating Items (1=Not Important, {val1}=Very Important; {val2} items)',
+  phase1SurveyTopicHeading: '[Topic {val1}: {val2}]',
+  phase1SurveyDefPrefix: 'Definition: ',
+  phase1SurveyPromptImpact:
+    'How significant is the company impact on the environment and society on this topic?',
+  phase1SurveyPromptFinancial:
+    'How significant are the risks and opportunities of this topic on costs, orders, and financial performance?',
+  phase1SurveyPromptStakeholder:
+    'How important is the company performance on this topic to stakeholders?',
+  phase1SurveyPromptBusiness:
+    'How important is this topic to business operations and long-term growth?',
+  phase1ViewResultBtn: 'View Analysis Result',
 };

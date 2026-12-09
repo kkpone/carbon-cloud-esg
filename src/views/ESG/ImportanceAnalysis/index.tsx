@@ -222,6 +222,22 @@ const ImportanceAnalysis: FC = () => {
               </Button>
               <Button
                 type='link'
+                onClick={() =>
+                  history.push(
+                    resolveEsgRoute(
+                      `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
+                        ':id',
+                        String(id),
+                      )}?step=matrix`,
+                      location.pathname,
+                    ),
+                  )
+                }
+              >
+                {I18N.esg.phase1ViewResultBtn}
+              </Button>
+              <Button
+                type='link'
                 danger
                 onClick={() => {
                   modal.confirm({

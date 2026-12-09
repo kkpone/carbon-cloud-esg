@@ -3,13 +3,16 @@ import I18N from '@src/lang/I18N';
 import {
   App,
   Button,
+  Checkbox,
+  Empty,
   Form,
   Input,
   Modal,
+  Segmented,
   Select,
   Space,
-  Switch,
   Table,
+  Tabs,
   Tag,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -20,6 +23,10 @@ import { Toast } from '@/utils';
 import styles from './index.module.less';
 import { buildCandidateTopicsByMarket } from '../../phase1/mockService';
 import { LISTING_RULES } from '../../phase1/rules';
+import {
+  CatalogTopicTemplate,
+  getCatalogTopicsForMarket,
+} from '../../phase1/topicCatalog';
 import {
   Phase1AnalysisProject,
   Phase1TopicItem,
@@ -49,6 +56,9 @@ const getSourceLabel = (source: TopicSourceTag): string => {
   return map[source];
 };
 
+const renumberTopics = (topics: Phase1TopicItem[]): Phase1TopicItem[] =>
+  topics.map((item, idx) => ({ ...item, orderNum: idx + 1 }));
+
 export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   project,
   onChange,
@@ -57,7 +67,17 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   const [pillarFilter, setPillarFilter] = useState<TopicPillar | 'ALL'>('ALL');
   const [keyword, setKeyword] = useState('');
   const [aggregating, setAggregating] = useState(false);
+
   const [addOpen, setAddOpen] = useState(false);
+  const [addTab, setAddTab] = useState<'catalog' | 'custom'>('catalog');
+  const [catalogCategory, setCatalogCategory] = useState<
+    'all' | 'listing_mandatory' | 'industry'
+  >('all');
+  const [catalogKeyword, setCatalogKeyword] = useState('');
+  const [selectedCatalogCodes, setSelectedCatalogCodes] = useState<string[]>(
+    [],
+  );
+
   const [form] = Form.useForm<{
     name: string;
     pillar: TopicPillar;
@@ -66,9 +86,14 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
 
   const ruleSpec = LISTING_RULES[project.listingMarket];
 
+  const activeTopics = useMemo(
+    () => project.topics.filter(t => t.enabled),
+    [project.topics],
+  );
+
   const filteredTopics = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
-    return project.topics.filter(t => {
+    return activeTopics.filter(t => {
       const matchPillar = pillarFilter === 'ALL' || t.pillar === pillarFilter;
       const matchKw =
         !kw ||
@@ -76,31 +101,53 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
         t.definition.toLowerCase().includes(kw);
       return matchPillar && matchKw;
     });
-  }, [project.topics, pillarFilter, keyword]);
+  }, [activeTopics, pillarFilter, keyword]);
 
-  const handleToggleEnabled = (topic: Phase1TopicItem, enabled: boolean) => {
-    const apply = () => {
-      onChange({
-        ...project,
-        topics: project.topics.map(item =>
-          item.id === topic.id ? { ...item, enabled } : item,
-        ),
-      });
+  const existingKeys = useMemo(() => {
+    const codes = new Set<string>();
+    const names = new Set<string>();
+    activeTopics.forEach(t => {
+      codes.add(t.code);
+      names.add(t.name.trim());
+    });
+    return { codes, names };
+  }, [activeTopics]);
+
+  const availableCatalog = useMemo(() => {
+    const marketCatalog = getCatalogTopicsForMarket(project.listingMarket);
+    const kw = catalogKeyword.trim().toLowerCase();
+    return marketCatalog.filter(item => {
+      const matchCat =
+        catalogCategory === 'all' || item.category === catalogCategory;
+      const matchKw =
+        !kw ||
+        item.name.toLowerCase().includes(kw) ||
+        item.definition.toLowerCase().includes(kw);
+      return matchCat && matchKw;
+    });
+  }, [project.listingMarket, catalogCategory, catalogKeyword]);
+
+  const isCatalogAlreadyAdded = (tpl: CatalogTopicTemplate) =>
+    existingKeys.codes.has(tpl.code) || existingKeys.names.has(tpl.name.trim());
+
+  const handleRemoveTopic = (topic: Phase1TopicItem) => {
+    const applyRemove = () => {
+      const nextTopics = renumberTopics(
+        project.topics.filter(item => item.id !== topic.id),
+      );
+      onChange({ ...project, topics: nextTopics });
     };
-    if (
-      !enabled &&
-      topic.isStatutoryBase &&
-      ruleSpec.requiresArticle7Explanation
-    ) {
+
+    if (topic.isStatutoryBase && ruleSpec.requiresArticle7Explanation) {
       modal.confirm({
         icon: null,
         title: I18N.esg.phase1StatutoryDisableTitle,
         content: I18N.esg.phase1StatutoryDisableDesc,
-        onOk: apply,
+        onOk: applyRemove,
       });
       return;
     }
-    apply();
+    applyRemove();
   };
 
   const handleAiRegenerate = () => {
@@ -108,9 +155,11 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     setTimeout(() => {
       onChange({
         ...project,
-        topics: buildCandidateTopicsByMarket(
-          project.listingMarket,
-          project.nonSurveyStrategy,
+        topics: renumberTopics(
+          buildCandidateTopicsByMarket(
+            project.listingMarket,
+            project.nonSurveyStrategy,
+          ),
         ),
       });
       setAggregating(false);
@@ -118,7 +167,64 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     }, 350);
   };
 
-  const handleAddTopic = async () => {
+  const openAddModal = () => {
+    setAddTab('catalog');
+    setCatalogCategory('all');
+    setCatalogKeyword('');
+    setSelectedCatalogCodes([]);
+    form.resetFields();
+    setAddOpen(true);
+  };
+
+  const handleConfirmAdd = async () => {
+    if (addTab === 'catalog') {
+      if (selectedCatalogCodes.length === 0) {
+        Toast('warn', I18N.esg.phase1SelectAtLeastOneCatalogTopic);
+        return;
+      }
+      const catalogList = getCatalogTopicsForMarket(project.listingMarket);
+      const picked = catalogList.filter(
+        item =>
+          selectedCatalogCodes.includes(item.code) &&
+          !isCatalogAlreadyAdded(item),
+      );
+      if (picked.length === 0) {
+        setAddOpen(false);
+        return;
+      }
+      const addedItems: Phase1TopicItem[] = picked.map((tpl, idx) => ({
+        id: `mat-cat-${Date.now()}-${idx}`,
+        code: tpl.code,
+        orderNum: project.topics.length + idx + 1,
+        name: tpl.name,
+        nameEn: tpl.nameEn,
+        pillar: tpl.pillar,
+        enabled: true,
+        isStatutoryBase: tpl.isStatutoryBase,
+        sourceTags: tpl.sourceTags,
+        impactBoundary: tpl.impactBoundary,
+        definition: tpl.definition,
+        definitionEn: tpl.definitionEn,
+        iroSummary: tpl.iroSummary,
+        financialScore: 3.6,
+        impactScore: 3.6,
+        initialFinancialScore: 3.6,
+        initialImpactScore: 3.6,
+      }));
+      onChange({
+        ...project,
+        topics: renumberTopics([...project.topics, ...addedItems]),
+      });
+      setAddOpen(false);
+      Toast(
+        'success',
+        I18N.template(I18N.esg.phase1CatalogAddedTip, {
+          val1: String(addedItems.length),
+        }),
+      );
+      return;
+    }
+
     const values = await form.validateFields();
     const nextOrder = project.topics.length + 1;
     const newTopic: Phase1TopicItem = {
@@ -142,29 +248,18 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     };
     onChange({
       ...project,
-      topics: [...project.topics, newTopic],
+      topics: renumberTopics([...project.topics, newTopic]),
     });
     setAddOpen(false);
     form.resetFields();
+    Toast('success', I18N.esg.phase1CustomTopicAddedTip);
   };
 
   const columns: ColumnsType<Phase1TopicItem> = [
     {
-      title: I18N.esg.phase1ColEnable,
-      dataIndex: 'enabled',
-      width: 72,
-      render: (_, record) => (
-        <Switch
-          size='small'
-          checked={record.enabled}
-          onChange={checked => handleToggleEnabled(record, checked)}
-        />
-      ),
-    },
-    {
       title: I18N.esg.topicName,
       dataIndex: 'name',
-      width: 240,
+      width: 260,
       render: (_, record) => (
         <div className={styles.nameCell}>
           <span
@@ -230,6 +325,22 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
         />
       ),
     },
+    {
+      title: I18N.carbonFootprint.operation,
+      key: 'action',
+      width: 84,
+      fixed: 'right',
+      render: (_, record) => (
+        <Button
+          type='link'
+          danger
+          className={styles.removeBtn}
+          onClick={() => handleRemoveTopic(record)}
+        >
+          {I18N.esg.phase1RemoveTopicBtn}
+        </Button>
+      ),
+    },
   ];
 
   return (
@@ -263,7 +374,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
           >
             {I18N.esg.phase1AiAggregateBtn}
           </Button>
-          <Button icon={<PlusOutlined />} onClick={() => setAddOpen(true)}>
+          <Button icon={<PlusOutlined />} onClick={openAddModal}>
             {I18N.esg.phase1AddCustomTopicBtn}
           </Button>
         </Space>
@@ -279,42 +390,169 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
 
       <Modal
         open={addOpen}
+        width={680}
         title={I18N.esg.phase1AddCustomTopicBtn}
         onCancel={() => setAddOpen(false)}
-        onOk={handleAddTopic}
+        onOk={handleConfirmAdd}
       >
-        <Form form={form} layout='vertical' initialValues={{ pillar: 'E' }}>
-          <Form.Item
-            name='name'
-            label={I18N.esg.topicName}
-            rules={[
-              { required: true, message: I18N.esg.phase1TopicNameRequired },
-            ]}
-          >
-            <Input placeholder={I18N.esg.phase1TopicNamePlaceholder} />
-          </Form.Item>
-          <Form.Item name='pillar' label={I18N.esg.phase1PillarLabel}>
-            <Select
-              options={[
-                { value: 'E', label: I18N.esg.environment },
-                { value: 'S', label: I18N.esg.society },
-                { value: 'G', label: I18N.esg.governance },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            name='definition'
-            label={I18N.esg.phase1ColDefinition}
-            rules={[
-              { required: true, message: I18N.esg.phase1DefinitionRequired },
-            ]}
-          >
-            <Input.TextArea
-              rows={3}
-              placeholder={I18N.esg.phase1DefinitionPlaceholder}
-            />
-          </Form.Item>
-        </Form>
+        <Tabs
+          activeKey={addTab}
+          onChange={key => setAddTab(key as 'catalog' | 'custom')}
+          items={[
+            {
+              key: 'catalog',
+              label: I18N.esg.phase1AddTabCatalog,
+              children: (
+                <div className={styles.catalogWrap}>
+                  <div className={styles.catalogFilterRow}>
+                    <Segmented
+                      size='small'
+                      value={catalogCategory}
+                      options={[
+                        {
+                          value: 'all',
+                          label: I18N.esg.phase1CatalogAll,
+                        },
+                        {
+                          value: 'listing_mandatory',
+                          label: I18N.esg.phase1CatalogListing,
+                        },
+                        {
+                          value: 'industry',
+                          label: I18N.esg.phase1CatalogIndustry,
+                        },
+                      ]}
+                      onChange={val =>
+                        setCatalogCategory(
+                          val as 'all' | 'listing_mandatory' | 'industry',
+                        )
+                      }
+                    />
+                    <Input.Search
+                      allowClear
+                      size='small'
+                      placeholder={I18N.esg.phase1SearchTopicPlaceholder}
+                      value={catalogKeyword}
+                      style={{ width: 200 }}
+                      onChange={e => setCatalogKeyword(e.target.value)}
+                    />
+                  </div>
+                  <div className={styles.catalogList}>
+                    {availableCatalog.length === 0 ? (
+                      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+                    ) : (
+                      availableCatalog.map(tpl => {
+                        const alreadyAdded = isCatalogAlreadyAdded(tpl);
+                        const checked =
+                          alreadyAdded ||
+                          selectedCatalogCodes.includes(tpl.code);
+                        return (
+                          <div
+                            key={tpl.code}
+                            className={styles.catalogItem}
+                            onClick={() => {
+                              if (alreadyAdded) return;
+                              setSelectedCatalogCodes(prev =>
+                                prev.includes(tpl.code)
+                                  ? prev.filter(c => c !== tpl.code)
+                                  : [...prev, tpl.code],
+                              );
+                            }}
+                          >
+                            <Checkbox
+                              checked={checked}
+                              disabled={alreadyAdded}
+                            />
+                            <div className={styles.catalogItemBody}>
+                              <div className={styles.catalogItemTop}>
+                                <span
+                                  className={styles.pillarDot}
+                                  style={{
+                                    background: PILLAR_COLOR[tpl.pillar],
+                                  }}
+                                >
+                                  {tpl.pillar}
+                                </span>
+                                <span className={styles.catalogName}>
+                                  {tpl.name}
+                                </span>
+                                <Tag
+                                  color={
+                                    tpl.category === 'listing_mandatory'
+                                      ? 'green'
+                                      : 'blue'
+                                  }
+                                >
+                                  {tpl.category === 'listing_mandatory'
+                                    ? I18N.esg.phase1CatalogListing
+                                    : I18N.esg.phase1CatalogIndustry}
+                                </Tag>
+                                {alreadyAdded && (
+                                  <Tag>{I18N.esg.phase1AlreadyAddedTag}</Tag>
+                                )}
+                              </div>
+                              <div className={styles.catalogDef}>
+                                {tpl.definition}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: 'custom',
+              label: I18N.esg.phase1AddTabCustom,
+              children: (
+                <Form
+                  form={form}
+                  layout='vertical'
+                  initialValues={{ pillar: 'E' }}
+                >
+                  <Form.Item
+                    name='name'
+                    label={I18N.esg.topicName}
+                    rules={[
+                      {
+                        required: true,
+                        message: I18N.esg.phase1TopicNameRequired,
+                      },
+                    ]}
+                  >
+                    <Input placeholder={I18N.esg.phase1TopicNamePlaceholder} />
+                  </Form.Item>
+                  <Form.Item name='pillar' label={I18N.esg.phase1PillarLabel}>
+                    <Select
+                      options={[
+                        { value: 'E', label: I18N.esg.environment },
+                        { value: 'S', label: I18N.esg.society },
+                        { value: 'G', label: I18N.esg.governance },
+                      ]}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    name='definition'
+                    label={I18N.esg.phase1ColDefinition}
+                    rules={[
+                      {
+                        required: true,
+                        message: I18N.esg.phase1DefinitionRequired,
+                      },
+                    ]}
+                  >
+                    <Input.TextArea
+                      rows={3}
+                      placeholder={I18N.esg.phase1DefinitionPlaceholder}
+                    />
+                  </Form.Item>
+                </Form>
+              ),
+            },
+          ]}
+        />
       </Modal>
     </div>
   );
