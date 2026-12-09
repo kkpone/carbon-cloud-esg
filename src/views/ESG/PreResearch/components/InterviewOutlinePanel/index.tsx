@@ -6,7 +6,6 @@ import {
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
-  Alert,
   Button,
   Card,
   Empty,
@@ -66,18 +65,6 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
 
   const handleClickAiGenerate = () => {
     if (!onGenerate) return;
-    if (hasExistingQuestions) {
-      Modal.confirm({
-        title: I18N.esg.preResearchInterviewRegenerateConfirmTitle,
-        content: I18N.esg.preResearchInterviewRegenerateConfirmContent,
-        okText: I18N.common.actions.confirm,
-        cancelText: I18N.common.actions.cancel,
-        onOk: () => {
-          openPromptModal();
-        },
-      });
-      return;
-    }
     openPromptModal();
   };
 
@@ -85,6 +72,19 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
     const trimmed = promptDraft.trim();
     if (!trimmed) {
       Toast('warn', I18N.esg.preResearchInterviewPromptEmptyWarn);
+      return;
+    }
+    if (hasExistingQuestions) {
+      Modal.confirm({
+        title: I18N.esg.preResearchInterviewRegenerateConfirmTitle,
+        content: I18N.esg.preResearchInterviewRegenerateConfirmContent,
+        okText: I18N.common.actions.confirm,
+        cancelText: I18N.common.actions.cancel,
+        onOk: () => {
+          setPromptModalOpen(false);
+          onGenerate?.(trimmed);
+        },
+      });
       return;
     }
     setPromptModalOpen(false);
@@ -152,13 +152,13 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
     {
       title: I18N.esg.preResearchQuestionCol,
       dataIndex: 'main_question',
-      width: 380,
+      width: 440,
       render: (_, record) =>
         onChange ? (
           <Input.TextArea
             className={styles.editableTextarea}
             value={record.main_question}
-            autoSize={{ minRows: 2, maxRows: 6 }}
+            autoSize={{ minRows: 5, maxRows: 12 }}
             placeholder={I18N.esg.preResearchInterviewQuestionPlaceholder}
             onChange={e =>
               handleUpdateQuestion(record.question_id, {
@@ -304,13 +304,6 @@ export const InterviewOutlinePanel: FC<IInterviewOutlinePanelProps> = ({
         destroyOnClose
       >
         <div className={styles.promptModalBody}>
-          {hasExistingQuestions && (
-            <Alert
-              type='warning'
-              showIcon
-              message={I18N.esg.preResearchInterviewOverwriteAlert}
-            />
-          )}
           <div className={styles.promptHeader}>
             <span className={styles.promptLabel}>
               {I18N.esg.preResearchInterviewPromptLabel}

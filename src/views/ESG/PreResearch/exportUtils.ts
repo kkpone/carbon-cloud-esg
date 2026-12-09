@@ -206,7 +206,7 @@ const renderDepartmentInterviewHtml = (
         <td><strong>${escapeHtml(q.esg_topic)}</strong><br/>${escapeHtml(
         q.question_origin,
       )}</td>
-        <td>${escapeHtml(q.main_question)}</td>
+        <td>${escapeHtml(q.main_question).replace(/\n/g, '<br/>')}</td>
         <td>${q.expected_materials.map(m => escapeHtml(m)).join('<br/>')}</td>
       </tr>`,
     )
