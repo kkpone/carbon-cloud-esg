@@ -41,7 +41,14 @@ export type FeishuGroup = {
   responsibleOpenId?: string;
   ownerMatchStatus?: string;
   ownerTransferStatus?: string;
-  status: 'PENDING' | 'CREATING' | 'CREATE_UNKNOWN' | 'VERIFY_PENDING' | 'ACTIVE' | 'PAUSED' | 'UNBOUND';
+  status:
+    | 'PENDING'
+    | 'CREATING'
+    | 'CREATE_UNKNOWN'
+    | 'VERIFY_PENDING'
+    | 'ACTIVE'
+    | 'PAUSED'
+    | 'UNBOUND';
   version: number;
   chatId?: string;
   createTime: string;
@@ -86,12 +93,31 @@ type Response<T> = { code: number; msg?: string; data: T };
  * @property cancelRequested 已受理停止请求，只有 dispatchStatus=CANCELLED 才确认执行已停止
  */
 export type FeishuReceipt = {
-  receiptId: string; messageId: string; fileName?: string; messageType: string;
-  content: string; assetId?: number | string; status: string; errorCode?: string; sentAt: string;
-  dispatchStatus?: string; materialStatus?: string; materialReason?: string; replyStatus?: string; replyText?: string;
-  batchReceiptId?: string; receivedAt?: string; batchClosesAt?: string; analysisStatus?: string;
+  receiptId: string;
+  messageId: string;
+  fileName?: string;
+  messageType: string;
+  content: string;
+  assetId?: number | string;
+  status: string;
+  errorCode?: string;
+  sentAt: string;
+  senderName?: string | null;
+  senderOpenId?: string;
+  dispatchStatus?: string;
+  materialStatus?: string;
+  materialReason?: string;
+  replyStatus?: string;
+  replyText?: string;
+  batchReceiptId?: string;
+  receivedAt?: string;
+  batchClosesAt?: string;
+  analysisStatus?: string;
   cancelRequested?: boolean;
-  analysisJobId?: string; admissionStatus?: string; admittedAnalysisJobId?: string; profileStatus?: string;
+  analysisJobId?: string;
+  admissionStatus?: string;
+  admittedAnalysisJobId?: string;
+  profileStatus?: string;
   /** 服务端判断是否可人工确认；提交时仍重新检查固定解析版本。 */
   canAdmit?: boolean;
 };
@@ -107,8 +133,13 @@ export type FeishuReceipt = {
  * @property createTime 请求登记时间
  */
 export type FeishuSupplement = {
-  requestId: string; bindingId: string; sourceSessionId: string; text: string;
-  status: 'DRAFT' | 'PENDING' | 'SENT' | 'SEND_UNKNOWN'; messageId?: string; createTime: string;
+  requestId: string;
+  bindingId: string;
+  sourceSessionId: string;
+  text: string;
+  status: 'DRAFT' | 'PENDING' | 'SENT' | 'SEND_UNKNOWN';
+  messageId?: string;
+  createTime: string;
 };
 
 /**
@@ -121,14 +152,24 @@ export type FeishuSupplement = {
  * @property confirmed 明确确认标记，固定为 true
  */
 export type SupplementRequest = {
-  clientRequestId: string; bindingId: string; sourceSessionId: string;
-  assetIds: (number | string)[]; text: string; confirmed: true;
+  clientRequestId: string;
+  bindingId: string;
+  sourceSessionId: string;
+  assetIds: (number | string)[];
+  text: string;
+  confirmed: true;
 };
 
 /** 查询入口开通及配置状态；切换项目时可取消过期请求。 */
-export const fetchFeishuCapability = async (projectId: string, signal: AbortSignal) => {
+export const fetchFeishuCapability = async (
+  projectId: string,
+  signal: AbortSignal,
+) => {
   const response = await request<Response<FeishuCapability>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/capability`, signal,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/capability`,
+    signal,
   });
   if (response.data.code !== 200 || !response.data.data) {
     throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
@@ -137,9 +178,13 @@ export const fetchFeishuCapability = async (projectId: string, signal: AbortSign
 };
 
 /** 查询项目群绑定，以实际状态决定可发送或可恢复的操作。 */
-export const fetchFeishuGroups = async (projectId: string, signal?: AbortSignal) => {
+export const fetchFeishuGroups = async (
+  projectId: string,
+  signal?: AbortSignal,
+) => {
   const response = await request<Response<FeishuGroup[]>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups`, signal,
+    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups`,
+    signal,
   });
   if (response.data.code !== 200 || !Array.isArray(response.data.data)) {
     throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
@@ -148,9 +193,14 @@ export const fetchFeishuGroups = async (projectId: string, signal?: AbortSignal)
 };
 
 /** 提交已固定的建群意图，未知结果不生成新请求键。 */
-export const createFeishuGroup = async (projectId: string, data: CreateGroup) => {
+export const createFeishuGroup = async (
+  projectId: string,
+  data: CreateGroup,
+) => {
   const response = await request<Response<FeishuGroup>>({
-    method: 'POST', url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups`, data,
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups`,
+    data,
   });
   if (response.data.code !== 200 || !response.data.data?.bindingId) {
     throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
@@ -160,11 +210,15 @@ export const createFeishuGroup = async (projectId: string, data: CreateGroup) =>
 
 /** 携带当前版本暂停、恢复、解绑或核对原群，避免旧页面覆盖状态。 */
 export const changeFeishuGroup = async (
-  projectId: string, group: FeishuGroup, action: 'pause' | 'resume' | 'unbind' | 'recover',
+  projectId: string,
+  group: FeishuGroup,
+  action: 'pause' | 'resume' | 'unbind' | 'recover',
 ) => {
   const response = await request<Response<FeishuGroup>>({
     method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(group.bindingId)}/${action}`,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(group.bindingId)}/${action}`,
     data: { version: group.version },
   });
   if (response.data.code !== 200 || !response.data.data?.bindingId) {
@@ -174,77 +228,144 @@ export const changeFeishuGroup = async (
 };
 
 /** 查询群收件记录，分别展示归档、分析及回复结果。 */
-export const fetchFeishuReceipts = async (projectId: string, bindingId: string, signal?: AbortSignal,
-  filters?: { offset: number; limit: number; filter: string }) => {
+export const fetchFeishuReceipts = async (
+  projectId: string,
+  bindingId: string,
+  signal?: AbortSignal,
+  filters?: { offset: number; limit: number; filter: string },
+) => {
   const response = await request<Response<FeishuReceipt[]>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/receipts`, signal, params: filters,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(bindingId)}/receipts`,
+    signal,
+    params: filters,
   });
-  if (response.data.code !== 200 || !Array.isArray(response.data.data)) throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
+  if (response.data.code !== 200 || !Array.isArray(response.data.data))
+    throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
   return response.data.data;
 };
 
 /** 重试原附件归档，不直接重新发起 Agent 分析。 */
-export const retryFeishuReceipt = async (projectId: string, bindingId: string, receiptId: string) => {
-  const response = await request<Response<FeishuReceipt>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/receipts/${encodeURIComponent(receiptId)}/retry`,
+export const retryFeishuReceipt = async (
+  projectId: string,
+  bindingId: string,
+  receiptId: string,
+) => {
+  const response = await request<Response<FeishuReceipt>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(
+      bindingId,
+    )}/receipts/${encodeURIComponent(receiptId)}/retry`,
   });
-  if (response.data.code !== 200 || !response.data.data?.receiptId) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !response.data.data?.receiptId)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
 /** 发送预览确认后的文字；响应仍须检查 SENT 或 SEND_UNKNOWN。 */
-export const sendFeishuSupplement = async (projectId: string, data: SupplementRequest) => {
-  const response = await request<Response<FeishuSupplement>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/supplements`, data,
+export const sendFeishuSupplement = async (
+  projectId: string,
+  data: SupplementRequest,
+) => {
+  const response = await request<Response<FeishuSupplement>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/supplements`,
+    data,
   });
-  if (response.data.code !== 200 || !response.data.data?.requestId) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !response.data.data?.requestId)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
 /** 查询当前会话的补充草稿和发送记录。 */
-export const fetchFeishuSupplements = async (projectId: string, sessionId: string, signal?: AbortSignal) => {
+export const fetchFeishuSupplements = async (
+  projectId: string,
+  sessionId: string,
+  signal?: AbortSignal,
+) => {
   const response = await request<Response<FeishuSupplement[]>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/supplements`, params: { sessionId }, signal,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/supplements`,
+    params: { sessionId },
+    signal,
   });
-  if (response.data.code !== 200 || !Array.isArray(response.data.data)) throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
+  if (response.data.code !== 200 || !Array.isArray(response.data.data))
+    throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
   return response.data.data;
 };
 
 /** 读取明确引用该请求的群回复，不自动关联普通聊天。 */
-export const fetchFeishuReplies = async (projectId: string, requestId: string, signal?: AbortSignal) => {
+export const fetchFeishuReplies = async (
+  projectId: string,
+  requestId: string,
+  signal?: AbortSignal,
+) => {
   const response = await request<Response<FeishuReceipt[]>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/supplements/${encodeURIComponent(requestId)}/replies`, signal,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/supplements/${encodeURIComponent(requestId)}/replies`,
+    signal,
   });
-  if (response.data.code !== 200 || !Array.isArray(response.data.data)) throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
+  if (response.data.code !== 200 || !Array.isArray(response.data.data))
+    throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
   return response.data.data;
 };
 
 /** 按已保存请求恢复发送，服务端沿用原目标、正文和去重标识。 */
-export const recoverFeishuSupplement = async (projectId: string, requestId: string) => {
-  const response = await request<Response<FeishuSupplement>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/supplements/${encodeURIComponent(requestId)}/recover`,
+export const recoverFeishuSupplement = async (
+  projectId: string,
+  requestId: string,
+) => {
+  const response = await request<Response<FeishuSupplement>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/supplements/${encodeURIComponent(requestId)}/recover`,
   });
-  if (response.data.code !== 200 || !response.data.data?.requestId) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !response.data.data?.requestId)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
 /** 确认草稿的最终文字后发送，不能修改已确认的请求。 */
-export const confirmFeishuDraft = async (projectId: string, requestId: string, text: string) => {
-  const response = await request<Response<FeishuSupplement>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/supplements/${encodeURIComponent(requestId)}/confirm`,
+export const confirmFeishuDraft = async (
+  projectId: string,
+  requestId: string,
+  text: string,
+) => {
+  const response = await request<Response<FeishuSupplement>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/supplements/${encodeURIComponent(requestId)}/confirm`,
     data: { text, confirmed: true },
   });
-  if (response.data.code !== 200 || !response.data.data?.requestId) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !response.data.data?.requestId)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
 /** 携带当前群版本更新名称和描述，不操作群成员。 */
-export const updateFeishuGroup = async (projectId: string, group: FeishuGroup, values: { name: string; description?: string }) => {
-  const response = await request<Response<FeishuGroup>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(group.bindingId)}/update`,
+export const updateFeishuGroup = async (
+  projectId: string,
+  group: FeishuGroup,
+  values: { name: string; description?: string },
+) => {
+  const response = await request<Response<FeishuGroup>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(group.bindingId)}/update`,
     data: { ...values, version: group.version },
   });
-  if (response.data.code !== 200 || !response.data.data?.bindingId) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !response.data.data?.bindingId)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
@@ -260,35 +381,74 @@ export type FeishuClarification = {
   candidates: { candidateRef: string; summary: string }[];
   truncated: boolean;
   eventIds: string[];
-  sources: { receiptId: string; messageType: string; content?: string; fileName?: string; receivedAt: string }[];
+  sources: {
+    receiptId: string;
+    messageType: string;
+    content?: string;
+    fileName?: string;
+    receivedAt: string;
+  }[];
 };
 
 /** 查询本群待关联说明，不能把项目其他群的候选混入此列表。 */
-export const fetchFeishuClarifications = async (projectId: string, bindingId: string, signal?: AbortSignal) => {
+export const fetchFeishuClarifications = async (
+  projectId: string,
+  bindingId: string,
+  signal?: AbortSignal,
+) => {
   const response = await request<Response<FeishuClarification[]>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/clarifications`, signal,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(bindingId)}/clarifications`,
+    signal,
   });
-  if (response.data.code !== 200 || !Array.isArray(response.data.data)) throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
+  if (response.data.code !== 200 || !Array.isArray(response.data.data))
+    throw new Error(response.data.msg || I18N.feishuCollection.loadFailed);
   return response.data.data;
 };
 
 /** 明确选择后保存，目标版本变化时展示拒绝原因；声明新资料不建立历史关联。 */
-export const confirmFeishuClarification = async (projectId: string, bindingId: string, queryRef: string, data: {
-  candidateRef?: string; newMaterial: boolean; relation: 'supplement' | 'filter' | 'replacement'; reason: string;
-}) => {
-  const response = await request<Response<{ status: string; reason: string }>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/clarifications/${encodeURIComponent(queryRef)}/confirm`, data,
+export const confirmFeishuClarification = async (
+  projectId: string,
+  bindingId: string,
+  queryRef: string,
+  data: {
+    candidateRef?: string;
+    newMaterial: boolean;
+    relation: 'supplement' | 'filter' | 'replacement';
+    reason: string;
+  },
+) => {
+  const response = await request<Response<{ status: string; reason: string }>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(
+      bindingId,
+    )}/clarifications/${encodeURIComponent(queryRef)}/confirm`,
+    data,
   });
-  if (response.data.code !== 200 || !response.data.data) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !response.data.data)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
 /** 失效后显式重新查找，不修改旧候选；同一请求重试返回原新查询，不自动选中目标。 */
-export const refreshFeishuClarification = async (projectId: string, bindingId: string, queryRef: string) => {
-  const response = await request<Response<{ queryRef: string }>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/clarifications/${encodeURIComponent(queryRef)}/refresh`,
+export const refreshFeishuClarification = async (
+  projectId: string,
+  bindingId: string,
+  queryRef: string,
+) => {
+  const response = await request<Response<{ queryRef: string }>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(
+      bindingId,
+    )}/clarifications/${encodeURIComponent(queryRef)}/refresh`,
   });
-  if (response.data.code !== 200 || !response.data.data?.queryRef) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !response.data.data?.queryRef)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
@@ -302,37 +462,85 @@ export type FeishuNotificationReview = {
 };
 
 /** 最近二十条待核对通知，独立于文件归档和解析状态。 */
-export const fetchFeishuNotificationReviews = async (projectId: string, bindingId: string, signal?: AbortSignal) => {
+export const fetchFeishuNotificationReviews = async (
+  projectId: string,
+  bindingId: string,
+  signal?: AbortSignal,
+) => {
   const response = await request<Response<FeishuNotificationReview[]>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/notifications/review`, signal,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(bindingId)}/notifications/review`,
+    signal,
   });
-  if (response.data.code !== 200 || !Array.isArray(response.data.data)) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || !Array.isArray(response.data.data))
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
 /** 只读核对原群消息；无结果不触发发送或修改未知状态。 */
-export const fetchFeishuNotificationCandidates = async (projectId: string, bindingId: string, id: string) => {
+export const fetchFeishuNotificationCandidates = async (
+  projectId: string,
+  bindingId: string,
+  id: string,
+) => {
   const response = await request<Response<FeishuNotificationReview>>({
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/notifications/${encodeURIComponent(id)}/candidates`,
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(
+      bindingId,
+    )}/notifications/${encodeURIComponent(id)}/candidates`,
   });
-  if (response.data.code !== 200 || !response.data.data || !Array.isArray(response.data.data.candidates)) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (
+    response.data.code !== 200 ||
+    !response.data.data ||
+    !Array.isArray(response.data.data.candidates)
+  )
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
   return response.data.data;
 };
 
 /** 明确选择群内消息后补记原发送回执，不重新发送。 */
-export const confirmFeishuNotification = async (projectId: string, bindingId: string, id: string, messageId: string) => {
-  const response = await request<Response<boolean>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/notifications/${encodeURIComponent(id)}/confirm`,
+export const confirmFeishuNotification = async (
+  projectId: string,
+  bindingId: string,
+  id: string,
+  messageId: string,
+) => {
+  const response = await request<Response<boolean>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(
+      bindingId,
+    )}/notifications/${encodeURIComponent(id)}/confirm`,
     data: { messageId },
   });
-  if (response.data.code !== 200 || response.data.data !== true) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || response.data.data !== true)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
 };
 
 /** 人工接受固定的完整解析结果，仅入项目资料库，保留 Agent 原判断。 */
-export const admitFeishuReceipt = async (projectId: string, bindingId: string, receiptId: string, analysisJobId: string, reason: string) => {
-  const response = await request<Response<boolean>>({ method: 'POST',
-    url: `/ai/agent/projects/${encodeURIComponent(projectId)}/feishu/groups/${encodeURIComponent(bindingId)}/receipts/${encodeURIComponent(receiptId)}/admit`,
-    data: { analysisJobId, confirmed: true, reason: reason.trim() || undefined },
+export const admitFeishuReceipt = async (
+  projectId: string,
+  bindingId: string,
+  receiptId: string,
+  analysisJobId: string,
+  reason: string,
+) => {
+  const response = await request<Response<boolean>>({
+    method: 'POST',
+    url: `/ai/agent/projects/${encodeURIComponent(
+      projectId,
+    )}/feishu/groups/${encodeURIComponent(
+      bindingId,
+    )}/receipts/${encodeURIComponent(receiptId)}/admit`,
+    data: {
+      analysisJobId,
+      confirmed: true,
+      reason: reason.trim() || undefined,
+    },
   });
-  if (response.data.code !== 200 || response.data.data !== true) throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
+  if (response.data.code !== 200 || response.data.data !== true)
+    throw new Error(response.data.msg || I18N.feishuCollection.operationFailed);
 };

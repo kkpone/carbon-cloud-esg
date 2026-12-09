@@ -1,0 +1,20 @@
+.tableScroll { max-width: 100%; overflow-x: auto; }
+.table { width: 100%; min-width: 920px; table-layout: fixed; border-collapse: collapse; font-size: 12px;
+  th { background: #f7f9fa; text-align: left; font-weight: 500; padding: 15px 16px; }
+  td { padding: 16px; border-bottom: 1px solid #edf0f1; vertical-align: top; }
+  th:nth-child(1) { width: 20%; } th:nth-child(2) { width: 32%; } th:nth-child(3) { width: 24%; }
+  th:nth-child(4) { width: 11%; } th:nth-child(5) { width: 13%; }
+  tbody tr:hover { background: #f8fbfa; }
+}
+.groupCell { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere;
+  strong { font-weight: 500; color: #193438; }
+  small { display: block; color: #8b9598; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+}
+.messageBody { margin: 0; color: #193438; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.typeTag { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 10px; font-size: 11px; color: #5f7276; background: #f3f6f7; }
+.replyBody { margin: 0; color: #4b6164; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.muted { color: #8b9598; }
+.statusTag { display: inline-block; padding: 3px 9px; border-radius: 12px; white-space: nowrap; font-size: 11px; color: #38877d; background: #edf8f5; }
+.timeCell { color: #5f7276; white-space: nowrap; }
+.empty { margin: 56px 0; }
+.pagination { margin-top: 24px; text-align: right; }
