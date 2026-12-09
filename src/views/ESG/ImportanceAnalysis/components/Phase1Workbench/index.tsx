@@ -23,30 +23,29 @@ import {
 } from '../../phase1/types';
 import { resolveEsgRoute } from '../../../routeUtils';
 
-type LogicalStep = 'topics' | 'survey' | 'matrix';
+type DetailStep = 'topics' | 'survey';
 
 export const Phase1Workbench: FC = () => {
   const { id } = useParams<{ id: string }>();
   const history = useHistory();
   const location = useLocation();
   const [project, setProject] = useState<Phase1AnalysisProject | null>(null);
-  const [activeStep, setActiveStep] = useState<LogicalStep>('topics');
+  const [detailStep, setDetailStep] = useState<DetailStep>('topics');
+
+  const isResultView = useMemo(
+    () => new URLSearchParams(location.search).get('step') === 'matrix',
+    [location.search],
+  );
 
   useEffect(() => {
     if (!id) return;
     const found = getLocalPhase1ProjectById(id);
     setProject(found || null);
-    const params = new URLSearchParams(location.search);
-    const stepParam = params.get('step');
-    if (stepParam === 'matrix') {
-      setActiveStep('matrix');
-    } else if (
-      stepParam === 'survey' &&
-      found?.evaluationMode === 'questionnaire'
-    ) {
-      setActiveStep('survey');
+    const stepParam = new URLSearchParams(location.search).get('step');
+    if (stepParam === 'survey' && found?.evaluationMode === 'questionnaire') {
+      setDetailStep('survey');
     } else {
-      setActiveStep('topics');
+      setDetailStep('topics');
     }
   }, [id, location.search]);
 
@@ -55,24 +54,32 @@ export const Phase1Workbench: FC = () => {
     setProject(saved);
   };
 
-  const handleBack = () => {
+  const handleBackToList = () => {
     history.push(
       resolveEsgRoute(RouteMaps.ESGImportanceAnalysis, location.pathname),
     );
   };
 
-  const stepsConfig = useMemo<{ key: LogicalStep; title: string }[]>(() => {
-    if (!project) return [];
-    if (project.evaluationMode === 'questionnaire') {
-      return [
-        { key: 'topics', title: I18N.esg.phase1Step1Topics },
-        { key: 'survey', title: I18N.esg.phase1Step2Survey },
-        { key: 'matrix', title: I18N.esg.phase1Step3SurveyMatrix },
-      ];
+  const handleOpenResult = () => {
+    if (!project) return;
+    history.push(
+      resolveEsgRoute(
+        `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
+          ':id',
+          project.id,
+        )}?step=matrix`,
+        location.pathname,
+      ),
+    );
+  };
+
+  const detailSteps = useMemo<{ key: DetailStep; title: string }[]>(() => {
+    if (!project || project.evaluationMode !== 'questionnaire') {
+      return [];
     }
     return [
       { key: 'topics', title: I18N.esg.phase1Step1Topics },
-      { key: 'matrix', title: I18N.esg.phase1Step3DocMatrix },
+      { key: 'survey', title: I18N.esg.phase1Step2Survey },
     ];
   }, [project]);
 
@@ -80,17 +87,17 @@ export const Phase1Workbench: FC = () => {
     return (
       <div className={styles.emptyWrap}>
         <Empty description={I18N.esg.phase1ProjectNotFound} />
-        <Button onClick={handleBack}>{I18N.carbonFootprint.return}</Button>
+        <Button onClick={handleBackToList}>
+          {I18N.carbonFootprint.return}
+        </Button>
       </div>
     );
   }
 
   const currentIdx = Math.max(
     0,
-    stepsConfig.findIndex(item => item.key === activeStep),
+    detailSteps.findIndex(item => item.key === detailStep),
   );
-  const isFirst = currentIdx === 0;
-  const isLast = currentIdx === stepsConfig.length - 1;
 
   const handleModeChange = (mode: EvaluationModeType) => {
     const next: Phase1AnalysisProject = {
@@ -99,20 +106,8 @@ export const Phase1Workbench: FC = () => {
     };
     next.processStatement = buildAutoProcessStatement(next);
     persist(next);
-    if (mode === 'non_questionnaire' && activeStep === 'survey') {
-      setActiveStep('matrix');
-    }
-  };
-
-  const handleNext = () => {
-    if (currentIdx < stepsConfig.length - 1) {
-      setActiveStep(stepsConfig[currentIdx + 1].key);
-    }
-  };
-
-  const handlePrev = () => {
-    if (currentIdx > 0) {
-      setActiveStep(stepsConfig[currentIdx - 1].key);
+    if (mode === 'non_questionnaire' && detailStep === 'survey') {
+      setDetailStep('topics');
     }
   };
 
@@ -120,7 +115,7 @@ export const Phase1Workbench: FC = () => {
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <div className={styles.backBtn} onClick={handleBack}>
+          <div className={styles.backBtn} onClick={handleBackToList}>
             <IconFont className={styles.backIcon} type='icon-icon-shangyiye' />
           </div>
           <div className={styles.projectTitle} title={project.name}>
@@ -166,46 +161,66 @@ export const Phase1Workbench: FC = () => {
         </Space>
       </div>
 
-      <div className={styles.stepsBar}>
-        <Steps
-          size='small'
-          current={currentIdx}
-          className={styles.stepsInner}
-          items={stepsConfig.map(item => ({ title: item.title }))}
-          onChange={idx => {
-            const target = stepsConfig[idx];
-            if (target) setActiveStep(target.key);
-          }}
-        />
-      </div>
+      {!isResultView && detailSteps.length > 0 && (
+        <div className={styles.stepsBar}>
+          <Steps
+            size='small'
+            current={currentIdx}
+            className={styles.stepsInner}
+            items={detailSteps.map(item => ({ title: item.title }))}
+            onChange={idx => {
+              const target = detailSteps[idx];
+              if (target) setDetailStep(target.key);
+            }}
+          />
+        </div>
+      )}
 
       <div className={styles.body}>
-        {activeStep === 'topics' && (
-          <CandidateTopicPool project={project} onChange={persist} />
-        )}
-        {activeStep === 'survey' && (
-          <SurveyConfigStep project={project} onChange={persist} />
-        )}
-        {activeStep === 'matrix' && (
+        {isResultView ? (
           <MatrixResultStep project={project} onChange={persist} />
+        ) : detailStep === 'survey' &&
+          project.evaluationMode === 'questionnaire' ? (
+          <SurveyConfigStep project={project} onChange={persist} />
+        ) : (
+          <CandidateTopicPool project={project} onChange={persist} />
         )}
       </div>
 
       <div className={styles.footer}>
-        {isFirst ? (
-          <Button onClick={handleBack}>{I18N.carbonFootprint.return}</Button>
-        ) : (
-          <Button onClick={handlePrev}>{I18N.esg.phase1PrevStepBtn}</Button>
-        )}
-        {!isLast && (
-          <Button type='primary' onClick={handleNext}>
-            {activeStep === 'topics' &&
-            project.evaluationMode === 'questionnaire'
-              ? I18N.esg.phase1NextToSurveyBtn
-              : activeStep === 'topics'
-              ? I18N.esg.phase1NextToDocMatrixBtn
-              : I18N.esg.phase1NextToResultMatrixBtn}
+        {isResultView ? (
+          <Button onClick={handleBackToList}>
+            {I18N.carbonFootprint.return}
           </Button>
+        ) : project.evaluationMode === 'questionnaire' &&
+          detailStep === 'topics' ? (
+          <>
+            <Button onClick={handleBackToList}>
+              {I18N.carbonFootprint.return}
+            </Button>
+            <Button type='primary' onClick={() => setDetailStep('survey')}>
+              {I18N.esg.phase1NextToSurveyBtn}
+            </Button>
+          </>
+        ) : project.evaluationMode === 'questionnaire' &&
+          detailStep === 'survey' ? (
+          <>
+            <Button onClick={() => setDetailStep('topics')}>
+              {I18N.esg.phase1PrevStepBtn}
+            </Button>
+            <Button type='primary' onClick={handleOpenResult}>
+              {I18N.esg.phase1ViewResultBtn}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button onClick={handleBackToList}>
+              {I18N.carbonFootprint.return}
+            </Button>
+            <Button type='primary' onClick={handleOpenResult}>
+              {I18N.esg.phase1ViewResultBtn}
+            </Button>
+          </>
         )}
       </div>
     </div>
