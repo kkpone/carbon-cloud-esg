@@ -128,7 +128,7 @@ export const Phase1Workbench: FC = () => {
           <Select
             size='small'
             value={project.listingMarket}
-            style={{ width: 170 }}
+            style={{ width: 240 }}
             options={[
               { value: 'a_share', label: I18N.esg.phase1MarketAShare },
               { value: 'hkex', label: I18N.esg.phase1MarketHkex },
