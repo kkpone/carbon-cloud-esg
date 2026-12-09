@@ -890,4 +890,29 @@ export default {
   phase1ValidRate: '有效率',
   phase1FilteredInvalid: '已过滤无效',
   phase1ViewMatrixTabBtn: '查看重要性矩阵',
+  phase1AnalysisDescLabel: '分析描述',
+  phase1RemoveTopicBtn: '移除',
+  phase1AddTabCatalog: '从议题库选择',
+  phase1AddTabCustom: '自定义新增',
+  phase1CatalogAll: '全部推荐',
+  phase1CatalogListing: '上市要求议题',
+  phase1CatalogIndustry: '行业议题',
+  phase1AlreadyAddedTag: '已纳入',
+  phase1SelectAtLeastOneCatalogTopic: '请至少选择一个议题',
+  phase1CatalogAddedTip: '已添加 {val1} 项议题',
+  phase1Scale5: '5分制',
+  phase1Scale10: '10分制',
+  phase1SurveyScoreSectionTitle:
+    '议题重要性评分项（1=非常不重要，{val1}=非常重要；共 {val2} 题）',
+  phase1SurveyTopicHeading: '【议题 {val1}：{val2}】',
+  phase1SurveyDefPrefix: '议题定义：',
+  phase1SurveyPromptImpact:
+    '您认为公司在该议题上的表现对环境和社会的影响程度如何？',
+  phase1SurveyPromptFinancial:
+    '您认为该议题带来的风险与机遇对公司成本、订单及经营业绩的影响程度如何？',
+  phase1SurveyPromptStakeholder:
+    '您认为公司在该议题上的表现对利益相关方的重要性程度如何？',
+  phase1SurveyPromptBusiness:
+    '您认为该议题对公司业务运营及长期发展的重要性程度如何？',
+  phase1ViewResultBtn: '查看分析结果',
 };

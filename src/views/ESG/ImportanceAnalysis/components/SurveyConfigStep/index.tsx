@@ -12,6 +12,7 @@ import {
   InputNumber,
   Modal,
   QRCode,
+  Segmented,
   Select,
   Space,
   Table,
@@ -27,7 +28,6 @@ import { copyToClipboard } from '@/utils/clipboard';
 
 import styles from './index.module.less';
 import { buildDefaultSurveyState } from '../../phase1/mockService';
-import { getAxisLabels } from '../../phase1/rules';
 import {
   Phase1AnalysisProject,
   SurveyRoleConfig,
@@ -52,7 +52,6 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
     () => project.topics.filter(t => t.enabled),
     [project.topics],
   );
-  const { xLabel, yLabel } = getAxisLabels(project.listingMarket);
 
   const survey: SurveyStepState =
     project.survey ||
@@ -61,6 +60,25 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
       project.year,
       enabledTopics.length,
     );
+
+  const isHkex = project.listingMarket === 'hkex';
+  const scoreValues = useMemo(
+    () => Array.from({ length: project.scoreScale }, (_, i) => i + 1),
+    [project.scoreScale],
+  );
+
+  const dim1Label = isHkex
+    ? I18N.esg.phase1AxisStakeholder
+    : I18N.esg.phase1AxisImpact;
+  const dim1Prompt = isHkex
+    ? I18N.esg.phase1SurveyPromptStakeholder
+    : I18N.esg.phase1SurveyPromptImpact;
+  const dim2Label = isHkex
+    ? I18N.esg.phase1AxisBusiness
+    : I18N.esg.phase1AxisFinancial;
+  const dim2Prompt = isHkex
+    ? I18N.esg.phase1SurveyPromptBusiness
+    : I18N.esg.phase1SurveyPromptFinancial;
 
   const updateSurvey = (patch: Partial<SurveyStepState>) => {
     onChange({
@@ -177,6 +195,20 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
           )}
         </Space>
         <Space>
+          <Segmented
+            size='small'
+            value={project.scoreScale}
+            options={[
+              { value: 5, label: I18N.esg.phase1Scale5 },
+              { value: 10, label: I18N.esg.phase1Scale10 },
+            ]}
+            onChange={val =>
+              onChange({
+                ...project,
+                scoreScale: Number(val) as 5 | 10,
+              })
+            }
+          />
           <Button
             icon={<SettingOutlined />}
             onClick={() => setWeightOpen(true)}
@@ -252,21 +284,66 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
       <div className={styles.block}>
         <div className={styles.labelRow}>
           <span className={styles.label}>
-            {I18N.template(I18N.esg.phase1SurveyTopicPreviewTitle, {
-              val1: String(enabledTopics.length),
+            {I18N.template(I18N.esg.phase1SurveyScoreSectionTitle, {
+              val1: String(project.scoreScale),
+              val2: String(enabledTopics.length),
             })}
-          </span>
-          <span className={styles.subText}>
-            {xLabel} / {yLabel}（1-{project.scoreScale}）
           </span>
         </div>
         <div className={styles.topicList}>
-          {enabledTopics.map(topic => (
+          {enabledTopics.map((topic, index) => (
             <div key={topic.id} className={styles.topicItem}>
-              <div className={styles.topicName}>
-                {topic.orderNum}. {topic.name}
+              <div className={styles.topicHeader}>
+                {I18N.template(I18N.esg.phase1SurveyTopicHeading, {
+                  val1: String(index + 1),
+                  val2: topic.name,
+                })}
               </div>
-              <div className={styles.topicDef}>{topic.definition}</div>
+              <div className={styles.topicDefRow}>
+                <span className={styles.topicDefPrefix}>
+                  {I18N.esg.phase1SurveyDefPrefix}
+                </span>
+                <Input.TextArea
+                  variant='borderless'
+                  autoSize={{ minRows: 1, maxRows: 3 }}
+                  className={styles.topicDefInput}
+                  value={topic.definition}
+                  onChange={e =>
+                    onChange({
+                      ...project,
+                      topics: project.topics.map(item =>
+                        item.id === topic.id
+                          ? { ...item, definition: e.target.value }
+                          : item,
+                      ),
+                    })
+                  }
+                />
+              </div>
+              <div className={styles.scoreRow}>
+                <span className={styles.scoreLabel}>
+                  • {dim1Label}：{dim1Prompt}
+                </span>
+                <div className={styles.scoreBoxes}>
+                  {scoreValues.map(score => (
+                    <span key={score} className={styles.scoreBox}>
+                      {score}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className={styles.scoreRow}>
+                <span className={styles.scoreLabel}>
+                  • {dim2Label}：{dim2Prompt}
+                </span>
+                <div className={styles.scoreBoxes}>
+                  {scoreValues.map(score => (
+                    <span key={score} className={styles.scoreBox}>
+                      {score}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
           ))}
         </div>

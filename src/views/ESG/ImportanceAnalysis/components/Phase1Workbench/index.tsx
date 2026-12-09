@@ -36,8 +36,19 @@ export const Phase1Workbench: FC = () => {
     if (!id) return;
     const found = getLocalPhase1ProjectById(id);
     setProject(found || null);
-    setActiveStep('topics');
-  }, [id]);
+    const params = new URLSearchParams(location.search);
+    const stepParam = params.get('step');
+    if (stepParam === 'matrix') {
+      setActiveStep('matrix');
+    } else if (
+      stepParam === 'survey' &&
+      found?.evaluationMode === 'questionnaire'
+    ) {
+      setActiveStep('survey');
+    } else {
+      setActiveStep('topics');
+    }
+  }, [id, location.search]);
 
   const persist = (next: Phase1AnalysisProject) => {
     const saved = saveLocalPhase1Project(next);

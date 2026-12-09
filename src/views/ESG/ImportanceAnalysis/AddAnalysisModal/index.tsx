@@ -1,8 +1,5 @@
-import AiIconImg from '@assets/svg/ai_green.svg';
-import AiSvg from '@src/assets/icon/esg/ai.svg';
-import upArrowSvg from '@src/assets/icon/esg/upArrow.svg';
 import I18N from '@src/lang/I18N';
-import { Button, Input, Modal, Radio, Select } from 'antd';
+import { Form, Input, Modal, Radio, Select } from 'antd';
 import dayjs from 'dayjs';
 import { FC, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -10,7 +7,7 @@ import { useHistory, useLocation } from 'react-router-dom';
 
 import { RouteMaps } from '@/router/route-paths';
 import { RootState } from '@/store';
-import { getYear, Toast } from '@/utils';
+import { getYear } from '@/utils';
 
 import styles from './index.module.less';
 import { createPhase1ProjectFromModal } from '../phase1/mockService';
@@ -27,32 +24,27 @@ type AddAnalysisModalProps = {
   onCancel: () => void;
 };
 
+interface CreateFormValues {
+  companyName: string;
+  year: number;
+  listingMarket: ListingMarketType;
+  evaluationMode: EvaluationModeType;
+  nonSurveyStrategy: NonSurveyInitStrategy;
+  preResearchId?: string;
+  description?: string;
+}
+
 const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
-  const [companyName, setCompanyName] = useState('');
-
-  const [year, setYear] = useState(Number(dayjs().format('YYYY')));
-
-  const [query, setQuery] = useState('');
-
-  const [listingMarket, setListingMarket] =
-    useState<ListingMarketType>('a_share');
-
-  const [evaluationMode, setEvaluationMode] =
-    useState<EvaluationModeType>('questionnaire');
-
-  const [nonSurveyStrategy, setNonSurveyStrategy] =
-    useState<NonSurveyInitStrategy>('history_matrix');
-
-  const [preResearchId, setPreResearchId] = useState<string | undefined>();
-
+  const [form] = Form.useForm<CreateFormValues>();
   const [loading, setLoading] = useState(false);
+
+  const evaluationMode = Form.useWatch('evaluationMode', form);
 
   const { userInfo } = useSelector<RootState, RootState['companyUserInfo']>(
     state => state.companyUserInfo,
   );
 
   const userCompanyName = userInfo?.companyName || '';
-
   const history = useHistory();
   const location = useLocation();
 
@@ -66,25 +58,36 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
     [open],
   );
 
-  const submit = async () => {
+  useEffect(() => {
+    if (open) {
+      form.setFieldsValue({
+        companyName: userCompanyName,
+        year: Number(dayjs().format('YYYY')),
+        listingMarket: 'a_share',
+        evaluationMode: 'questionnaire',
+        nonSurveyStrategy: 'history_matrix',
+        preResearchId: undefined,
+        description: '',
+      });
+    }
+  }, [open, userCompanyName, form]);
+
+  const handleSubmit = async () => {
+    const values = await form.validateFields();
     try {
       setLoading(true);
-      if (!companyName.trim()) {
-        Toast('warn', I18N.esg.pleaseEnterTheCompany);
-        return;
-      }
       const matchedPre = preResearchOptions.find(
-        item => item.value === preResearchId,
+        item => item.value === values.preResearchId,
       );
       const created = createPhase1ProjectFromModal({
-        companyName: companyName.trim(),
-        year,
-        description: query.trim(),
-        listingMarket,
-        evaluationMode,
-        nonSurveyStrategy,
+        companyName: values.companyName.trim(),
+        year: values.year,
+        description: values.description?.trim(),
+        listingMarket: values.listingMarket,
+        evaluationMode: values.evaluationMode,
+        nonSurveyStrategy: values.nonSurveyStrategy || 'history_matrix',
         scoreScale: 5,
-        preResearchId,
+        preResearchId: values.preResearchId,
         preResearchName: matchedPre?.label,
       });
       onCancel();
@@ -99,156 +102,130 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
     }
   };
 
-  useEffect(() => {
-    if (open && userCompanyName) {
-      setCompanyName(userCompanyName);
-    }
-  }, [open, userCompanyName]);
-
   return (
     <Modal
-      width={720}
+      width={560}
       open={open}
-      title={
-        <>
-          <span className={styles.modalTitleText}>
-            {I18N.carbonFootprint3.apply}
-          </span>
-          <img className={styles.aiIcon} alt='' src={AiIconImg} />
-          <span className={styles.modalTitleText}>
-            {I18N.esg.quicklyCreateDuplicates}
-          </span>
-        </>
-      }
-      footer={null}
+      title={I18N.esg.newAnalysis}
+      confirmLoading={loading}
+      onOk={handleSubmit}
       onCancel={onCancel}
-      onClose={onCancel}
     >
-      <div className={styles.content}>
-        <div className={styles.basicInfo}>
-          <img className={styles.aiSvg} alt='' src={AiSvg} />
-          <span>{I18N.esg.for}</span>
-          <div className={styles.infoWrapper}>
+      <Form
+        form={form}
+        layout='vertical'
+        className={styles.form}
+        initialValues={{
+          year: Number(dayjs().format('YYYY')),
+          listingMarket: 'a_share',
+          evaluationMode: 'questionnaire',
+          nonSurveyStrategy: 'history_matrix',
+        }}
+      >
+        <div className={styles.twoCol}>
+          <Form.Item
+            name='companyName'
+            label={I18N.cbam.corporateName}
+            rules={[
+              { required: true, message: I18N.esg.pleaseEnterTheCompany },
+            ]}
+          >
             <Input
-              className={styles.companyNameInput}
-              value={companyName}
-              variant='borderless'
-              placeholder={I18N.cbam.corporateName}
-              maxLength={20}
-              onChange={e => setCompanyName(e.target.value)}
+              placeholder={I18N.esg.pleaseEnterTheCompany}
+              maxLength={50}
             />
-          </div>
-          <span>{I18N.esg.generateACopy}</span>
-          <div className={styles.infoWrapper}>
+          </Form.Item>
+          <Form.Item
+            name='year'
+            label={I18N.questionnaire.collectYear}
+            rules={[{ required: true }]}
+          >
             <Select
-              value={year}
-              variant='borderless'
-              popupMatchSelectWidth={false}
-              suffixIcon={null}
               options={getYear().map(yearVal => ({
                 value: yearVal,
                 label: yearVal.toString(),
               }))}
-              onChange={setYear}
             />
-          </div>
-          <span>{I18N.esg.esgIsImportant}</span>
+          </Form.Item>
         </div>
-        <div className={styles.configGrid}>
-          <div className={styles.configItem}>
-            <span className={styles.configLabel}>
-              {I18N.esg.phase1ListingMarketLabel}
-            </span>
-            <Select
-              size='small'
-              value={listingMarket}
-              style={{ width: 200 }}
-              options={[
-                { value: 'a_share', label: I18N.esg.phase1MarketAShare },
-                { value: 'hkex', label: I18N.esg.phase1MarketHkex },
-                { value: 'a_plus_h', label: I18N.esg.phase1MarketAPlusH },
-                { value: 'non_listed', label: I18N.esg.phase1MarketNonListed },
-              ]}
-              onChange={setListingMarket}
-            />
-          </div>
-          <div className={styles.configItem}>
-            <span className={styles.configLabel}>
-              {I18N.esg.phase1EvalModeLabel}
-            </span>
-            <Radio.Group
-              size='small'
-              value={evaluationMode}
-              onChange={e => setEvaluationMode(e.target.value)}
-            >
-              <Radio value='questionnaire'>{I18N.esg.phase1ModeSurvey}</Radio>
-              <Radio value='non_questionnaire'>
-                {I18N.esg.phase1ModeNonSurvey}
+
+        <Form.Item
+          name='listingMarket'
+          label={I18N.esg.phase1ListingMarketLabel}
+          rules={[{ required: true }]}
+        >
+          <Select
+            options={[
+              { value: 'a_share', label: I18N.esg.phase1MarketAShare },
+              { value: 'hkex', label: I18N.esg.phase1MarketHkex },
+              { value: 'a_plus_h', label: I18N.esg.phase1MarketAPlusH },
+              { value: 'non_listed', label: I18N.esg.phase1MarketNonListed },
+            ]}
+          />
+        </Form.Item>
+
+        <Form.Item
+          name='evaluationMode'
+          label={I18N.esg.phase1EvalModeLabel}
+          rules={[{ required: true }]}
+        >
+          <Radio.Group>
+            <Radio value='questionnaire'>{I18N.esg.phase1ModeSurvey}</Radio>
+            <Radio value='non_questionnaire'>
+              {I18N.esg.phase1ModeNonSurvey}
+            </Radio>
+          </Radio.Group>
+        </Form.Item>
+
+        {evaluationMode === 'non_questionnaire' && (
+          <Form.Item
+            name='nonSurveyStrategy'
+            label={I18N.esg.phase1NonSurveyInitLabel}
+          >
+            <Radio.Group>
+              <Radio value='history_matrix'>
+                {I18N.esg.phase1StrategyHistory}
+              </Radio>
+              <Radio value='fresh_multi_source'>
+                {I18N.esg.phase1StrategyFresh}
               </Radio>
             </Radio.Group>
-          </div>
-          {evaluationMode === 'non_questionnaire' && (
-            <div className={styles.configItem}>
-              <span className={styles.configLabel}>
-                {I18N.esg.phase1NonSurveyInitLabel}
-              </span>
-              <Radio.Group
-                size='small'
-                value={nonSurveyStrategy}
-                onChange={e => setNonSurveyStrategy(e.target.value)}
-              >
-                <Radio value='history_matrix'>
-                  {I18N.esg.phase1StrategyHistory}
-                </Radio>
-                <Radio value='fresh_multi_source'>
-                  {I18N.esg.phase1StrategyFresh}
-                </Radio>
-              </Radio.Group>
-            </div>
-          )}
-          {preResearchOptions.length > 0 && (
-            <div className={styles.configItem}>
-              <span className={styles.configLabel}>
-                {I18N.esg.phase1PreResearchLinkLabel}
-              </span>
-              <Select
-                size='small'
-                allowClear
-                value={preResearchId}
-                placeholder={I18N.esg.phase1PreResearchLinkPlaceholder}
-                style={{ width: 240 }}
-                options={preResearchOptions}
-                onChange={val => {
-                  setPreResearchId(val);
-                  const matched = preResearchOptions.find(
-                    item => item.value === val,
-                  );
-                  if (matched?.companyName) {
-                    setCompanyName(matched.companyName);
-                  }
-                }}
-              />
-            </div>
-          )}
-        </div>
-        <Input.TextArea
-          className={styles.descInput}
-          variant='borderless'
-          value={query}
-          placeholder={I18N.esg.pleaseInputAnalysis}
-          maxLength={200}
-          onChange={e => setQuery(e.target.value)}
-        />
-        <div className={styles.contentFooter}>
-          <Button
-            className={styles.submitButton}
-            type='primary'
-            loading={loading}
-            icon={<img alt='' src={upArrowSvg} />}
-            onClick={submit}
+          </Form.Item>
+        )}
+
+        {preResearchOptions.length > 0 && (
+          <Form.Item
+            name='preResearchId'
+            label={I18N.esg.phase1PreResearchLinkLabel}
+          >
+            <Select
+              allowClear
+              placeholder={I18N.esg.phase1PreResearchLinkPlaceholder}
+              options={preResearchOptions}
+              onChange={val => {
+                const matched = preResearchOptions.find(
+                  item => item.value === val,
+                );
+                if (matched?.companyName) {
+                  form.setFieldValue('companyName', matched.companyName);
+                }
+              }}
+            />
+          </Form.Item>
+        )}
+
+        <Form.Item
+          name='description'
+          label={I18N.esg.phase1AnalysisDescLabel}
+          className={styles.lastItem}
+        >
+          <Input.TextArea
+            rows={3}
+            placeholder={I18N.esg.pleaseInputAnalysis}
+            maxLength={200}
           />
-        </div>
-      </div>
+        </Form.Item>
+      </Form>
     </Modal>
   );
 };
