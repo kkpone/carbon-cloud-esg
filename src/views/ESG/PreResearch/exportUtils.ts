@@ -14,6 +14,215 @@ const escapeHtml = (value: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+const escapeXml = (value: string) =>
+  String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+const sanitizeFilePart = (value: string) =>
+  String(value || '')
+    .replace(/[\\/:*?"<>|]/g, '_')
+    .trim();
+
+/* eslint-disable no-bitwise */
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let k = 0; k < 8; k += 1) {
+      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+const computeCrc32 = (bytes: Uint8Array): number => {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i += 1) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+};
+
+const createZipBytes = (
+  entries: { name: string; data: Uint8Array }[],
+): Uint8Array => {
+  const encoder = new TextEncoder();
+  const now = new Date();
+  const dosTime =
+    ((now.getHours() & 0x1f) << 11) |
+    ((now.getMinutes() & 0x3f) << 5) |
+    ((now.getSeconds() >> 1) & 0x1f);
+  const dosDate =
+    (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) |
+    (((now.getMonth() + 1) & 0x0f) << 5) |
+    (now.getDate() & 0x1f);
+  /* eslint-enable no-bitwise */
+
+  const localParts: Uint8Array[] = [];
+  const centralParts: Uint8Array[] = [];
+  let offset = 0;
+
+  entries.forEach(entry => {
+    const nameBytes = encoder.encode(entry.name);
+    const dataBytes = entry.data;
+    const crc = computeCrc32(dataBytes);
+
+    const localHeader = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(localHeader.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataBytes.length, true);
+    lv.setUint32(22, dataBytes.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    localHeader.set(nameBytes, 30);
+
+    localParts.push(localHeader, dataBytes);
+
+    const centralHeader = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(centralHeader.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, dataBytes.length, true);
+    cv.setUint32(24, dataBytes.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    centralHeader.set(nameBytes, 46);
+
+    centralParts.push(centralHeader);
+    offset += localHeader.length + dataBytes.length;
+  });
+
+  const centralSize = centralParts.reduce((sum, p) => sum + p.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  const totalLength = offset + centralSize + eocd.length;
+  const output = new Uint8Array(totalLength);
+  let cursor = 0;
+  localParts.forEach(part => {
+    output.set(part, cursor);
+    cursor += part.length;
+  });
+  centralParts.forEach(part => {
+    output.set(part, cursor);
+    cursor += part.length;
+  });
+  output.set(eocd, cursor);
+  return output;
+};
+
+const extractOrderedQuestions = (
+  questions: InterviewQuestionItem[],
+): string[] => {
+  const list: string[] = [];
+  questions.forEach(q => {
+    const lines = String(q.main_question || '')
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean);
+    lines.forEach(line => {
+      const cleaned = line.replace(/^\d+[.、)）]\s*/, '').trim();
+      if (cleaned) {
+        list.push(cleaned);
+      }
+    });
+  });
+  return list;
+};
+
+const buildDepartmentInterviewDocxBytes = (
+  deptName: string,
+  questions: InterviewQuestionItem[],
+): Uint8Array => {
+  const encoder = new TextEncoder();
+  const orderedQuestions = extractOrderedQuestions(questions);
+
+  const contentTypesXml =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>';
+
+  const relsXml =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>';
+
+  const docRelsXml =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>';
+
+  const titleParagraph = [
+    '<w:p>',
+    '<w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="360"/></w:pPr>',
+    '<w:r><w:rPr><w:rFonts w:ascii="SimSun" w:hAnsi="SimSun" w:eastAsia="SimSun"/><w:b/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr>',
+    `<w:t>${escapeXml(deptName)}</w:t>`,
+    '</w:r></w:p>',
+  ].join('');
+
+  const questionParagraphs = orderedQuestions
+    .map((qText, idx) =>
+      [
+        '<w:p>',
+        '<w:pPr><w:spacing w:before="80" w:after="200" w:line="380" w:lineRule="auto"/><w:ind w:left="420" w:hanging="420"/></w:pPr>',
+        '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="SimSun"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>',
+        `<w:t xml:space="preserve">${idx + 1}. ${escapeXml(qText)}</w:t>`,
+        '</w:r></w:p>',
+      ].join(''),
+    )
+    .join('');
+
+  const documentXml = [
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
+    '<w:body>',
+    titleParagraph,
+    questionParagraphs,
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>',
+    '</w:body></w:document>',
+  ].join('');
+
+  return createZipBytes([
+    { name: '[Content_Types].xml', data: encoder.encode(contentTypesXml) },
+    { name: '_rels/.rels', data: encoder.encode(relsXml) },
+    { name: 'word/_rels/document.xml.rels', data: encoder.encode(docRelsXml) },
+    { name: 'word/document.xml', data: encoder.encode(documentXml) },
+  ]);
+};
+
 const STATUS_LABEL_MAP: Record<GapClientStatus, string> = {
   compliant: '完全符合',
   partial: '部分符合',
@@ -192,31 +401,6 @@ export const exportPeerBenchmarkWord = (project: PreResearchProject) => {
   );
 };
 
-const renderDepartmentInterviewHtml = (
-  deptName: string,
-  questions: InterviewQuestionItem[],
-) => {
-  const p0Count = questions.filter(q => q.priority_level === 'P0').length;
-  const estMinutes = Math.min(60, Math.max(35, questions.length * 5));
-  const rows = questions
-    .map(
-      q => `<tr>
-        <td><strong>${escapeHtml(q.question_id)}</strong></td>
-        <td>${escapeHtml(q.priority_level)}</td>
-        <td><strong>${escapeHtml(q.esg_topic)}</strong><br/>${escapeHtml(
-        q.question_origin,
-      )}</td>
-        <td>${escapeHtml(q.main_question).replace(/\n/g, '<br/>')}</td>
-        <td>${q.expected_materials.map(m => escapeHtml(m)).join('<br/>')}</td>
-      </tr>`,
-    )
-    .join('');
-  const table = `<table><thead><tr><th style="width:12%">问题编号</th><th style="width:8%">优先级</th><th style="width:22%">提问依据</th><th style="width:34%">访谈问题</th><th style="width:24%">预期索要底稿资料</th></tr></thead><tbody>${rows}</tbody></table>`;
-  return `<h2>受访部门：${escapeHtml(deptName)}</h2><div class="meta">共 ${
-    questions.length
-  } 题（其中 P0 必问 ${p0Count} 题），建议访谈时长约 ${estMinutes} 分钟。</div>${table}`;
-};
-
 export const exportInterviewOutlineWord = (
   project: PreResearchProject,
   deptName?: string,
@@ -225,25 +409,20 @@ export const exportInterviewOutlineWord = (
   const targetDepts = deptName
     ? [deptName]
     : Array.from(new Set(items.map(q => q.target_dept)));
-  const bodyParts = [
-    `<h1>${escapeHtml(project.companyName)} ${escapeHtml(
-      project.period,
-    )}年度 ESG 定制化访谈提纲${
-      deptName ? ` - ${escapeHtml(deptName)}` : '（全部分部门汇总）'
-    }</h1>`,
-    ...targetDepts.map(dept =>
-      renderDepartmentInterviewHtml(
-        dept,
-        items.filter(q => q.target_dept === dept),
-      ),
-    ),
-  ];
-  const fileSuffix = deptName ? `${deptName}_访谈提纲` : '全部分部门访谈提纲包';
-  const blob = buildWordBlob(
-    `${project.companyName}_${fileSuffix}`,
-    bodyParts.join(''),
-  );
-  saveAs(blob, `${project.companyName}_${project.period}_${fileSuffix}.docx`);
+  const company = sanitizeFilePart(project.companyName || '本企业');
+  const period = sanitizeFilePart(project.period || '2025');
+  const entries = targetDepts.map(dept => {
+    const deptQuestions = items.filter(q => q.target_dept === dept);
+    const safeDept = sanitizeFilePart(dept);
+    const docxBytes = buildDepartmentInterviewDocxBytes(dept, deptQuestions);
+    return {
+      name: `${company}_${safeDept}__访谈提纲.docx`,
+      data: docxBytes,
+    };
+  });
+  const zipBytes = createZipBytes(entries);
+  const blob = new Blob([zipBytes], { type: 'application/zip' });
+  saveAs(blob, `${company}${period}年访谈提纲.zip`);
 };
 
 export const exportInterviewOutlineExcel = (
