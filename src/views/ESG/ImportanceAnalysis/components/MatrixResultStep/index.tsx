@@ -7,6 +7,7 @@ import {
   FileTextOutlined,
   HistoryOutlined,
   LinkOutlined,
+  RadarChartOutlined,
   ReloadOutlined,
   ThunderboltOutlined,
   UploadOutlined,
@@ -42,11 +43,18 @@ import { copyToClipboard } from '@/utils/clipboard';
 import styles from './index.module.less';
 import { AuditLogDrawer } from '../AuditLogDrawer';
 import { MatrixCanvas } from '../MatrixCanvas';
+import { PeerMatrixModal } from '../PeerMatrixModal';
 import { exportPhase1WorkpaperExcel } from '../../phase1/exportUtils';
 import {
   buildDefaultReferenceDocs,
   buildDefaultSurveyState,
 } from '../../phase1/mockService';
+import {
+  applyPeerMatrixToTopics,
+  PEER_MATRIX_PROFILES,
+  PeerMatrixProfile,
+  synthesizeMatrixFromPeers,
+} from '../../phase1/peerMatrices';
 import {
   buildAutoProcessStatement,
   getAxisLabels,
@@ -155,6 +163,9 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false);
   const [statementOpen, setStatementOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [peerModalOpen, setPeerModalOpen] = useState(false);
+  const [activePeerId, setActivePeerId] = useState<string | undefined>();
+  const [activePeerLabel, setActivePeerLabel] = useState<string | undefined>();
   const [viewingResponse, setViewingResponse] =
     useState<SurveyResponseRecord | null>(null);
   const [roleFilter, setRoleFilter] = useState<string | undefined>();
@@ -346,6 +357,53 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       setGeneratingFromDocs(false);
       Toast('success', I18N.esg.phase1DocMatrixGeneratedTip);
     }, 350);
+  };
+
+  const handleApplyPeerMatrix = (peer: PeerMatrixProfile) => {
+    const { topics: nextTopics, thresholds: nextTh } = applyPeerMatrixToTopics(
+      project.topics,
+      peer,
+      project.scoreScale,
+    );
+    const nextProject: Phase1AnalysisProject = {
+      ...project,
+      status: 'in_progress',
+      thresholds: {
+        ...project.thresholds,
+        ...nextTh,
+      },
+      topics: nextTopics,
+    };
+    nextProject.processStatement = buildAutoProcessStatement(nextProject);
+    onChange(nextProject);
+    setActivePeerId(peer.id);
+    setActivePeerLabel(peer.companyName);
+    setPeerModalOpen(false);
+    Toast(
+      'success',
+      I18N.template(I18N.esg.phase1PeerAppliedTip, {
+        val1: peer.companyName,
+      }),
+    );
+  };
+
+  const handleSynthesizeFromPeers = (peers: PeerMatrixProfile[]) => {
+    const nextTopics = synthesizeMatrixFromPeers(
+      project.topics,
+      peers,
+      project.scoreScale,
+    );
+    const nextProject: Phase1AnalysisProject = {
+      ...project,
+      status: 'in_progress',
+      topics: nextTopics,
+    };
+    nextProject.processStatement = buildAutoProcessStatement(nextProject);
+    onChange(nextProject);
+    setActivePeerId(undefined);
+    setActivePeerLabel(I18N.esg.phase1PeerAiSynthesizedLabel);
+    setPeerModalOpen(false);
+    Toast('success', I18N.esg.phase1PeerAiSynthesizedTip);
   };
 
   const handleChangeThresholds = (nextThresholds: MatrixThresholds) => {
@@ -678,6 +736,59 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
               onClick={handleGenerateFromDocs}
             >
               {I18N.esg.phase1GenMatrixFromDocsBtn}
+            </Button>
+            <Button
+              size='small'
+              icon={<RadarChartOutlined />}
+              onClick={() => setPeerModalOpen(true)}
+            >
+              {I18N.esg.phase1PeerMatrixTriggerBtn}
+            </Button>
+          </Space>
+        </div>
+      )}
+
+      {project.evaluationMode === 'non_questionnaire' && (
+        <div className={styles.peerStrip}>
+          <div className={styles.peerStripLeft}>
+            <span className={styles.docLabel}>
+              {I18N.esg.phase1PeerRecommendLabel}
+            </span>
+            {PEER_MATRIX_PROFILES.map(peer => (
+              <Tag
+                key={peer.id}
+                color={activePeerId === peer.id ? 'cyan' : undefined}
+                className={styles.peerTag}
+                onClick={() => setPeerModalOpen(true)}
+              >
+                {peer.companyName}
+              </Tag>
+            ))}
+            {activePeerLabel && (
+              <Tag color='green'>
+                {I18N.template(I18N.esg.phase1PeerCurrentBaseTag, {
+                  val1: activePeerLabel,
+                })}
+              </Tag>
+            )}
+          </div>
+          <Space size={8}>
+            <Button
+              size='small'
+              type='link'
+              className={styles.inlineLinkBtn}
+              onClick={() => setPeerModalOpen(true)}
+            >
+              {I18N.esg.phase1PeerCompareChooseBtn}
+            </Button>
+            <Button
+              size='small'
+              type='link'
+              className={styles.inlineLinkBtn}
+              icon={<ThunderboltOutlined />}
+              onClick={() => handleSynthesizeFromPeers(PEER_MATRIX_PROFILES)}
+            >
+              {I18N.esg.phase1PeerAiGenerateOwnBtn}
             </Button>
           </Space>
         </div>
@@ -1075,6 +1186,15 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         open={auditDrawerOpen}
         project={project}
         onClose={() => setAuditDrawerOpen(false)}
+      />
+
+      <PeerMatrixModal
+        open={peerModalOpen}
+        listingMarket={project.listingMarket}
+        activePeerId={activePeerId}
+        onCancel={() => setPeerModalOpen(false)}
+        onApplyPeer={handleApplyPeerMatrix}
+        onGenerateFromPeers={handleSynthesizeFromPeers}
       />
     </div>
   );
