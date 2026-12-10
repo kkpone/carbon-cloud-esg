@@ -915,4 +915,7 @@ export default {
   phase1SurveyPromptBusiness:
     '您认为该议题对公司业务运营及长期发展的重要性程度如何？',
   phase1ViewResultBtn: '查看分析结果',
+  phase1ViewFillDetailBtn: '查看详情',
+  phase1FillDetailDrawerTitle: '问卷填写详情',
+  phase1FilterAllStatus: '全部状态',
 };

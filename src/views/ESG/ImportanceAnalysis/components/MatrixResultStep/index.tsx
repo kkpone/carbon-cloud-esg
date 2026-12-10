@@ -6,6 +6,7 @@ import {
   DownloadOutlined,
   FileTextOutlined,
   HistoryOutlined,
+  LinkOutlined,
   ReloadOutlined,
   ThunderboltOutlined,
   UploadOutlined,
@@ -14,10 +15,13 @@ import I18N from '@src/lang/I18N';
 import {
   Button,
   Checkbox,
+  Descriptions,
   Drawer,
   Input,
   InputNumber,
   Modal,
+  QRCode,
+  Select,
   Space,
   Switch,
   Table,
@@ -27,11 +31,12 @@ import {
   Upload,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import classNames from 'classnames';
 import dayjs from 'dayjs';
-import { FC, useMemo, useState } from 'react';
+import { FC, useMemo, useRef, useState } from 'react';
 
 import { RouteMaps } from '@/router/route-paths';
-import { Toast } from '@/utils';
+import { downloadFile, Toast } from '@/utils';
 import { copyToClipboard } from '@/utils/clipboard';
 
 import styles from './index.module.less';
@@ -56,7 +61,9 @@ import {
   Phase1TopicItem,
   ReferenceDocItem,
   SurveyResponseRecord,
+  SurveyResponseTopicScore,
   TopicAuditLogEntry,
+  TopicPillar,
 } from '../../phase1/types';
 
 interface MatrixResultStepProps {
@@ -80,6 +87,8 @@ const ACTION_COLOR: Record<AiSuggestionAction, string> = {
   keep: 'green',
 };
 
+const PILLAR_ORDER: TopicPillar[] = ['E', 'S', 'G'];
+
 const getActionLabel = (action: AiSuggestionAction): string => {
   const map: Record<AiSuggestionAction, string> = {
     add: I18N.esg.phase1ActionAdd,
@@ -88,6 +97,51 @@ const getActionLabel = (action: AiSuggestionAction): string => {
     keep: I18N.esg.phase1ActionKeep,
   };
   return map[action];
+};
+
+const getPillarLabel = (pillar: TopicPillar): string => {
+  if (pillar === 'E') return I18N.esg.environment;
+  if (pillar === 'S') return I18N.esg.society;
+  return I18N.esg.governance;
+};
+
+const hashString = (input: string): number => {
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (hash * 31 + input.charCodeAt(i)) % 10000;
+  }
+  return hash;
+};
+
+const buildDeterministicTopicScores = (
+  record: SurveyResponseRecord,
+  topics: Phase1TopicItem[],
+  scale: 5 | 10,
+): SurveyResponseTopicScore[] => {
+  if (record.topicScores && record.topicScores.length > 0) {
+    return record.topicScores;
+  }
+  const seed = hashString(record.id + record.respondentCode);
+  return topics.map((topic, idx) => {
+    if (!record.valid) {
+      return {
+        topicId: topic.id,
+        financialScore: 3,
+        impactScore: 3,
+      };
+    }
+    const baseFin = Math.round(
+      Math.min(scale, Math.max(1, topic.financialScore)),
+    );
+    const baseImp = Math.round(Math.min(scale, Math.max(1, topic.impactScore)));
+    const deltaFin = ((seed + idx * 7) % 3) - 1;
+    const deltaImp = ((seed + idx * 11) % 3) - 1;
+    return {
+      topicId: topic.id,
+      financialScore: Math.min(scale, Math.max(1, baseFin + deltaFin)),
+      impactScore: Math.min(scale, Math.max(1, baseImp + deltaImp)),
+    };
+  });
 };
 
 export const MatrixResultStep: FC<MatrixResultStepProps> = ({
@@ -100,15 +154,33 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   const [selectedTopicId, setSelectedTopicId] = useState<string | undefined>();
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false);
   const [statementOpen, setStatementOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [viewingResponse, setViewingResponse] =
+    useState<SurveyResponseRecord | null>(null);
+  const [roleFilter, setRoleFilter] = useState<string | undefined>();
+  const [validFilter, setValidFilter] = useState<'all' | 'valid' | 'invalid'>(
+    'all',
+  );
   const [pendingAdj, setPendingAdj] = useState<PendingAdjustment | null>(null);
   const [reasonTags, setReasonTags] = useState<string[]>([]);
   const [reasonText, setReasonText] = useState('');
   const [generatingFromDocs, setGeneratingFromDocs] = useState(false);
+  const qrWrapRef = useRef<HTMLDivElement>(null);
 
   const { xLabel, yLabel } = getAxisLabels(project.listingMarket);
   const enabledTopics = useMemo(
     () => project.topics.filter(t => t.enabled),
     [project.topics],
+  );
+
+  const groupedTopics = useMemo(
+    () =>
+      PILLAR_ORDER.map(pillar => ({
+        pillar,
+        label: getPillarLabel(pillar),
+        items: enabledTopics.filter(t => t.pillar === pillar),
+      })).filter(group => group.items.length > 0),
+    [enabledTopics],
   );
 
   const survey = useMemo(
@@ -130,16 +202,32 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   );
 
   const surveyStats = useMemo(() => {
-    const roleSubmitted = survey.roles.reduce(
-      (sum, r) => sum + r.submittedCount,
-      0,
-    );
-    const total = Math.max(roleSubmitted, survey.responses.length);
+    const total = survey.responses.length;
     const invalidCount = survey.responses.filter(r => !r.valid).length;
-    const validCount = Math.max(0, total - invalidCount);
+    const validCount = total - invalidCount;
     const rate = total > 0 ? Math.round((validCount / total) * 100) : 0;
     return { total, validCount, invalidCount, rate };
-  }, [survey]);
+  }, [survey.responses]);
+
+  const roleCountMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    survey.responses.forEach(r => {
+      map[r.roleId] = (map[r.roleId] || 0) + 1;
+    });
+    return map;
+  }, [survey.responses]);
+
+  const filteredResponses = useMemo(
+    () =>
+      survey.responses.filter(r => {
+        const matchRole = !roleFilter || r.roleId === roleFilter;
+        const matchValid =
+          validFilter === 'all' ||
+          (validFilter === 'valid' ? r.valid : !r.valid);
+        return matchRole && matchValid;
+      }),
+    [survey.responses, roleFilter, validFilter],
+  );
 
   const presetReasonTags = useMemo(
     () => [
@@ -287,9 +375,15 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
 
   const responseColumns: ColumnsType<SurveyResponseRecord> = [
     {
+      title: I18N.carbonFootprint.number,
+      key: 'index',
+      width: 64,
+      render: (_, __, idx) => idx + 1,
+    },
+    {
       title: I18N.carbonAccount.userId,
       dataIndex: 'respondentCode',
-      width: 110,
+      width: 112,
     },
     {
       title: I18N.dashborad.role,
@@ -299,12 +393,12 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     {
       title: I18N.carbonFootprint3.submissionTime,
       dataIndex: 'submittedAt',
-      width: 160,
+      width: 156,
     },
     {
       title: I18N.esg.totalTimeTaken,
       dataIndex: 'durationSec',
-      width: 90,
+      width: 86,
       render: (sec: number) => `${sec}s`,
     },
     {
@@ -316,7 +410,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     {
       title: I18N.esg.dataStatus,
       dataIndex: 'valid',
-      width: 140,
+      width: 170,
       render: (valid: boolean, record) => (
         <Space size={6}>
           <Switch
@@ -338,6 +432,21 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             <Tag color='warning'>{record.invalidReason}</Tag>
           )}
         </Space>
+      ),
+    },
+    {
+      title: I18N.carbonFootprint.operation,
+      key: 'op',
+      width: 100,
+      fixed: 'right',
+      render: (_, record) => (
+        <Button
+          type='link'
+          className={styles.inlineLinkBtn}
+          onClick={() => setViewingResponse(record)}
+        >
+          {I18N.esg.phase1ViewFillDetailBtn}
+        </Button>
       ),
     },
   ];
@@ -441,7 +550,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           {
             title: I18N.esg.phase1ColAiSuggestion,
             key: 'aiSuggestion',
-            width: 140,
+            width: 136,
             render: (_, record) => {
               const sug = record.aiSuggestion;
               if (!sug) return '-';
@@ -493,6 +602,26 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         ] as ColumnsType<Phase1TopicItem>)
       : []),
   ];
+
+  const viewingScoreList = useMemo(() => {
+    if (!viewingResponse) return [];
+    const scores = buildDeterministicTopicScores(
+      viewingResponse,
+      enabledTopics,
+      project.scoreScale,
+    );
+    return enabledTopics.map(topic => {
+      const matched = scores.find(s => s.topicId === topic.id);
+      return {
+        id: topic.id,
+        orderNum: topic.orderNum,
+        pillar: topic.pillar,
+        name: topic.name,
+        financialScore: matched?.financialScore ?? 3,
+        impactScore: matched?.impactScore ?? 3,
+      };
+    });
+  }, [viewingResponse, enabledTopics, project.scoreScale]);
 
   const renderMatrixArea = () => (
     <div className={styles.matrixSection}>
@@ -621,17 +750,34 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           />
         </div>
         <div className={styles.tableCol}>
-          <Table
-            rowKey='id'
-            size='small'
-            columns={topicColumns}
-            dataSource={enabledTopics}
-            pagination={false}
-            scroll={{ x: 560, y: 540 }}
-            rowClassName={record =>
-              record.id === selectedTopicId ? styles.selectedRow : ''
-            }
-          />
+          <div className={styles.pillarGroupList}>
+            {groupedTopics.map(group => (
+              <div key={group.pillar} className={styles.pillarGroup}>
+                <div
+                  className={classNames(styles.pillarHeader, {
+                    [styles.pillarHeaderE]: group.pillar === 'E',
+                    [styles.pillarHeaderS]: group.pillar === 'S',
+                    [styles.pillarHeaderG]: group.pillar === 'G',
+                  })}
+                >
+                  <span>
+                    {group.pillar} · {group.label}（{group.items.length}）
+                  </span>
+                </div>
+                <Table
+                  rowKey='id'
+                  size='small'
+                  columns={topicColumns}
+                  dataSource={group.items}
+                  pagination={false}
+                  scroll={{ x: 540 }}
+                  rowClassName={record =>
+                    record.id === selectedTopicId ? styles.selectedRow : ''
+                  }
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -664,37 +810,57 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             <span className={styles.statValue}>{surveyStats.invalidCount}</span>
           </div>
         </div>
-        <Space>
-          <Button
-            icon={<CopyOutlined />}
-            onClick={() =>
-              copyToClipboard(shareUrl).then(() =>
-                Toast('success', I18N.carbonFootprint3.copySuccessful),
-              )
-            }
-          >
-            {I18N.questionnaire.questionnaireLink}
-          </Button>
-          <Button type='primary' onClick={() => setActiveTab('matrix')}>
-            {I18N.esg.phase1ViewMatrixTabBtn}
-          </Button>
-        </Space>
+        <Button icon={<LinkOutlined />} onClick={() => setShareOpen(true)}>
+          {I18N.questionnaire.questionnaireLink}
+        </Button>
       </div>
 
-      <div className={styles.roleTags}>
-        {survey.roles.map(r => (
-          <Tag key={r.id}>
-            {r.name}：{r.submittedCount}
-          </Tag>
-        ))}
+      <div className={styles.filterBar}>
+        <div className={styles.roleTags}>
+          {survey.roles.map(r => (
+            <Tag
+              key={r.id}
+              color={roleFilter === r.id ? 'cyan' : undefined}
+              className={styles.roleTagClickable}
+              onClick={() =>
+                setRoleFilter(prev => (prev === r.id ? undefined : r.id))
+              }
+            >
+              {r.name}：{roleCountMap[r.id] || 0}
+            </Tag>
+          ))}
+        </div>
+        <Space>
+          <Select
+            allowClear
+            size='small'
+            value={roleFilter}
+            placeholder={I18N.dashborad.role}
+            style={{ width: 160 }}
+            options={survey.roles.map(r => ({ value: r.id, label: r.name }))}
+            onChange={setRoleFilter}
+          />
+          <Select
+            size='small'
+            value={validFilter}
+            style={{ width: 120 }}
+            options={[
+              { value: 'all', label: I18N.esg.phase1FilterAllStatus },
+              { value: 'valid', label: I18N.esg.phase1ValidResponses },
+              { value: 'invalid', label: I18N.esg.phase1FilteredInvalid },
+            ]}
+            onChange={setValidFilter}
+          />
+        </Space>
       </div>
 
       <Table
         rowKey='id'
         size='middle'
         columns={responseColumns}
-        dataSource={survey.responses}
-        pagination={false}
+        dataSource={filteredResponses}
+        scroll={{ x: 960 }}
+        pagination={{ pageSize: 10, showSizeChanger: true }}
       />
     </div>
   );
@@ -721,6 +887,119 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       ) : (
         renderMatrixArea()
       )}
+
+      <Modal
+        open={shareOpen}
+        width={480}
+        footer={null}
+        title={I18N.questionnaire.shareQuestionnaire}
+        onCancel={() => setShareOpen(false)}
+      >
+        <div className={styles.shareBody}>
+          <div className={styles.shareUrlRow}>
+            <Input value={shareUrl} readOnly />
+            <Button
+              type='primary'
+              icon={<CopyOutlined />}
+              onClick={() =>
+                copyToClipboard(shareUrl).then(() =>
+                  Toast('success', I18N.carbonFootprint3.copySuccessful),
+                )
+              }
+            >
+              {I18N.carbonFootprint.copy}
+            </Button>
+          </div>
+          <div className={styles.qrSection}>
+            <div ref={qrWrapRef} className={styles.qrWrap}>
+              <QRCode value={shareUrl} size={172} bordered={false} />
+            </div>
+            <Button
+              type='link'
+              onClick={() => {
+                const canvas =
+                  qrWrapRef.current?.querySelector<HTMLCanvasElement>('canvas');
+                if (canvas) {
+                  downloadFile(canvas.toDataURL(), 'qrcode.png');
+                }
+              }}
+            >
+              {I18N.carbonFootprint3.downloadQrCode}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Drawer
+        open={!!viewingResponse}
+        width={640}
+        title={I18N.esg.phase1FillDetailDrawerTitle}
+        onClose={() => setViewingResponse(null)}
+      >
+        {viewingResponse && (
+          <div className={styles.detailDrawerBody}>
+            <Descriptions size='small' column={2} bordered>
+              <Descriptions.Item label={I18N.carbonAccount.userId}>
+                {viewingResponse.respondentCode}
+              </Descriptions.Item>
+              <Descriptions.Item label={I18N.dashborad.role}>
+                {viewingResponse.roleName}
+              </Descriptions.Item>
+              <Descriptions.Item label={I18N.carbonFootprint3.submissionTime}>
+                {viewingResponse.submittedAt}
+              </Descriptions.Item>
+              <Descriptions.Item label={I18N.esg.totalTimeTaken}>
+                {viewingResponse.durationSec}s
+              </Descriptions.Item>
+              <Descriptions.Item label={I18N.esg.dataStatus} span={2}>
+                <Tag color={viewingResponse.valid ? 'green' : 'warning'}>
+                  {viewingResponse.valid
+                    ? I18N.esg.phase1ValidResponses
+                    : viewingResponse.invalidReason ||
+                      I18N.esg.phase1FilteredInvalid}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label={I18N.esg.otherIssues} span={2}>
+                {viewingResponse.openAnswer || '-'}
+              </Descriptions.Item>
+            </Descriptions>
+
+            <Table
+              rowKey='id'
+              size='small'
+              pagination={false}
+              dataSource={viewingScoreList}
+              columns={[
+                {
+                  title: I18N.carbonFootprint.number,
+                  dataIndex: 'orderNum',
+                  width: 56,
+                },
+                {
+                  title: I18N.esg.phase1PillarLabel,
+                  dataIndex: 'pillar',
+                  width: 72,
+                  render: (p: TopicPillar) => <Tag>{p}</Tag>,
+                },
+                {
+                  title: I18N.esg.topicName,
+                  dataIndex: 'name',
+                },
+                {
+                  title: xLabel,
+                  dataIndex: 'financialScore',
+                  width: 110,
+                },
+                {
+                  title: yLabel,
+                  dataIndex: 'impactScore',
+                  width: 110,
+                },
+              ]}
+            />
+          </div>
+        )}
+      </Drawer>
 
       <Drawer
         open={statementOpen}
