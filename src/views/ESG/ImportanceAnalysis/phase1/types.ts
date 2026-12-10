@@ -19,7 +19,7 @@ export type AiSuggestionAction = 'add' | 'upgrade' | 'downgrade' | 'keep';
 
 export type AiSuggestionStatus = 'pending' | 'accepted' | 'rejected';
 
-export type MatrixViewMode = 'quadrant' | 'nine_grid' | 'list';
+export type MatrixViewMode = 'quadrant' | 'nine_grid';
 
 export type DisclosureLevelType =
   | 'four_pillar_double'
@@ -123,6 +123,12 @@ export interface SurveyOpenQuestion {
   question: string;
 }
 
+export interface SurveyResponseTopicScore {
+  topicId: string;
+  financialScore: number;
+  impactScore: number;
+}
+
 export interface SurveyResponseRecord {
   id: string;
   respondentCode: string;
@@ -133,6 +139,7 @@ export interface SurveyResponseRecord {
   valid: boolean;
   invalidReason?: string;
   openAnswer?: string;
+  topicScores?: SurveyResponseTopicScore[];
 }
 
 export interface ReferenceDocItem {

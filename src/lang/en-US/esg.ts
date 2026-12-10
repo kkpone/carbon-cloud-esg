@@ -953,4 +953,7 @@ export default {
   phase1SurveyPromptBusiness:
     'How important is this topic to business operations and long-term growth?',
   phase1ViewResultBtn: 'View Analysis Result',
+  phase1ViewFillDetailBtn: 'View Details',
+  phase1FillDetailDrawerTitle: 'Response Details',
+  phase1FilterAllStatus: 'All Status',
 };

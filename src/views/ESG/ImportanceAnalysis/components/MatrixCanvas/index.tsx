@@ -14,11 +14,9 @@ import {
   Segmented,
   Space,
   Switch,
-  Table,
   Tag,
   Tooltip,
 } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
 import classNames from 'classnames';
 import * as htmlToImage from 'html-to-image';
 import { FC, useMemo, useRef, useState } from 'react';
@@ -26,15 +24,7 @@ import { FC, useMemo, useRef, useState } from 'react';
 import { Toast } from '@/utils';
 
 import styles from './index.module.less';
-import {
-  getAxisLabels,
-  getDisclosureLabel,
-  getDisclosureTagColor,
-  getNineGridBucket,
-  getQuadrantLabel,
-  resolveDisclosureLevel,
-  resolveQuadrantIndex,
-} from '../../phase1/rules';
+import { getAxisLabels, getNineGridBucket } from '../../phase1/rules';
 import {
   ListingMarketType,
   MatrixThresholds,
@@ -390,56 +380,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
     Toast('success', I18N.esg.phase1ExportSvgSuccess);
   };
 
-  const listColumns: ColumnsType<Phase1TopicItem> = [
-    {
-      title: I18N.carbonFootprint.number,
-      dataIndex: 'orderNum',
-      width: 60,
-    },
-    {
-      title: I18N.esg.topicName,
-      dataIndex: 'name',
-      width: 180,
-    },
-    {
-      title: xLabel,
-      dataIndex: 'financialScore',
-      width: 100,
-      render: (val: number) => val.toFixed(2),
-    },
-    {
-      title: yLabel,
-      dataIndex: 'impactScore',
-      width: 100,
-      render: (val: number) => val.toFixed(2),
-    },
-    {
-      title: I18N.esg.phase1ColQuadrant,
-      key: 'quadrant',
-      width: 140,
-      render: (_, record) =>
-        getQuadrantLabel(
-          resolveQuadrantIndex(
-            record.financialScore,
-            record.impactScore,
-            thresholds,
-          ),
-        ),
-    },
-    {
-      title: I18N.esg.phase1ColDisclosure,
-      key: 'disclosure',
-      render: (_, record) => {
-        const level = resolveDisclosureLevel(record, listingMarket, thresholds);
-        return (
-          <Tag color={getDisclosureTagColor(level)}>
-            {getDisclosureLabel(level)}
-          </Tag>
-        );
-      },
-    },
-  ];
-
   const renderNineGrid = () => {
     const rows: ('high' | 'mid' | 'low')[] = ['high', 'mid', 'low'];
     const cols: ('low' | 'mid' | 'high')[] = ['low', 'mid', 'high'];
@@ -521,7 +461,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
           options={[
             { value: 'quadrant', label: I18N.esg.fourQuadrantDiagram },
             { value: 'nine_grid', label: I18N.esg.phase1ViewNineGrid },
-            { value: 'list', label: I18N.esg.phase1ViewList },
           ]}
           onChange={val => setViewMode(val as MatrixViewMode)}
         />
@@ -764,17 +703,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
         )}
 
         {viewMode === 'nine_grid' && renderNineGrid()}
-
-        {viewMode === 'list' && (
-          <Table
-            rowKey='id'
-            size='small'
-            columns={listColumns}
-            dataSource={enabledTopics}
-            pagination={false}
-            scroll={{ x: 640 }}
-          />
-        )}
       </div>
     </div>
   );
