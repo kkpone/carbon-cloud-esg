@@ -118,7 +118,17 @@ const ImportanceAnalysis: FC = () => {
       width: 360,
       ellipsis: true,
       fixed: 'left',
-      render: (_, record) => record.name || '-',
+      render: (_, record) => (
+        <span
+          className={styles.nameLink}
+          onClick={() => {
+            setEditingProject(record.rawProject);
+            setAddModalOpen(true);
+          }}
+        >
+          {record.name || '-'}
+        </span>
+      ),
     },
     {
       dataIndex: 'evaluationMode',
