@@ -1,8 +1,6 @@
 import dayjs from 'dayjs';
 
 import type {
-  BenchmarkEsgPillar,
-  BenchmarkHighlightCaseItem,
   BenchmarkPeerItem,
   BenchmarkReportSourceItem,
   BenchmarkRowItem,
@@ -40,12 +38,6 @@ const getPositiveInt = (value: unknown, fallback: number): number => {
 const getNonNegativeInt = (value: unknown, fallback: number): number => {
   const num = Number(value);
   return Number.isInteger(num) && num >= 0 ? num : fallback;
-};
-
-const normalizePillar = (value: unknown): BenchmarkEsgPillar => {
-  const text = getString(value).toUpperCase();
-  if (text === 'S' || text === 'G') return text;
-  return 'E';
 };
 
 export const normalizeBenchmarkPeers = (
@@ -98,30 +90,6 @@ export const normalizeBenchmarkRows = (value: unknown): BenchmarkRowItem[] => {
       };
     })
     .filter((item): item is BenchmarkRowItem => Boolean(item));
-};
-
-export const normalizeHighlightCases = (
-  value: unknown,
-): BenchmarkHighlightCaseItem[] => {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item, index) => {
-      const row = asRecord(item);
-      const title = getString(row.title);
-      if (!title) return null;
-      return {
-        id: getString(row.id) || `case-${index + 1}`,
-        peerName: getString(row.peerName),
-        title,
-        esgPillar: normalizePillar(row.esgPillar),
-        summary: getString(row.summary),
-        adoptedForReport:
-          typeof row.adoptedForReport === 'boolean'
-            ? row.adoptedForReport
-            : undefined,
-      };
-    })
-    .filter((item): item is BenchmarkHighlightCaseItem => Boolean(item));
 };
 
 export const normalizeReportSources = (
@@ -298,7 +266,6 @@ export const getEsgBenchmarkCard = (
 
   const peers = normalizeBenchmarkPeers(data.peers);
   const benchmarkRows = normalizeBenchmarkRows(data.benchmarkRows);
-  const highlightCases = normalizeHighlightCases(data.highlightCases);
   const crawledReports = normalizeReportSources(
     data.crawledReports || data.crawledPeerReports,
   );
@@ -322,15 +289,10 @@ export const getEsgBenchmarkCard = (
         summaryRaw.blindSpotCount,
         benchmarkRows.filter(row => row.isPeerBlindSpot).length,
       ),
-      highlightCaseCount: getNonNegativeInt(
-        summaryRaw.highlightCaseCount,
-        highlightCases.length,
-      ),
       topFindings,
     },
     crawledReports,
     benchmarkRows: benchmarkRows.length ? benchmarkRows : undefined,
-    highlightCases: highlightCases.length ? highlightCases : undefined,
   };
 
   return {
@@ -356,7 +318,6 @@ export const buildDetailSnapshotFromResultCard = (
     period: data.period,
     peers: data.peers,
     benchmarkRows: data.benchmarkRows,
-    highlightCases: data.highlightCases || [],
     crawledReports: data.crawledReports,
   };
 };
@@ -378,7 +339,6 @@ export const normalizeEsgBenchmarkDetail = (
     period: getString(root.period || root.year) || String(dayjs().year() - 1),
     peers: normalizeBenchmarkPeers(root.peers),
     benchmarkRows,
-    highlightCases: normalizeHighlightCases(root.highlightCases),
     crawledReports: normalizeReportSources(
       root.crawledReports || root.crawledPeerReports,
     ),

@@ -90,6 +90,8 @@ export const exportPeerBenchmarkDatasetWord = (
   const blindSpots = dataset.benchmarkRows.filter(r => r.isPeerBlindSpot);
   const highlightCases = dataset.highlightCases || [];
   const adoptedCases = highlightCases.filter(c => c.adoptedForReport);
+  const caseMetaText =
+    highlightCases.length > 0 ? `，采纳亮点专题 ${adoptedCases.length} 项` : '';
   const bodyHtml = [
     `<h1>${escapeHtml(dataset.companyName)} ${escapeHtml(
       dataset.period,
@@ -98,9 +100,7 @@ export const exportPeerBenchmarkDatasetWord = (
       dataset.peers
         .map(p => (p.tag ? `${p.name}（${p.tag}）` : p.name))
         .join('、'),
-    )}<br/>共识别同业盲区 ${blindSpots.length} 项，采纳亮点专题 ${
-      adoptedCases.length
-    } 项。</div>`,
+    )}<br/>共识别同业盲区 ${blindSpots.length} 项${caseMetaText}。</div>`,
     '<h2>一、核心同业盲区（3家及以上竞对已披露而公司缺失）</h2>',
     '<table><thead><tr><th>对标指标</th><th>自身上年现状</th><th>AI差异诊断与建议</th></tr></thead><tbody>',
     blindSpots
@@ -112,19 +112,23 @@ export const exportPeerBenchmarkDatasetWord = (
       )
       .join(''),
     '</tbody></table>',
-    '<h2>二、亮点案例与年度专题借鉴池</h2>',
-    '<table><thead><tr><th>标杆企业</th><th>维度</th><th>专题/案例名称</th><th>核心做法</th><th>是否采纳</th></tr></thead><tbody>',
-    highlightCases
-      .map(
-        c =>
-          `<tr><td>${escapeHtml(c.peerName)}</td><td>${escapeHtml(
-            c.esgPillar,
-          )}</td><td>${escapeHtml(c.title)}</td><td>${escapeHtml(
-            c.summary,
-          )}</td><td>${c.adoptedForReport ? '已采纳' : '备选'}</td></tr>`,
-      )
-      .join(''),
-    '</tbody></table>',
+    ...(highlightCases.length > 0
+      ? [
+          '<h2>二、亮点案例与年度专题借鉴池</h2>',
+          '<table><thead><tr><th>标杆企业</th><th>维度</th><th>专题/案例名称</th><th>核心做法</th><th>是否采纳</th></tr></thead><tbody>',
+          highlightCases
+            .map(
+              c =>
+                `<tr><td>${escapeHtml(c.peerName)}</td><td>${escapeHtml(
+                  c.esgPillar,
+                )}</td><td>${escapeHtml(c.title)}</td><td>${escapeHtml(
+                  c.summary,
+                )}</td><td>${c.adoptedForReport ? '已采纳' : '备选'}</td></tr>`,
+            )
+            .join(''),
+          '</tbody></table>',
+        ]
+      : []),
   ].join('');
   const blob = buildWordBlob(
     `${dataset.companyName}_同业标杆对标分析摘要`,

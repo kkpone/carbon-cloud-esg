@@ -1,5 +1,4 @@
 import type {
-  BenchmarkHighlightCaseItem,
   BenchmarkPeerItem,
   BenchmarkReportSourceItem,
   BenchmarkRowItem,
@@ -49,7 +48,6 @@ export type EsgBenchmarkSetupCardData = {
 export type EsgBenchmarkResultSummary = {
   totalDimensions: number;
   blindSpotCount: number;
-  highlightCaseCount: number;
   topFindings: string[];
 };
 
@@ -62,7 +60,6 @@ export type EsgBenchmarkResultCardData = {
   summary: EsgBenchmarkResultSummary;
   crawledReports: BenchmarkReportSourceItem[];
   benchmarkRows?: BenchmarkRowItem[];
-  highlightCases?: BenchmarkHighlightCaseItem[];
 };
 
 export type EsgBenchmarkDetail = {
@@ -71,7 +68,6 @@ export type EsgBenchmarkDetail = {
   period: string;
   peers: BenchmarkPeerItem[];
   benchmarkRows: BenchmarkRowItem[];
-  highlightCases: BenchmarkHighlightCaseItem[];
   crawledReports: BenchmarkReportSourceItem[];
   updatedAt?: string;
 };

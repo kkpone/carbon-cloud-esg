@@ -172,7 +172,6 @@ export const EsgBenchmarkPreview = ({
                   period: detail.period,
                   peers: detail.peers,
                   benchmarkRows: detail.benchmarkRows,
-                  highlightCases: detail.highlightCases,
                   crawledPeerReports: detail.crawledReports,
                 }}
                 mobile={isMobile}
@@ -191,49 +190,10 @@ export const EsgBenchmarkPreview = ({
             ),
           },
           {
-            key: 'cases',
-            label: I18N.carbonAgent.esgBenchmarkCasesTab,
+            key: 'reports',
+            label: I18N.carbonAgent.esgBenchmarkReportsTab,
             children: (
               <div className={styles.secondarySection}>
-                <div>
-                  <div className={styles.blockTitle}>
-                    {I18N.esg.preResearchHighlightPool}
-                  </div>
-                  {detail.highlightCases.length === 0 ? (
-                    <Empty description={I18N.carbonAgent.esgBenchmarkNoCases} />
-                  ) : (
-                    <div className={styles.caseList}>
-                      {detail.highlightCases.map(item => (
-                        <div key={item.id} className={styles.caseCard}>
-                          <div className={styles.caseHead}>
-                            <span className={styles.caseTitle}>
-                              {item.title}
-                            </span>
-                            <div>
-                              <Tag color='blue'>{item.esgPillar}</Tag>
-                              {item.peerName ? (
-                                <Tag>{item.peerName}</Tag>
-                              ) : null}
-                              <Tag
-                                color={
-                                  item.adoptedForReport ? 'success' : 'default'
-                                }
-                              >
-                                {item.adoptedForReport
-                                  ? I18N.carbonAgent.esgBenchmarkAdoptedTag
-                                  : I18N.carbonAgent.esgBenchmarkCandidateTag}
-                              </Tag>
-                            </div>
-                          </div>
-                          <div className={styles.caseSummary}>
-                            {item.summary}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
                 <div>
                   <div className={styles.blockTitle}>
                     {I18N.carbonAgent.esgBenchmarkReportSources}

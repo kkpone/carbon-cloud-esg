@@ -87,7 +87,7 @@ export const buildDemoResultCardAndDetail = ({
     };
   });
 
-  const { benchmarkRows, highlightCases } = buildGeneratedBenchmarks({
+  const { benchmarkRows } = buildGeneratedBenchmarks({
     companyName,
     peers: normalizedPeers,
   });
@@ -104,7 +104,6 @@ export const buildDemoResultCardAndDetail = ({
     period,
     peers: normalizedPeers,
     benchmarkRows,
-    highlightCases,
     crawledReports,
     updatedAt: dayjs().format('YYYY-MM-DD HH:mm'),
   };
@@ -118,14 +117,12 @@ export const buildDemoResultCardAndDetail = ({
     summary: {
       totalDimensions: benchmarkRows.length,
       blindSpotCount: blindSpots.length,
-      highlightCaseCount: highlightCases.length,
       topFindings: blindSpots
         .slice(0, 3)
         .map(row => `${row.metricName}：${row.aiDiagnosis}`),
     },
     crawledReports,
     benchmarkRows,
-    highlightCases,
   };
 
   return { resultCard, detail };
@@ -268,7 +265,7 @@ export const buildDemoConfirmReply = ({
             {
               blockId: `demo-block-${assistantMsgId}`,
               blockType: 'markdown',
-              content: `已完成 **${companyName}** ${period} 年度 ESG 同业对标分析，共覆盖 **${resultCard.summary.totalDimensions} 项对标维度**，识别出 **${resultCard.summary.blindSpotCount} 项重点提升盲区** 与 **${resultCard.summary.highlightCaseCount} 个行业亮点案例**。右侧已自动打开完整矩阵，也可直接发消息添加或删除对比企业（如「添加宁德时代」「去掉直接竞对B」）。`,
+              content: `已完成 **${companyName}** ${period} 年度 ESG 同业对标分析，共覆盖 **${resultCard.summary.totalDimensions} 项对标维度**，识别出 **${resultCard.summary.blindSpotCount} 项重点提升项**。右侧已自动打开完整矩阵，也可直接发消息添加或删除对比企业（如「添加宁德时代」「去掉直接竞对B」）。`,
               messageId: assistantMsgId,
               orderNo: 5,
             },

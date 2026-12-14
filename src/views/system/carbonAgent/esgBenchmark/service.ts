@@ -136,7 +136,6 @@ export const exportEsgBenchmarkFile = async (
       period: fallbackDetail.period,
       peers: fallbackDetail.peers,
       benchmarkRows: fallbackDetail.benchmarkRows,
-      highlightCases: fallbackDetail.highlightCases,
       crawledPeerReports: fallbackDetail.crawledReports,
     };
     if (format === 'xlsx') {

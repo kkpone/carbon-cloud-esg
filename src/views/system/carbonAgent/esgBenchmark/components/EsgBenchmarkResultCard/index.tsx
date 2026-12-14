@@ -77,14 +77,6 @@ export const EsgBenchmarkResultCard = ({
             {I18N.carbonAgent.esgBenchmarkSummaryBlindSpots}
           </span>
         </div>
-        <div className={styles.statItem}>
-          <span className={styles.statValue}>
-            {data.summary.highlightCaseCount}
-          </span>
-          <span className={styles.statLabel}>
-            {I18N.carbonAgent.esgBenchmarkSummaryCases}
-          </span>
-        </div>
       </div>
 
       {data.summary.topFindings.length > 0 ? (
