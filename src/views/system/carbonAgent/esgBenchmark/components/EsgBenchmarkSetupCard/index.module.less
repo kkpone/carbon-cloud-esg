@@ -7,6 +7,10 @@
   border-radius: 14px;
   background: #ffffff;
   color: #0f172a;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .header {
@@ -100,28 +104,10 @@
 }
 
 .peerItem {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.peerItemSelected {
-  border-color: #0d9488;
+  border: 1px solid #cceae5;
   background: #f0fdfa;
-}
-
-.peerMain {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
 }
 
 .peerContent {
@@ -129,7 +115,6 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  flex: 1;
 }
 
 .peerNameRow {
@@ -156,17 +141,6 @@
   color: #0f766e;
 }
 
-.addPeerBar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.addPeerInput {
-  flex: 1;
-  min-width: 0;
-}
-
 .chatHint {
   font-size: 12px;
   color: #64748b;
@@ -184,11 +158,6 @@
 @media (max-width: 640px) {
   .metaRow {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .addPeerBar {
-    flex-direction: column;
-    align-items: stretch;
   }
 }
 

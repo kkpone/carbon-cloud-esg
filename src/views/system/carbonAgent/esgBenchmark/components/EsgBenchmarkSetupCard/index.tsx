@@ -1,25 +1,10 @@
-import {
-  CheckCircleOutlined,
-  DeleteOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons';
+import { CheckCircleOutlined, ReloadOutlined } from '@ant-design/icons';
 import { LocaleContext } from '@src/components/LocaleProvider';
 import I18N, { serviceLangMap } from '@src/lang/I18N';
-import {
-  AutoComplete,
-  Button,
-  Checkbox,
-  Select,
-  Tag,
-  message as antdMessage,
-} from 'antd';
-import classNames from 'classnames';
+import { Button, Select, Tag, message as antdMessage } from 'antd';
 import dayjs from 'dayjs';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 
-import { fetchCandidates } from '../../../enterpriseData/service';
-import type { Company } from '../../../enterpriseData/types';
 import type { AgentFormRequestSubmitPayload } from '../../../service';
 import { buildEsgBenchmarkSetupFormPayload } from '../../data';
 import { esgBenchmarkError, recommendEsgBenchmarkPeers } from '../../service';
@@ -60,12 +45,8 @@ export const EsgBenchmarkSetupCard = ({
   const [peers, setPeers] = useState<EsgBenchmarkRecommendedPeer[]>(
     data.recommendedPeers,
   );
-  const [peerSearch, setPeerSearch] = useState('');
-  const [searchCandidates, setSearchCandidates] = useState<Company[]>([]);
   const [refreshingPeers, setRefreshingPeers] = useState(false);
   const [submittedLocally, setSubmittedLocally] = useState(false);
-  const searchAbortRef = useRef<AbortController>();
-  const searchTimerRef = useRef<number>();
 
   useEffect(() => {
     setPeriod(data.period);
@@ -77,98 +58,10 @@ export const EsgBenchmarkSetupCard = ({
 
   const isSubmitted = data.status === 'submitted' || submittedLocally;
   const locked = readonly || disabled || isSubmitted;
-  const selectedPeers = useMemo(
-    () => peers.filter(peer => peer.selected),
-    [peers],
-  );
   const yearOptions = useMemo(
     () => getYearOptions(period, data.availableYears),
     [period, data.availableYears],
   );
-
-  const togglePeer = (peerId: string) => {
-    if (locked) return;
-    setPeers(prev => {
-      const target = prev.find(item => item.peerId === peerId);
-      if (!target) return prev;
-      if (
-        !target.selected &&
-        prev.filter(item => item.selected).length >= data.maxPeerCount
-      ) {
-        antdMessage.warning(
-          I18N.template(I18N.carbonAgent.esgBenchmarkPeerLimitReached, {
-            max: data.maxPeerCount,
-          }),
-        );
-        return prev;
-      }
-      return prev.map(item =>
-        item.peerId === peerId ? { ...item, selected: !item.selected } : item,
-      );
-    });
-  };
-
-  const removePeer = (peerId: string) => {
-    if (locked) return;
-    setPeers(prev => prev.filter(item => item.peerId !== peerId));
-  };
-
-  const appendPeer = (name: string, company?: Company) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    const duplicated = peers.some(
-      item =>
-        item.name.trim().toLowerCase() === trimmed.toLowerCase() ||
-        (company?.companyId && item.companyId === company.companyId),
-    );
-    if (duplicated) {
-      setPeerSearch('');
-      return;
-    }
-    const canSelect = selectedPeers.length < data.maxPeerCount;
-    if (!canSelect) {
-      antdMessage.warning(
-        I18N.template(I18N.carbonAgent.esgBenchmarkPeerLimitReached, {
-          max: data.maxPeerCount,
-        }),
-      );
-    }
-    const nextPeer: EsgBenchmarkRecommendedPeer = {
-      peerId: company?.companyId || `custom-${Date.now()}`,
-      companyId: company?.companyId,
-      name: company?.name || trimmed,
-      tag:
-        company?.industryCategory || I18N.esg.preResearchDefaultPeerTagFallback,
-      listingMarket: company?.securities?.[0]?.marketCode || undefined,
-      selected: canSelect,
-    };
-    setPeers(prev => [...prev, nextPeer]);
-    setPeerSearch('');
-    setSearchCandidates([]);
-  };
-
-  const handleSearchChange = (value: string) => {
-    setPeerSearch(value);
-    window.clearTimeout(searchTimerRef.current);
-    searchAbortRef.current?.abort();
-    const keyword = value.trim();
-    if (keyword.length < 2) {
-      setSearchCandidates([]);
-      return;
-    }
-    searchTimerRef.current = window.setTimeout(async () => {
-      const controller = new AbortController();
-      searchAbortRef.current = controller;
-      try {
-        const page = await fetchCandidates(keyword, 1, controller.signal);
-        if (!controller.signal.aborted) {
-          setSearchCandidates(page.records.slice(0, 6));
-        }
-      } catch {
-        // 企业库检索失败时仍允许用户手输标杆名称添加。
-      }
-    }, 280);
-  };
 
   const handleRefreshRecommendations = async () => {
     if (locked || refreshingPeers) return;
@@ -183,9 +76,9 @@ export const EsgBenchmarkSetupCard = ({
       });
       if (recommended.length) {
         setPeers(
-          recommended.map((item, idx) => ({
+          recommended.slice(0, data.maxPeerCount).map(item => ({
             ...item,
-            selected: idx < data.maxPeerCount && item.selected !== false,
+            selected: true,
           })),
         );
       }
@@ -200,14 +93,14 @@ export const EsgBenchmarkSetupCard = ({
 
   const handleConfirm = () => {
     if (locked || !onSubmit) return;
-    if (selectedPeers.length === 0) {
+    if (peers.length === 0) {
       antdMessage.warning(I18N.carbonAgent.esgBenchmarkPeerMinRequired);
       return;
     }
     const lang = serviceLangMap[locale] || 'zh';
     const message = I18N.template(I18N.carbonAgent.esgBenchmarkConfirmMessage, {
       company: data.company.name,
-      peers: selectedPeers.map(peer => peer.name).join('、'),
+      peers: peers.map(peer => peer.name).join('、'),
       period,
     });
     setSubmittedLocally(true);
@@ -217,7 +110,7 @@ export const EsgBenchmarkSetupCard = ({
         companyId: data.company.companyId,
         companyName: data.company.name,
         period,
-        peers: selectedPeers,
+        peers,
         message,
         lang,
       }),
@@ -278,8 +171,7 @@ export const EsgBenchmarkSetupCard = ({
       <div className={styles.sectionHeader}>
         <span className={styles.sectionTitle}>
           {I18N.template(I18N.carbonAgent.esgBenchmarkRecommendedPeers, {
-            selected: selectedPeers.length,
-            max: data.maxPeerCount,
+            count: peers.length,
           })}
         </span>
         {!locked ? (
@@ -297,77 +189,24 @@ export const EsgBenchmarkSetupCard = ({
 
       <div className={styles.peerList}>
         {peers.map(peer => (
-          <div
-            key={peer.peerId}
-            className={classNames(styles.peerItem, {
-              [styles.peerItemSelected]: peer.selected,
-            })}
-          >
-            <div className={styles.peerMain}>
-              <Checkbox
-                checked={peer.selected}
-                disabled={locked}
-                onChange={() => togglePeer(peer.peerId)}
-              />
-              <div className={styles.peerContent}>
-                <div className={styles.peerNameRow}>
-                  <span className={styles.peerName}>{peer.name}</span>
-                  {peer.tag ? <Tag color='cyan'>{peer.tag}</Tag> : null}
-                  {peer.ratingSummary ? <Tag>{peer.ratingSummary}</Tag> : null}
-                </div>
-                {peer.recommendReason ? (
-                  <div className={styles.peerReason}>
-                    {peer.recommendReason}
-                  </div>
-                ) : null}
-                {peer.reportFileName ? (
-                  <div className={styles.peerReport}>{peer.reportFileName}</div>
-                ) : null}
+          <div key={peer.peerId} className={styles.peerItem}>
+            <div className={styles.peerContent}>
+              <div className={styles.peerNameRow}>
+                <span className={styles.peerName}>{peer.name}</span>
+                {peer.tag ? <Tag color='cyan'>{peer.tag}</Tag> : null}
+                {peer.ratingSummary ? <Tag>{peer.ratingSummary}</Tag> : null}
               </div>
+              {peer.recommendReason ? (
+                <div className={styles.peerReason}>{peer.recommendReason}</div>
+              ) : null}
+              {peer.reportFileName ? (
+                <div className={styles.peerReport}>{peer.reportFileName}</div>
+              ) : null}
             </div>
-            {!locked ? (
-              <Button
-                type='text'
-                size='small'
-                danger
-                icon={<DeleteOutlined />}
-                aria-label={peer.name}
-                onClick={() => removePeer(peer.peerId)}
-              />
-            ) : null}
           </div>
         ))}
       </div>
 
-      {!locked ? (
-        <div className={styles.addPeerBar}>
-          <AutoComplete
-            className={styles.addPeerInput}
-            value={peerSearch}
-            placeholder={I18N.carbonAgent.esgBenchmarkSearchPeerPlaceholder}
-            options={searchCandidates.map(company => ({
-              value: company.name,
-              label: company.industryCategory
-                ? `${company.name} · ${company.industryCategory}`
-                : company.name,
-            }))}
-            onChange={handleSearchChange}
-            onSelect={value => {
-              const matched = searchCandidates.find(
-                company => company.name === value,
-              );
-              appendPeer(value, matched);
-            }}
-          />
-          <Button
-            icon={<PlusOutlined />}
-            disabled={!peerSearch.trim()}
-            onClick={() => appendPeer(peerSearch)}
-          >
-            {I18N.carbonAgent.esgBenchmarkAddPeer}
-          </Button>
-        </div>
-      ) : null}
       {!locked ? (
         <div className={styles.chatHint}>
           {I18N.carbonAgent.esgBenchmarkChatEditHint}
@@ -378,7 +217,7 @@ export const EsgBenchmarkSetupCard = ({
         <div className={styles.footer}>
           <Button
             type='primary'
-            disabled={locked || selectedPeers.length === 0}
+            disabled={locked || peers.length === 0}
             onClick={handleConfirm}
           >
             {I18N.carbonAgent.esgBenchmarkStartAnalyze}

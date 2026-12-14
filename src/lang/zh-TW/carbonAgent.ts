@@ -1839,13 +1839,10 @@ export default {
   esgBenchmarkSelfReportMatched: '已匹配自身報告：{fileName}',
   esgBenchmarkSelfReportMissing:
     '暫未匹配到自身公開 ESG 報告，將基於公開揭露線索進行分析',
-  esgBenchmarkRecommendedPeers: '對標標竿企業（已選 {selected}/{max} 家）',
+  esgBenchmarkRecommendedPeers: '對標標竿企業（共 {count} 家）',
   esgBenchmarkChatEditHint:
     '也可直接發訊息增刪對比企業，如「新增寧德時代」「去掉直接競對B」',
   esgBenchmarkRefreshPeers: '換一批推薦',
-  esgBenchmarkSearchPeerPlaceholder: '搜尋企業庫或輸入企業名稱新增標竿',
-  esgBenchmarkAddPeer: '新增標竿',
-  esgBenchmarkPeerLimitReached: '最多選擇 {max} 家對標企業',
   esgBenchmarkPeerMinRequired: '請至少選擇 1 家對標企業',
   esgBenchmarkStartAnalyze: '確認並開始對標分析',
   esgBenchmarkSubmittedTag: '已確認發起',

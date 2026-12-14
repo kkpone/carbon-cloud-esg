@@ -1839,13 +1839,10 @@ export default {
   esgBenchmarkSelfReportMatched: '已匹配自身报告：{fileName}',
   esgBenchmarkSelfReportMissing:
     '暂未匹配到自身公开 ESG 报告，将基于公开披露线索进行分析',
-  esgBenchmarkRecommendedPeers: '对标标杆企业（已选 {selected}/{max} 家）',
+  esgBenchmarkRecommendedPeers: '对标标杆企业（共 {count} 家）',
   esgBenchmarkChatEditHint:
     '也可直接发消息增删对比企业，如「添加宁德时代」「去掉直接竞对B」',
   esgBenchmarkRefreshPeers: '换一批推荐',
-  esgBenchmarkSearchPeerPlaceholder: '搜索企业库或输入企业名称添加标杆',
-  esgBenchmarkAddPeer: '添加标杆',
-  esgBenchmarkPeerLimitReached: '最多选择 {max} 家对标企业',
   esgBenchmarkPeerMinRequired: '请至少选择 1 家对标企业',
   esgBenchmarkStartAnalyze: '确认并开始对标分析',
   esgBenchmarkSubmittedTag: '已确认发起',

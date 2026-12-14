@@ -1976,14 +1976,10 @@ export default {
   esgBenchmarkSelfReportMatched: 'Matched self report: {fileName}',
   esgBenchmarkSelfReportMissing:
     'No public ESG report matched for the target company; analysis will use public disclosures.',
-  esgBenchmarkRecommendedPeers: 'Benchmark Peers ({selected}/{max} selected)',
+  esgBenchmarkRecommendedPeers: 'Benchmark Peers ({count})',
   esgBenchmarkChatEditHint:
     'You can also add or remove peers in chat, e.g. "Add CATL" or "Remove Peer B".',
   esgBenchmarkRefreshPeers: 'Refresh Suggestions',
-  esgBenchmarkSearchPeerPlaceholder:
-    'Search company directory or type a peer company name',
-  esgBenchmarkAddPeer: 'Add Peer',
-  esgBenchmarkPeerLimitReached: 'Select up to {max} benchmark peers',
   esgBenchmarkPeerMinRequired: 'Select at least 1 benchmark peer',
   esgBenchmarkStartAnalyze: 'Confirm & Run Benchmarking',
   esgBenchmarkSubmittedTag: 'Confirmed',

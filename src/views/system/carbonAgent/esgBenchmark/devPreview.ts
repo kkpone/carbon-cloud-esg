@@ -23,19 +23,18 @@ export const buildDemoSetupCardData = (
   companyName = '华峰精密制造股份有限公司',
   period = '2025',
 ): EsgBenchmarkSetupCardData => {
-  const recommendedPeers: EsgBenchmarkRecommendedPeer[] = buildRecommendedPeers(
-    period,
-  ).map((peer, idx) => ({
-    peerId: peer.id,
-    companyId: peer.id,
-    name: peer.name,
-    tag: peer.tag,
-    listingMarket: peer.listingMarket,
-    ratingSummary: peer.ratingSummary,
-    recommendReason: peer.recommendReason,
-    reportFileName: peer.reportFileName,
-    selected: idx < 3,
-  }));
+  const recommendedPeers: EsgBenchmarkRecommendedPeer[] =
+    buildRecommendedPeers().map(peer => ({
+      peerId: peer.id,
+      companyId: peer.id,
+      name: peer.name,
+      tag: peer.tag,
+      listingMarket: peer.listingMarket,
+      ratingSummary: peer.ratingSummary,
+      recommendReason: peer.recommendReason,
+      reportFileName: peer.reportFileName,
+      selected: true,
+    }));
 
   return {
     cardType: 'esg_benchmark_setup',
@@ -409,20 +408,17 @@ export const buildDemoConfirmReply = ({
           matchesPeerName(peer.name, name),
         );
         if (existing) {
-          existing.selected =
-            existing.selected ||
-            nextPeers.filter(item => item.selected).length < maxPeerCount;
+          existing.selected = true;
           return;
         }
-        const canSelect =
-          nextPeers.filter(item => item.selected).length < maxPeerCount;
+        if (nextPeers.length >= maxPeerCount) return;
         nextPeers.push({
           peerId: `custom-chat-${Date.now()}-${idx}`,
           name,
           tag: '对话新增标杆',
           ratingSummary: '已加入对比',
           reportFileName: `${name}_${latestSetup.period}年度ESG报告.pdf`,
-          selected: canSelect,
+          selected: true,
         });
       });
 
@@ -454,8 +450,8 @@ export const buildDemoConfirmReply = ({
               {
                 blockId: `demo-block-${assistantMsgId}`,
                 blockType: 'markdown',
-                content: `已为您${actionSummary.join('、')}。当前已勾选 **${
-                  nextPeers.filter(item => item.selected).length
+                content: `已为您${actionSummary.join('、')}。当前共 **${
+                  nextPeers.length
                 } 家**对标企业，确认无误后点击下方按钮即可开始对标分析。`,
                 messageId: assistantMsgId,
                 orderNo: 5,
