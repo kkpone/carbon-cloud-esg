@@ -12,7 +12,7 @@ import {
 } from './types';
 import { buildAutoProcessStatement } from './rules';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v2';
+const STORAGE_KEY = 'esg_importance_phase1_projects_v3';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -727,7 +727,9 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
     nonSurveyStrategy: 'history_matrix',
     scoreScale: 5,
     currentStep: 0,
-    status: 'in_progress',
+    status: 'approved',
+    approvedVersion: 'v1.0-20261214-1000',
+    approvedAt: now,
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
     topics,
     survey: buildDefaultSurveyState(
@@ -761,6 +763,39 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
   project.processStatement = buildAutoProcessStatement(project);
   return project;
 };
+
+export const createDefaultPublishedSurveySampleProject =
+  (): Phase1AnalysisProject => {
+    const now = dayjs().format('YYYY-MM-DD HH:mm');
+    const topics = buildCandidateTopicsByMarket('a_share', 'history_matrix');
+    const project: Phase1AnalysisProject = {
+      id: 'p1-demo-survey-pub-2026',
+      name: '远景精密 2026 年度重要性议题分析（有问卷法·已发布）',
+      companyName: '远景精密股份有限公司',
+      year: 2026,
+      description:
+        'A股主板上市公司，已发布利益相关方调研问卷并回收多角色答卷。',
+      listingMarket: 'a_share',
+      evaluationMode: 'questionnaire',
+      nonSurveyStrategy: 'history_matrix',
+      scoreScale: 5,
+      currentStep: 0,
+      status: 'in_progress',
+      thresholds: { ...DEFAULT_THRESHOLDS_5 },
+      topics,
+      survey: buildDefaultSurveyState(
+        '远景精密股份有限公司',
+        2026,
+        topics.length,
+      ),
+      referenceDocs: buildDefaultReferenceDocs('远景精密股份有限公司', 2026),
+      auditLogs: [],
+      processStatement: '',
+      updatedAt: now,
+    };
+    project.processStatement = buildAutoProcessStatement(project);
+    return project;
+  };
 
 export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
   const now = dayjs().format('YYYY-MM-DD HH:mm');
@@ -802,6 +837,7 @@ export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
 
 export const createDefaultSampleProjects = (): Phase1AnalysisProject[] => [
   createDefaultPhase1SampleProject(),
+  createDefaultPublishedSurveySampleProject(),
   createDefaultDraftSampleProject(),
 ];
 
@@ -909,11 +945,16 @@ export const createPhase1ProjectFromModal = (params: {
     status: 'draft',
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
     topics,
-    survey: buildDefaultSurveyState(
-      params.companyName,
-      params.year,
-      topics.filter(t => t.enabled).length,
-    ),
+    survey: {
+      ...buildDefaultSurveyState(
+        params.companyName,
+        params.year,
+        topics.filter(t => t.enabled).length,
+      ),
+      published: false,
+      publishedAt: undefined,
+      responses: [],
+    },
     referenceDocs: buildDefaultReferenceDocs(params.companyName, params.year),
     auditLogs: [],
     processStatement: '',

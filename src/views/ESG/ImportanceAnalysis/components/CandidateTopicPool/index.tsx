@@ -36,6 +36,7 @@ import {
 
 interface CandidateTopicPoolProps {
   project: Phase1AnalysisProject;
+  readOnly?: boolean;
   onChange: (next: Phase1AnalysisProject) => void;
 }
 
@@ -61,6 +62,7 @@ const renumberTopics = (topics: Phase1TopicItem[]): Phase1TopicItem[] =>
 
 export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   project,
+  readOnly = false,
   onChange,
 }) => {
   const { modal } = App.useApp();
@@ -272,6 +274,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
             variant='borderless'
             className={styles.nameInput}
             value={record.name}
+            readOnly={readOnly}
             onChange={e =>
               onChange({
                 ...project,
@@ -312,6 +315,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
           autoSize={{ minRows: 1, maxRows: 3 }}
           className={styles.defInput}
           value={record.definition}
+          readOnly={readOnly}
           onChange={e =>
             onChange({
               ...project,
@@ -325,22 +329,26 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
         />
       ),
     },
-    {
-      title: I18N.carbonFootprint.operation,
-      key: 'action',
-      width: 84,
-      fixed: 'right',
-      render: (_, record) => (
-        <Button
-          type='link'
-          danger
-          className={styles.removeBtn}
-          onClick={() => handleRemoveTopic(record)}
-        >
-          {I18N.esg.phase1RemoveTopicBtn}
-        </Button>
-      ),
-    },
+    ...(!readOnly
+      ? ([
+          {
+            title: I18N.carbonFootprint.operation,
+            key: 'action',
+            width: 84,
+            fixed: 'right',
+            render: (_, record) => (
+              <Button
+                type='link'
+                danger
+                className={styles.removeBtn}
+                onClick={() => handleRemoveTopic(record)}
+              >
+                {I18N.esg.phase1RemoveTopicBtn}
+              </Button>
+            ),
+          },
+        ] as ColumnsType<Phase1TopicItem>)
+      : []),
   ];
 
   return (
@@ -366,18 +374,20 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
             onChange={setPillarFilter}
           />
         </Space>
-        <Space>
-          <Button
-            icon={<ThunderboltOutlined />}
-            loading={aggregating}
-            onClick={handleAiRegenerate}
-          >
-            {I18N.esg.phase1AiAggregateBtn}
-          </Button>
-          <Button icon={<PlusOutlined />} onClick={openAddModal}>
-            {I18N.esg.phase1AddCustomTopicBtn}
-          </Button>
-        </Space>
+        {!readOnly && (
+          <Space>
+            <Button
+              icon={<ThunderboltOutlined />}
+              loading={aggregating}
+              onClick={handleAiRegenerate}
+            >
+              {I18N.esg.phase1AiAggregateBtn}
+            </Button>
+            <Button icon={<PlusOutlined />} onClick={openAddModal}>
+              {I18N.esg.phase1AddCustomTopicBtn}
+            </Button>
+          </Space>
+        )}
       </div>
 
       <Table

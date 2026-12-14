@@ -43,6 +43,17 @@ interface ListRowItem {
   rawProject: Phase1AnalysisProject;
 }
 
+const resolveProjectListStatus = (project: Phase1AnalysisProject): number => {
+  if (project.evaluationMode === 'questionnaire') {
+    return project.survey?.published
+      ? IMPORTANCE_ANALYSIS_STATUS.PUBLISHED
+      : IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED;
+  }
+  return project.status === 'approved'
+    ? IMPORTANCE_ANALYSIS_STATUS.PUBLISHED
+    : IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED;
+};
+
 const ImportanceAnalysis: FC = () => {
   const { modal } = App.useApp();
 
@@ -84,10 +95,7 @@ const ImportanceAnalysis: FC = () => {
           p.name.toLowerCase().includes(kw) ||
           p.companyName.toLowerCase().includes(kw);
         const matchYear = !searchParams.year || p.year === searchParams.year;
-        const mappedStatus =
-          p.status === 'draft'
-            ? IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED
-            : IMPORTANCE_ANALYSIS_STATUS.PUBLISHED;
+        const mappedStatus = resolveProjectListStatus(p);
         const matchStatus =
           searchParams.status === undefined ||
           searchParams.status === mappedStatus;
@@ -97,10 +105,7 @@ const ImportanceAnalysis: FC = () => {
         id: p.id,
         name: p.name,
         year: p.year,
-        status:
-          p.status === 'draft'
-            ? IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED
-            : IMPORTANCE_ANALYSIS_STATUS.PUBLISHED,
+        status: resolveProjectListStatus(p),
         submitCount:
           p.evaluationMode === 'non_questionnaire'
             ? '-'
@@ -173,6 +178,9 @@ const ImportanceAnalysis: FC = () => {
       fixed: 'right',
       render: (_, record) => {
         const { id } = record;
+        const canViewResult =
+          record.evaluationMode === 'non_questionnaire' ||
+          record.status === IMPORTANCE_ANALYSIS_STATUS.PUBLISHED;
         return (
           <div className={styles.operateColumn}>
             <Button
@@ -191,22 +199,24 @@ const ImportanceAnalysis: FC = () => {
             >
               {I18N.carbonFootprint3.details}
             </Button>
-            <Button
-              type='link'
-              onClick={() =>
-                history.push(
-                  resolveEsgRoute(
-                    `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
-                      ':id',
-                      String(id),
-                    )}?step=matrix`,
-                    location.pathname,
-                  ),
-                )
-              }
-            >
-              {I18N.esg.phase1ViewResultBtn}
-            </Button>
+            {canViewResult && (
+              <Button
+                type='link'
+                onClick={() =>
+                  history.push(
+                    resolveEsgRoute(
+                      `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
+                        ':id',
+                        String(id),
+                      )}?step=matrix`,
+                      location.pathname,
+                    ),
+                  )
+                }
+              >
+                {I18N.esg.phase1ViewResultBtn}
+              </Button>
+            )}
             <Button
               type='link'
               onClick={() => {
