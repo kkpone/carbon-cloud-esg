@@ -126,9 +126,14 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
   };
 
   const handlePublish = () => {
-    updateSurvey({
-      published: true,
-      publishedAt: dayjs().format('YYYY-MM-DD HH:mm'),
+    onChange({
+      ...project,
+      status: project.status === 'draft' ? 'in_progress' : project.status,
+      survey: {
+        ...survey,
+        published: true,
+        publishedAt: dayjs().format('YYYY-MM-DD HH:mm'),
+      },
     });
     setShareOpen(true);
     Toast('success', I18N.cbam.publishedSuccessfully);
