@@ -159,6 +159,8 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
               { value: 'a_share', label: I18N.esg.phase1MarketAShare },
               { value: 'hkex', label: I18N.esg.phase1MarketHkex },
               { value: 'a_plus_h', label: I18N.esg.phase1MarketAPlusH },
+              { value: 'us_stock', label: I18N.esg.phase1MarketUs },
+              { value: 'eu_market', label: I18N.esg.phase1MarketEu },
               { value: 'non_listed', label: I18N.esg.phase1MarketNonListed },
             ]}
           />

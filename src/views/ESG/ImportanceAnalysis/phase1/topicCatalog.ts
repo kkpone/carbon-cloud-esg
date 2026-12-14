@@ -445,4 +445,9 @@ export const TOPIC_CATALOG: CatalogTopicTemplate[] = [
 export const getCatalogTopicsForMarket = (
   market: ListingMarketType,
 ): CatalogTopicTemplate[] =>
-  TOPIC_CATALOG.filter(item => item.markets.includes(market));
+  TOPIC_CATALOG.filter(
+    item =>
+      item.markets.includes(market) ||
+      ((market === 'us_stock' || market === 'eu_market') &&
+        item.markets.includes('non_listed')),
+  );
