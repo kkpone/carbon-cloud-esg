@@ -12,7 +12,7 @@ import {
 } from './types';
 import { buildAutoProcessStatement } from './rules';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v1';
+const STORAGE_KEY = 'esg_importance_phase1_projects_v2';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -762,22 +762,65 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
   return project;
 };
 
+export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
+  const now = dayjs().format('YYYY-MM-DD HH:mm');
+  const topics = buildCandidateTopicsByMarket('hkex', 'fresh_multi_source');
+  const survey = buildDefaultSurveyState(
+    '星澜新能源科技有限公司',
+    2026,
+    topics.length,
+  );
+  const project: Phase1AnalysisProject = {
+    id: 'p1-demo-draft-2026',
+    name: '星澜新能源 2026 年度重要性议题分析（有问卷法草稿）',
+    companyName: '星澜新能源科技有限公司',
+    year: 2026,
+    description:
+      '港股上市公司，拟通过利益相关方调研问卷开展 2026 年度重要性议题识别与评估。',
+    listingMarket: 'hkex',
+    evaluationMode: 'questionnaire',
+    nonSurveyStrategy: 'fresh_multi_source',
+    scoreScale: 5,
+    currentStep: 0,
+    status: 'draft',
+    thresholds: { ...DEFAULT_THRESHOLDS_5 },
+    topics,
+    survey: {
+      ...survey,
+      published: false,
+      publishedAt: undefined,
+      responses: [],
+    },
+    referenceDocs: buildDefaultReferenceDocs('星澜新能源科技有限公司', 2026),
+    auditLogs: [],
+    processStatement: '',
+    updatedAt: now,
+  };
+  project.processStatement = buildAutoProcessStatement(project);
+  return project;
+};
+
+export const createDefaultSampleProjects = (): Phase1AnalysisProject[] => [
+  createDefaultPhase1SampleProject(),
+  createDefaultDraftSampleProject(),
+];
+
 export const getLocalPhase1Projects = (): Phase1AnalysisProject[] => {
   if (typeof window === 'undefined') {
-    return [createDefaultPhase1SampleProject()];
+    return createDefaultSampleProjects();
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const sample = createDefaultPhase1SampleProject();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([sample]));
-      return [sample];
+      const samples = createDefaultSampleProjects();
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+      return samples;
     }
     const parsed = JSON.parse(raw) as Phase1AnalysisProject[];
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      const sample = createDefaultPhase1SampleProject();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([sample]));
-      return [sample];
+      const samples = createDefaultSampleProjects();
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+      return samples;
     }
     return parsed.map(item => ({
       ...item,
@@ -793,7 +836,7 @@ export const getLocalPhase1Projects = (): Phase1AnalysisProject[] => {
         buildDefaultReferenceDocs(item.companyName, item.year),
     }));
   } catch {
-    return [createDefaultPhase1SampleProject()];
+    return createDefaultSampleProjects();
   }
 };
 
