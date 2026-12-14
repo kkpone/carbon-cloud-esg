@@ -941,6 +941,8 @@ export default {
   phase1FilteredInvalid: 'Filtered Out',
   phase1ViewMatrixTabBtn: 'View Matrix',
   phase1AnalysisDescLabel: 'Description',
+  phase1AnalysisNamePlaceholder: 'Please enter analysis name',
+  phase1AnalysisNameSuffix: 'Annual Materiality Analysis',
   phase1RemoveTopicBtn: 'Remove',
   phase1AddTabCatalog: 'Select from Catalog',
   phase1AddTabCustom: 'Custom Topic',

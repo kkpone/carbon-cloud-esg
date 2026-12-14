@@ -25,6 +25,7 @@ type AddAnalysisModalProps = {
 };
 
 interface CreateFormValues {
+  name: string;
   companyName: string;
   year: number;
   listingMarket: ListingMarketType;
@@ -34,9 +35,18 @@ interface CreateFormValues {
   description?: string;
 }
 
+const buildDefaultAnalysisName = (companyName: string, year?: number) => {
+  const trimmed = companyName.trim();
+  if (!trimmed) return '';
+  return `${trimmed} ${year || dayjs().year()} ${
+    I18N.esg.phase1AnalysisNameSuffix
+  }`;
+};
+
 const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
   const [form] = Form.useForm<CreateFormValues>();
   const [loading, setLoading] = useState(false);
+  const [nameEdited, setNameEdited] = useState(false);
 
   const evaluationMode = Form.useWatch('evaluationMode', form);
 
@@ -60,9 +70,12 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
 
   useEffect(() => {
     if (open) {
+      const defaultYear = Number(dayjs().format('YYYY'));
+      setNameEdited(false);
       form.setFieldsValue({
+        name: buildDefaultAnalysisName(userCompanyName, defaultYear),
         companyName: userCompanyName,
-        year: Number(dayjs().format('YYYY')),
+        year: defaultYear,
         listingMarket: 'a_share',
         evaluationMode: 'questionnaire',
         nonSurveyStrategy: 'history_matrix',
@@ -80,6 +93,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
         item => item.value === values.preResearchId,
       );
       const created = createPhase1ProjectFromModal({
+        name: values.name.trim(),
         companyName: values.companyName.trim(),
         year: values.year,
         description: values.description?.trim(),
@@ -133,6 +147,17 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
             <Input
               placeholder={I18N.esg.pleaseEnterTheCompany}
               maxLength={50}
+              onChange={e => {
+                if (!nameEdited) {
+                  form.setFieldValue(
+                    'name',
+                    buildDefaultAnalysisName(
+                      e.target.value,
+                      form.getFieldValue('year'),
+                    ),
+                  );
+                }
+              }}
             />
           </Form.Item>
           <Form.Item
@@ -145,9 +170,37 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
                 value: yearVal,
                 label: yearVal.toString(),
               }))}
+              onChange={yearVal => {
+                if (!nameEdited) {
+                  form.setFieldValue(
+                    'name',
+                    buildDefaultAnalysisName(
+                      form.getFieldValue('companyName') || '',
+                      yearVal,
+                    ),
+                  );
+                }
+              }}
             />
           </Form.Item>
         </div>
+
+        <Form.Item
+          name='name'
+          label={I18N.esg.analysisName}
+          rules={[
+            {
+              required: true,
+              message: I18N.esg.phase1AnalysisNamePlaceholder,
+            },
+          ]}
+        >
+          <Input
+            placeholder={I18N.esg.phase1AnalysisNamePlaceholder}
+            maxLength={100}
+            onChange={() => setNameEdited(true)}
+          />
+        </Form.Item>
 
         <Form.Item
           name='listingMarket'
@@ -210,6 +263,15 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
                 );
                 if (matched?.companyName) {
                   form.setFieldValue('companyName', matched.companyName);
+                  if (!nameEdited) {
+                    form.setFieldValue(
+                      'name',
+                      buildDefaultAnalysisName(
+                        matched.companyName,
+                        form.getFieldValue('year'),
+                      ),
+                    );
+                  }
                 }
               }}
             />
