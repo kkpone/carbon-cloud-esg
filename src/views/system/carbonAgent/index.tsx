@@ -90,6 +90,11 @@ import {
   buildDetailSnapshotFromResultCard,
   getEsgBenchmarkCard,
 } from './esgBenchmark/data';
+import {
+  buildDemoConfirmReply,
+  createDemoInitialMessages,
+  isEsgBenchmarkDemoEnabled,
+} from './esgBenchmark/devPreview';
 import type { EsgBenchmarkDetail } from './esgBenchmark/types';
 import AgentGuideModal, {
   AGENT_GUIDE_STEP_COUNT,
@@ -4332,6 +4337,10 @@ const CarbonAgent = () => {
   const location = useLocation();
   const isShareMode = Boolean(shareId);
   const isFactorLandingMode = Boolean(factorId);
+  const isEsgBenchmarkDemoMode =
+    !isShareMode &&
+    !isFactorLandingMode &&
+    isEsgBenchmarkDemoEnabled(location.search);
   const securityModeActive =
     !isShareMode && isSecurityModeActive(workspaceAccess);
   const canShareConversation = canShareWorkspaceConversation(
@@ -4412,7 +4421,7 @@ const CarbonAgent = () => {
   );
   const [lastSubmittedMessage, setLastSubmittedMessage] = useState('');
   const [conversationStarted, setConversationStarted] = useState(
-    isShareMode || isFactorLandingMode,
+    isShareMode || isFactorLandingMode || isEsgBenchmarkDemoMode,
   );
   const [conversationQuestion, setConversationQuestion] = useState('');
   const [conversationQuestionAttachments, setConversationQuestionAttachments] =
@@ -4444,7 +4453,7 @@ const CarbonAgent = () => {
   const [currentSessionId, setCurrentSessionId] = useState('');
   const [conversationMessages, setConversationMessages] = useState<
     AgentConversationMessage[]
-  >([]);
+  >(() => (isEsgBenchmarkDemoMode ? createDemoInitialMessages() : []));
   const [answerBlocks, setAnswerBlocks] = useState<AgentMessageBlock[]>([]);
   const [answerCards, setAnswerCards] = useState<AgentMessageCard[]>([]);
   const [answerControls, setAnswerControls] = useState<
@@ -4647,7 +4656,11 @@ const CarbonAgent = () => {
   }, [isFactorLandingMode]);
 
   useEffect(() => {
-    if (!restoredAnonymousConversation || isFactorLandingMode) {
+    if (
+      !restoredAnonymousConversation ||
+      isFactorLandingMode ||
+      isEsgBenchmarkDemoMode
+    ) {
       return;
     }
 
@@ -4667,7 +4680,11 @@ const CarbonAgent = () => {
     if (restoredAnonymousConversation.historyConversation) {
       setCreatedConversation(restoredAnonymousConversation.historyConversation);
     }
-  }, [isFactorLandingMode, restoredAnonymousConversation]);
+  }, [
+    isEsgBenchmarkDemoMode,
+    isFactorLandingMode,
+    restoredAnonymousConversation,
+  ]);
   const sessionIdFromParams = getSessionIdFromSearch(location.search);
   const projectSessionProjectIdFromParams =
     getProjectSessionProjectIdFromSearch(location.search);
@@ -10433,6 +10450,36 @@ const CarbonAgent = () => {
       verifyProjectSessionHistory?: boolean;
     } = {},
   ) => {
+    if (isEsgBenchmarkDemoMode) {
+      const displayText = getSubmissionDisplayMessage(submission);
+      const payloadRecord =
+        typeof submission === 'string' ? undefined : asRecord(submission);
+      const formData = asRecord(payloadRecord?.formData);
+      if (!displayText && !formData.esgBenchmarkAction) return;
+      setConversationStarted(true);
+      setMessage('');
+      setComposerQuotes([]);
+      const { detail, messages: nextDemoMessages } = buildDemoConfirmReply({
+        displayText,
+        formData,
+      });
+      setConversationMessages(prev => [...prev, ...nextDemoMessages]);
+      if (detail) {
+        handleBusinessCardOpen({
+          benchmarkId: detail.benchmarkId,
+          companyName: detail.companyName,
+          esgBenchmarkSnapshot: detail,
+          period: detail.period,
+          title: I18N.template(I18N.carbonAgent.esgBenchmarkResultTitle, {
+            company: detail.companyName,
+            period: detail.period,
+          }),
+          type: 'esgBenchmark',
+        });
+      }
+      return;
+    }
+
     if (workspaceAccess && !workspaceAccess.canUseAi) {
       antdMessage.warning(
         reasonText(workspaceAccess.aiReasonCode || workspaceAccess.reasonCode),

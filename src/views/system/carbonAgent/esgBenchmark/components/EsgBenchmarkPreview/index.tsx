@@ -76,10 +76,14 @@ export const EsgBenchmarkPreview = ({
 
   useEffect(() => {
     setDetail(initialSnapshot);
+    if (benchmarkId.startsWith('demo-esg-bm-') && initialSnapshot) {
+      setLoading(false);
+      return undefined;
+    }
     const controller = new AbortController();
     loadDetail(controller.signal);
     return () => controller.abort();
-  }, [initialSnapshot, loadDetail]);
+  }, [benchmarkId, initialSnapshot, loadDetail]);
 
   const handleAskRow = (row: BenchmarkRowItem) => {
     if (!onAskDimension || !detail || readonly) return;
