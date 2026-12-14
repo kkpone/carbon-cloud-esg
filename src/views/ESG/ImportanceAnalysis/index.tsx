@@ -58,6 +58,8 @@ const ImportanceAnalysis: FC = () => {
   const [total, setTotal] = useState(0);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editingProject, setEditingProject] =
+    useState<Phase1AnalysisProject | null>(null);
 
   const [linkModalProps, setLinkModalProps] = useState<{
     open: boolean;
@@ -147,6 +149,7 @@ const ImportanceAnalysis: FC = () => {
         listingMarket: p.listingMarket,
         evaluationMode: p.evaluationMode,
         approvedVersion: p.approvedVersion,
+        rawProject: p,
       }));
     return [...localRows, ...tableData];
   }, [phase1Projects, tableData, searchParams]);
@@ -199,7 +202,7 @@ const ImportanceAnalysis: FC = () => {
     {
       dataIndex: '__operator__',
       title: I18N.carbonFootprint.operation,
-      width: 260,
+      width: 300,
       fixed: 'right',
       render: (_, record) => {
         const { status, id } = record;
@@ -237,6 +240,15 @@ const ImportanceAnalysis: FC = () => {
                 }
               >
                 {I18N.esg.phase1ViewResultBtn}
+              </Button>
+              <Button
+                type='link'
+                onClick={() => {
+                  setEditingProject(record.rawProject);
+                  setAddModalOpen(true);
+                }}
+              >
+                {I18N.carbonFootprint.edit}
               </Button>
               <Button
                 type='link'
@@ -342,8 +354,12 @@ const ImportanceAnalysis: FC = () => {
     <div className={styles.importanceAnalysis}>
       <AddAnalysisModal
         open={addModalOpen}
+        editingProject={editingProject}
         onCancel={() => {
           setAddModalOpen(false);
+          setEditingProject(null);
+        }}
+        onSaved={() => {
           setPhase1Projects(getLocalPhase1Projects());
         }}
       />
@@ -395,7 +411,10 @@ const ImportanceAnalysis: FC = () => {
           <Button
             type='primary'
             icon={<PlusOutlined />}
-            onClick={() => setAddModalOpen(true)}
+            onClick={() => {
+              setEditingProject(null);
+              setAddModalOpen(true);
+            }}
           >
             {I18N.esg.newAnalysis}
           </Button>

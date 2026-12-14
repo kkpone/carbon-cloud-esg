@@ -904,6 +904,7 @@ export default {
   phase1AnalysisDescLabel: '分析描述',
   phase1AnalysisNamePlaceholder: '请输入分析名称',
   phase1AnalysisNameSuffix: '年度重要性议题分析',
+  phase1EditAnalysisTitle: '编辑分析',
   phase1RemoveTopicBtn: '移除',
   phase1AddTabCatalog: '从议题库选择',
   phase1AddTabCustom: '自定义新增',

@@ -7,21 +7,28 @@ import { useHistory, useLocation } from 'react-router-dom';
 
 import { RouteMaps } from '@/router/route-paths';
 import { RootState } from '@/store';
-import { getYear } from '@/utils';
+import { getYear, Toast } from '@/utils';
 
 import styles from './index.module.less';
-import { createPhase1ProjectFromModal } from '../phase1/mockService';
+import {
+  createPhase1ProjectFromModal,
+  saveLocalPhase1Project,
+} from '../phase1/mockService';
+import { buildAutoProcessStatement } from '../phase1/rules';
 import {
   EvaluationModeType,
   ListingMarketType,
   NonSurveyInitStrategy,
+  Phase1AnalysisProject,
 } from '../phase1/types';
 import { getLocalPreResearchList } from '../../PreResearch/mockService';
 import { resolveEsgRoute } from '../../routeUtils';
 
 type AddAnalysisModalProps = {
   open: boolean;
+  editingProject?: Phase1AnalysisProject | null;
   onCancel: () => void;
+  onSaved?: () => void;
 };
 
 interface CreateFormValues {
@@ -43,10 +50,16 @@ const buildDefaultAnalysisName = (companyName: string, year?: number) => {
   }`;
 };
 
-const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
+const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
+  open,
+  editingProject,
+  onCancel,
+  onSaved,
+}) => {
   const [form] = Form.useForm<CreateFormValues>();
   const [loading, setLoading] = useState(false);
   const [nameEdited, setNameEdited] = useState(false);
+  const isEdit = Boolean(editingProject);
 
   const evaluationMode = Form.useWatch('evaluationMode', form);
 
@@ -69,7 +82,20 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
   );
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    if (editingProject) {
+      setNameEdited(true);
+      form.setFieldsValue({
+        name: editingProject.name,
+        companyName: editingProject.companyName,
+        year: editingProject.year,
+        listingMarket: editingProject.listingMarket,
+        evaluationMode: editingProject.evaluationMode,
+        nonSurveyStrategy: editingProject.nonSurveyStrategy,
+        preResearchId: editingProject.preResearchId,
+        description: editingProject.description || '',
+      });
+    } else {
       const defaultYear = Number(dayjs().format('YYYY'));
       setNameEdited(false);
       form.setFieldsValue({
@@ -83,7 +109,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
         description: '',
       });
     }
-  }, [open, userCompanyName, form]);
+  }, [open, editingProject, userCompanyName, form]);
 
   const handleSubmit = async () => {
     const values = await form.validateFields();
@@ -92,6 +118,26 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
       const matchedPre = preResearchOptions.find(
         item => item.value === values.preResearchId,
       );
+      if (editingProject) {
+        const updated: Phase1AnalysisProject = {
+          ...editingProject,
+          name: values.name.trim(),
+          companyName: values.companyName.trim(),
+          year: values.year,
+          listingMarket: values.listingMarket,
+          nonSurveyStrategy:
+            values.nonSurveyStrategy || editingProject.nonSurveyStrategy,
+          preResearchId: values.preResearchId,
+          preResearchName: matchedPre?.label,
+          description: values.description?.trim(),
+        };
+        updated.processStatement = buildAutoProcessStatement(updated);
+        saveLocalPhase1Project(updated);
+        Toast('success', I18N.carbonFootprint.modifiedSuccessfully);
+        onSaved?.();
+        onCancel();
+        return;
+      }
       const created = createPhase1ProjectFromModal({
         name: values.name.trim(),
         companyName: values.companyName.trim(),
@@ -104,6 +150,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
         preResearchId: values.preResearchId,
         preResearchName: matchedPre?.label,
       });
+      onSaved?.();
       onCancel();
       history.push(
         resolveEsgRoute(
@@ -120,7 +167,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
     <Modal
       width={560}
       open={open}
-      title={I18N.esg.newAnalysis}
+      title={isEdit ? I18N.esg.phase1EditAnalysisTitle : I18N.esg.newAnalysis}
       confirmLoading={loading}
       onOk={handleSubmit}
       onCancel={onCancel}
@@ -224,7 +271,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({ open, onCancel }) => {
           label={I18N.esg.phase1EvalModeLabel}
           rules={[{ required: true }]}
         >
-          <Radio.Group>
+          <Radio.Group disabled={isEdit}>
             <Radio value='questionnaire'>{I18N.esg.phase1ModeSurvey}</Radio>
             <Radio value='non_questionnaire'>
               {I18N.esg.phase1ModeNonSurvey}
