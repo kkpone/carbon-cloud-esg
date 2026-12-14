@@ -902,6 +902,8 @@ export default {
   phase1FilteredInvalid: '已過濾無效',
   phase1ViewMatrixTabBtn: '查看重要性矩陣',
   phase1AnalysisDescLabel: '分析描述',
+  phase1AnalysisNamePlaceholder: '請輸入分析名稱',
+  phase1AnalysisNameSuffix: '年度重要性議題分析',
   phase1RemoveTopicBtn: '移除',
   phase1AddTabCatalog: '從議題庫選擇',
   phase1AddTabCustom: '自定義新增',

@@ -829,6 +829,7 @@ export const deleteLocalPhase1Project = (id: string): void => {
 };
 
 export const createPhase1ProjectFromModal = (params: {
+  name?: string;
   companyName: string;
   year: number;
   description?: string;
@@ -849,7 +850,9 @@ export const createPhase1ProjectFromModal = (params: {
     params.evaluationMode === 'non_questionnaire' ? '无问卷法' : '有问卷法';
   const project: Phase1AnalysisProject = {
     id,
-    name: `${params.companyName} ${params.year} 年度重要性议题评估（${modeText}）`,
+    name:
+      params.name?.trim() ||
+      `${params.companyName} ${params.year} 年度重要性议题评估（${modeText}）`,
     companyName: params.companyName,
     year: params.year,
     description: params.description,
