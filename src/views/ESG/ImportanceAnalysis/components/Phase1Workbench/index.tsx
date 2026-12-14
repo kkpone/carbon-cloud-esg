@@ -1,11 +1,10 @@
 import I18N from '@src/lang/I18N';
-import { Button, Empty, Select, Space, Steps } from 'antd';
+import { Button, Empty, Space, Steps, Tag } from 'antd';
 import { FC, useEffect, useMemo, useState } from 'react';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
 
 import IconFont from '@/components/iconfont';
 import { RouteMaps } from '@/router/route-paths';
-import { Toast } from '@/utils';
 
 import styles from './index.module.less';
 import { CandidateTopicPool } from '../CandidateTopicPool';
@@ -15,15 +14,22 @@ import {
   getLocalPhase1ProjectById,
   saveLocalPhase1Project,
 } from '../../phase1/mockService';
-import { buildAutoProcessStatement } from '../../phase1/rules';
-import {
-  EvaluationModeType,
-  ListingMarketType,
-  Phase1AnalysisProject,
-} from '../../phase1/types';
+import { ListingMarketType, Phase1AnalysisProject } from '../../phase1/types';
 import { resolveEsgRoute } from '../../../routeUtils';
 
 type DetailStep = 'topics' | 'survey';
+
+const getListingMarketLabel = (market: ListingMarketType): string => {
+  const map: Record<ListingMarketType, string> = {
+    a_share: I18N.esg.phase1MarketAShare,
+    hkex: I18N.esg.phase1MarketHkex,
+    a_plus_h: I18N.esg.phase1MarketAPlusH,
+    us_stock: I18N.esg.phase1MarketUs,
+    eu_market: I18N.esg.phase1MarketEu,
+    non_listed: I18N.esg.phase1MarketNonListed,
+  };
+  return map[market];
+};
 
 export const Phase1Workbench: FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -99,18 +105,6 @@ export const Phase1Workbench: FC = () => {
     detailSteps.findIndex(item => item.key === detailStep),
   );
 
-  const handleModeChange = (mode: EvaluationModeType) => {
-    const next: Phase1AnalysisProject = {
-      ...project,
-      evaluationMode: mode,
-    };
-    next.processStatement = buildAutoProcessStatement(next);
-    persist(next);
-    if (mode === 'non_questionnaire' && detailStep === 'survey') {
-      setDetailStep('topics');
-    }
-  };
-
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -125,41 +119,20 @@ export const Phase1Workbench: FC = () => {
           <div className={styles.yearText}>{project.year}</div>
         </div>
         <Space>
-          <Select
-            size='small'
-            value={project.listingMarket}
-            style={{ width: 240 }}
-            options={[
-              { value: 'a_share', label: I18N.esg.phase1MarketAShare },
-              { value: 'hkex', label: I18N.esg.phase1MarketHkex },
-              { value: 'a_plus_h', label: I18N.esg.phase1MarketAPlusH },
-              { value: 'us_stock', label: I18N.esg.phase1MarketUs },
-              { value: 'eu_market', label: I18N.esg.phase1MarketEu },
-              { value: 'non_listed', label: I18N.esg.phase1MarketNonListed },
-            ]}
-            onChange={val => {
-              const next: Phase1AnalysisProject = {
-                ...project,
-                listingMarket: val as ListingMarketType,
-              };
-              next.processStatement = buildAutoProcessStatement(next);
-              persist(next);
-              Toast('success', I18N.esg.phase1MarketSwitchedTip);
-            }}
-          />
-          <Select
-            size='small'
-            value={project.evaluationMode}
-            style={{ width: 120 }}
-            options={[
-              { value: 'questionnaire', label: I18N.esg.phase1ModeSurvey },
-              {
-                value: 'non_questionnaire',
-                label: I18N.esg.phase1ModeNonSurvey,
-              },
-            ]}
-            onChange={handleModeChange}
-          />
+          <Tag color='geekblue'>
+            {getListingMarketLabel(project.listingMarket)}
+          </Tag>
+          <Tag
+            color={
+              project.evaluationMode === 'non_questionnaire'
+                ? 'cyan'
+                : undefined
+            }
+          >
+            {project.evaluationMode === 'non_questionnaire'
+              ? I18N.esg.phase1ModeNonSurvey
+              : I18N.esg.phase1ModeSurvey}
+          </Tag>
         </Space>
       </div>
 
