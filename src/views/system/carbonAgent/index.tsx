@@ -8569,7 +8569,7 @@ const CarbonAgent = () => {
       return;
     }
 
-    if (!isShareMode && !requireLogin()) {
+    if (!isShareMode && !isEsgBenchmarkDemoMode && !requireLogin()) {
       return;
     }
 
