@@ -1,15 +1,9 @@
-import {
-  DownloadOutlined,
-  EyeOutlined,
-  FileTextOutlined,
-} from '@ant-design/icons';
+import { EyeOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Tag, message as antdMessage } from 'antd';
+import { Button, Tag } from 'antd';
 import classNames from 'classnames';
-import { useState } from 'react';
 
 import { buildDetailSnapshotFromResultCard } from '../../data';
-import { esgBenchmarkError, exportEsgBenchmarkFile } from '../../service';
 import type {
   EsgBenchmarkPreviewTarget,
   EsgBenchmarkResultCardData,
@@ -27,9 +21,6 @@ export const EsgBenchmarkResultCard = ({
   disabled = false,
   onOpenPreview,
 }: EsgBenchmarkResultCardProps) => {
-  const [exportingFormat, setExportingFormat] = useState<
-    'xlsx' | 'docx' | null
-  >(null);
   const snapshot = buildDetailSnapshotFromResultCard(data);
   const title = I18N.template(I18N.carbonAgent.esgBenchmarkResultTitle, {
     company: data.companyName,
@@ -46,20 +37,6 @@ export const EsgBenchmarkResultCard = ({
       snapshot,
       title,
     });
-  };
-
-  const handleExport = async (format: 'xlsx' | 'docx') => {
-    if (exportingFormat) return;
-    setExportingFormat(format);
-    try {
-      await exportEsgBenchmarkFile(data.benchmarkId, format, snapshot);
-    } catch (reason) {
-      antdMessage.error(
-        esgBenchmarkError(reason, I18N.carbonAgent.esgBenchmarkExportFailed),
-      );
-    } finally {
-      setExportingFormat(null);
-    }
   };
 
   return (
@@ -123,28 +100,8 @@ export const EsgBenchmarkResultCard = ({
         </div>
       ) : null}
 
-      {data.crawledReports.length > 0 ? (
-        <div className={styles.section}>
-          <span className={styles.sectionLabel}>
-            {I18N.carbonAgent.esgBenchmarkReportSources}
-          </span>
-          <div className={styles.reportChips}>
-            {data.crawledReports.map(report => (
-              <Tag
-                key={report.id || `${report.peerId}-${report.reportTitle}`}
-                icon={<FileTextOutlined />}
-              >
-                {report.peerName
-                  ? `${report.peerName} · ${report.reportTitle}`
-                  : report.reportTitle}
-              </Tag>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className={styles.actions}>
-        {onOpenPreview ? (
+      {onOpenPreview ? (
+        <div className={styles.actions}>
           <Button
             type='primary'
             icon={<EyeOutlined />}
@@ -153,24 +110,8 @@ export const EsgBenchmarkResultCard = ({
           >
             {I18N.carbonAgent.esgBenchmarkViewMatrix}
           </Button>
-        ) : null}
-        <Button
-          icon={<DownloadOutlined />}
-          loading={exportingFormat === 'xlsx'}
-          disabled={disabled}
-          onClick={() => handleExport('xlsx')}
-        >
-          {I18N.esg.preResearchExportExcel}
-        </Button>
-        <Button
-          icon={<DownloadOutlined />}
-          loading={exportingFormat === 'docx'}
-          disabled={disabled}
-          onClick={() => handleExport('docx')}
-        >
-          {I18N.esg.preResearchExportWord}
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 };

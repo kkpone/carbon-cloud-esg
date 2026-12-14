@@ -3312,6 +3312,7 @@ const PreviewPane = ({
     (activePreviewTabItem?.kind !== 'cbamMonitor' &&
       activePreviewTabItem?.kind !== 'cbamReport' &&
       activePreviewTabItem?.kind !== 'cbamOperationReport' &&
+      activePreviewTabItem?.kind !== 'esgBenchmark' &&
       activePreviewTabItem?.kind !== 'enterpriseCarbonAccounting' &&
       activePreviewTabItem?.kind !== 'enterpriseCarbonCertification' &&
       activePreviewTabItem?.kind !== 'enterpriseCarbonExpertReview' &&
