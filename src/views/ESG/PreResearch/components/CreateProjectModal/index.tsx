@@ -196,6 +196,14 @@ export const CreateProjectModal: FC<ICreateProjectModalProps> = ({
                   value: I18N.esg.preResearchListingDual,
                 },
                 {
+                  label: I18N.esg.preResearchListingUs,
+                  value: I18N.esg.preResearchListingUs,
+                },
+                {
+                  label: I18N.esg.preResearchListingEu,
+                  value: I18N.esg.preResearchListingEu,
+                },
+                {
                   label: I18N.esg.preResearchListingNonListed,
                   value: I18N.esg.preResearchListingNonListed,
                 },

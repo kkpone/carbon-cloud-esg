@@ -32,6 +32,8 @@ import { resolveEsgRoute } from '../routeUtils';
 const getListingMarketLabel = (market?: ListingMarketType) => {
   if (market === 'hkex') return I18N.esg.phase1MarketHkex;
   if (market === 'a_plus_h') return I18N.esg.phase1MarketAPlusH;
+  if (market === 'us_stock') return I18N.esg.phase1MarketUs;
+  if (market === 'eu_market') return I18N.esg.phase1MarketEu;
   if (market === 'non_listed') return I18N.esg.phase1MarketNonListed;
   return I18N.esg.phase1MarketAShare;
 };

@@ -1,4 +1,10 @@
-export type ListingMarketType = 'a_share' | 'hkex' | 'a_plus_h' | 'non_listed';
+export type ListingMarketType =
+  | 'a_share'
+  | 'hkex'
+  | 'a_plus_h'
+  | 'us_stock'
+  | 'eu_market'
+  | 'non_listed';
 
 export type EvaluationModeType = 'questionnaire' | 'non_questionnaire';
 
