@@ -10,11 +10,6 @@ import { RouteMaps } from '@/router/route-paths';
 import { getYear } from '@/utils';
 
 import AddAnalysisModal from './AddAnalysisModal';
-import AnalysisStatusTag from './AnalysisStatusTag';
-import {
-  IMPORTANCE_ANALYSIS_STATUS,
-  IMPORTANCE_ANALYSIS_STATUS_LABEL,
-} from './constant';
 import styles from './index.module.less';
 import {
   deleteLocalPhase1Project,
@@ -36,23 +31,12 @@ interface ListRowItem {
   id: string;
   name: string;
   year: number;
-  status: number;
   submitCount: number | string;
   listingMarket: ListingMarketType;
   evaluationMode: Phase1AnalysisProject['evaluationMode'];
+  surveyPublished: boolean;
   rawProject: Phase1AnalysisProject;
 }
-
-const resolveProjectListStatus = (project: Phase1AnalysisProject): number => {
-  if (project.evaluationMode === 'questionnaire') {
-    return project.survey?.published
-      ? IMPORTANCE_ANALYSIS_STATUS.PUBLISHED
-      : IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED;
-  }
-  return project.status === 'approved'
-    ? IMPORTANCE_ANALYSIS_STATUS.PUBLISHED
-    : IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED;
-};
 
 const ImportanceAnalysis: FC = () => {
   const { modal } = App.useApp();
@@ -61,7 +45,6 @@ const ImportanceAnalysis: FC = () => {
     pageNum: number;
     pageSize: number;
     name?: string;
-    status?: number;
     year?: number;
   }>({ pageNum: 1, pageSize: 10 });
 
@@ -95,23 +78,19 @@ const ImportanceAnalysis: FC = () => {
           p.name.toLowerCase().includes(kw) ||
           p.companyName.toLowerCase().includes(kw);
         const matchYear = !searchParams.year || p.year === searchParams.year;
-        const mappedStatus = resolveProjectListStatus(p);
-        const matchStatus =
-          searchParams.status === undefined ||
-          searchParams.status === mappedStatus;
-        return matchKw && matchYear && matchStatus;
+        return matchKw && matchYear;
       })
       .map(p => ({
         id: p.id,
         name: p.name,
         year: p.year,
-        status: resolveProjectListStatus(p),
         submitCount:
           p.evaluationMode === 'non_questionnaire'
             ? '-'
             : p.survey?.responses.length || 0,
         listingMarket: p.listingMarket,
         evaluationMode: p.evaluationMode,
+        surveyPublished: Boolean(p.survey?.published),
         rawProject: p,
       }));
   }, [phase1Projects, searchParams]);
@@ -160,13 +139,6 @@ const ImportanceAnalysis: FC = () => {
       ellipsis: true,
     },
     {
-      dataIndex: 'status',
-      title: I18N.carbonFootprint.state,
-      width: 160,
-      ellipsis: true,
-      render: (status: number) => <AnalysisStatusTag status={status} />,
-    },
-    {
       dataIndex: 'submitCount',
       title: I18N.questionnaire.questionnaireCollectionVolume,
       width: 160,
@@ -180,7 +152,7 @@ const ImportanceAnalysis: FC = () => {
         const { id } = record;
         const canViewResult =
           record.evaluationMode === 'non_questionnaire' ||
-          record.status === IMPORTANCE_ANALYSIS_STATUS.PUBLISHED;
+          record.surveyPublished;
         return (
           <div className={styles.operateColumn}>
             <Button
@@ -280,21 +252,6 @@ const ImportanceAnalysis: FC = () => {
             }))}
             onChange={year =>
               setSearchParams({ ...searchParams, year, pageNum: 1 })
-            }
-          />
-          <Select
-            className={styles.searchSelect}
-            placeholder={I18N.carbonFootprint.state}
-            allowClear
-            options={[
-              IMPORTANCE_ANALYSIS_STATUS.UN_PUBLISHED,
-              IMPORTANCE_ANALYSIS_STATUS.PUBLISHED,
-            ].map(status => ({
-              value: status,
-              label: IMPORTANCE_ANALYSIS_STATUS_LABEL[status],
-            }))}
-            onChange={status =>
-              setSearchParams({ ...searchParams, status, pageNum: 1 })
             }
           />
         </div>
