@@ -32,6 +32,8 @@ import WebOfficeSDK from '@/views/subModules/CarbonFootprintModel/WPSFile/web-of
 import CbamReportPreview from './CbamReportPreview';
 import CbamMonitorPreview from './CbamMonitorPreview';
 import CbamOperationReportPreview from './CbamOperationReportPreview';
+import EsgBenchmarkPreview from '../esgBenchmark/components/EsgBenchmarkPreview';
+import type { EsgBenchmarkDetail } from '../esgBenchmark/types';
 import ExpertReviewDetailPanel from './ExpertReviewDetailPanel';
 import Icon from './Icon';
 import {
@@ -115,6 +117,7 @@ type PreviewPaneProps = {
   accountId?: string;
   accountRefreshKey?: string;
   activeTabKey?: PreviewTabKey;
+  activeTabBenchmarkId?: string;
   activeTabPlanId?: string;
   activeTabAccountId?: string;
   activeTabReportId?: string;
@@ -166,6 +169,7 @@ type PreviewPaneProps = {
     | 'enterpriseCarbonCertification'
     | 'enterpriseCarbonExpertReview'
     | 'enterpriseCarbonReport'
+    | 'esgBenchmark'
     | 'expertReview'
     | 'report'
     | 'workspace';
@@ -215,6 +219,8 @@ export type PreviewTabKey =
   | 'enterpriseCarbonCertification'
   | 'enterpriseCarbonExpertReview'
   | 'enterpriseCarbonReport'
+  | 'esgBenchmark'
+  | `esgBenchmark:${string}`
   | 'expertReview'
   | 'report'
   | 'workspace'
@@ -233,6 +239,10 @@ type PreviewPaneTarget = CarbonLabelTargetFields &
     accountId?: string;
     accountName?: string;
     agentSessionId?: string;
+    benchmarkId?: string;
+    companyName?: string;
+    esgBenchmarkSnapshot?: EsgBenchmarkDetail;
+    period?: string;
     cbamId?: string;
     planId?: string;
     planName?: string;
@@ -279,6 +289,7 @@ type PreviewPaneTarget = CarbonLabelTargetFields &
       | 'enterpriseCarbonCertification'
       | 'enterpriseCarbonExpertReview'
       | 'enterpriseCarbonReport'
+      | 'esgBenchmark'
       | 'expertReview'
       | 'report'
       | 'workspace';
@@ -293,6 +304,10 @@ type PreviewTabItem = CarbonLabelTargetFields &
   ProductCarbonCertificateTargetFields & {
     accountId?: string;
     accountName?: string;
+    benchmarkId?: string;
+    companyName?: string;
+    esgBenchmarkSnapshot?: EsgBenchmarkDetail;
+    period?: string;
     cbamId?: string;
     planId?: string;
     planName?: string;
@@ -352,6 +367,7 @@ const ACCOUNT_TAB_PREFIX = 'account:';
 const CBAM_MONITOR_TAB_PREFIX = 'cbamMonitor:';
 const CBAM_OPERATION_REPORT_TAB_PREFIX = 'cbamOperationReport:';
 const CBAM_REPORT_TAB_PREFIX = 'cbamReport:';
+const ESG_BENCHMARK_TAB_PREFIX = 'esgBenchmark:';
 const REPORT_TAB_PREFIX = 'report:';
 const EXPERT_REVIEW_TAB_PREFIX = 'expertReview:';
 const CERTIFICATION_TAB_PREFIX = 'certification:';
@@ -389,6 +405,8 @@ const isCbamMonitorPreviewTabKey = (key?: PreviewTabKey) =>
 const isCbamOperationReportPreviewTabKey = (key?: PreviewTabKey) =>
   key === 'cbamOperationReport' ||
   key?.startsWith(CBAM_OPERATION_REPORT_TAB_PREFIX);
+const isEsgBenchmarkPreviewTabKey = (key?: PreviewTabKey) =>
+  key === 'esgBenchmark' || key?.startsWith(ESG_BENCHMARK_TAB_PREFIX);
 const isCbamReportPreviewTabKey = (key?: PreviewTabKey) =>
   key === 'cbamReport' || key?.startsWith(CBAM_REPORT_TAB_PREFIX);
 const isReportPreviewTabKey = (key?: PreviewTabKey) =>
@@ -760,6 +778,15 @@ const getCbamOperationReportPreviewTabKey = (
     target.operationId || String(index),
     index,
   );
+const getEsgBenchmarkPreviewTabKey = (
+  target: PreviewPaneTarget,
+  index: number,
+): PreviewTabKey =>
+  getPreviewScopedTabKey(
+    ESG_BENCHMARK_TAB_PREFIX,
+    target.benchmarkId || String(index),
+    index,
+  );
 const getEnterpriseCarbonExpertReviewPreviewTabKey = (
   target: PreviewPaneTarget,
   detail: EnterpriseCarbonExpertReviewDetailData,
@@ -870,6 +897,13 @@ const getPreviewTargetMergeKey = (target: PreviewPaneTarget, index: number) => {
   if (type === 'cbamOperationReport') {
     return (
       [type, target.operationId].filter(Boolean).join('|') ||
+      [type, index].join('|')
+    );
+  }
+
+  if (type === 'esgBenchmark') {
+    return (
+      [type, target.benchmarkId].filter(Boolean).join('|') ||
       [type, index].join('|')
     );
   }
@@ -1714,6 +1748,7 @@ const PreviewPane = ({
   agentSessionId,
   activeTabEnterpriseCarbonBizId,
   activeTabAccountId,
+  activeTabBenchmarkId,
   activeTabKey,
   activeTabPlanId,
   activeTabReportId,
@@ -2133,6 +2168,35 @@ const PreviewPane = ({
           title: target.reportName || I18N.cbamOperationReport.operationReport,
         })),
     [mergedPreviewTargets, shareId],
+  );
+  const esgBenchmarkPreviewTabs = useMemo<PreviewTabItem[]>(
+    () =>
+      mergedPreviewTargets
+        .filter(
+          target =>
+            target.type === 'esgBenchmark' && Boolean(target.benchmarkId),
+        )
+        .map((target, index) => {
+          const fallbackTitle = target.companyName
+            ? I18N.template(I18N.carbonAgent.esgBenchmarkResultTitle, {
+                company: target.companyName,
+                period: target.period || '',
+              }).trim()
+            : I18N.carbonAgent.esgBenchmarkTitle;
+          return {
+            benchmarkId: target.benchmarkId,
+            companyName: target.companyName,
+            esgBenchmarkSnapshot: target.esgBenchmarkSnapshot,
+            key: getEsgBenchmarkPreviewTabKey(target, index),
+            kind: 'esgBenchmark' as const,
+            label: I18N.carbonAgent.esgBenchmarkTitle,
+            period: target.period,
+            refreshKey: target.refreshKey,
+            sourceTarget: target,
+            title: target.title || fallbackTitle,
+          };
+        }),
+    [mergedPreviewTargets],
   );
   const previewAccountIds = useMemo(
     () =>
@@ -2817,6 +2881,7 @@ const PreviewPane = ({
       ...cbamMonitorPreviewTabs,
       ...cbamOperationReportPreviewTabs,
       ...cbamReportPreviewTabs,
+      ...esgBenchmarkPreviewTabs,
       ...workspacePreviewTabs,
     ],
     [
@@ -2827,6 +2892,7 @@ const PreviewPane = ({
       cbamMonitorPreviewTabs,
       cbamOperationReportPreviewTabs,
       cbamReportPreviewTabs,
+      esgBenchmarkPreviewTabs,
       groupedPreviewTabGroups,
       legacyProductPreviewTabs,
       carbonLabelPreviewTabs,
@@ -2858,6 +2924,15 @@ const PreviewPane = ({
   const firstCbamOperationReportPreviewTabKey = previewTabs.find(
     tab => tab.kind === 'cbamOperationReport',
   )?.key;
+  const firstEsgBenchmarkPreviewTabKey = previewTabs.find(
+    tab => tab.kind === 'esgBenchmark',
+  )?.key;
+  const preferredEsgBenchmarkPreviewTabKey =
+    (activeTabBenchmarkId
+      ? esgBenchmarkPreviewTabs.find(
+          tab => tab.benchmarkId === activeTabBenchmarkId,
+        )?.key
+      : undefined) || firstEsgBenchmarkPreviewTabKey;
   const preferredCbamMonitorPreviewTabKey =
     (activeTabPlanId
       ? cbamMonitorPreviewTabs.find(tab => tab.planId === activeTabPlanId)?.key
@@ -3031,6 +3106,10 @@ const PreviewPane = ({
       return firstCbamOperationReportPreviewTabKey;
     }
 
+    if (type === 'esgBenchmark' && preferredEsgBenchmarkPreviewTabKey) {
+      return preferredEsgBenchmarkPreviewTabKey;
+    }
+
     if (type === 'certification' && preferredCertificationPreviewTabKey) {
       return preferredCertificationPreviewTabKey;
     }
@@ -3093,6 +3172,7 @@ const PreviewPane = ({
     preferredEnterpriseCarbonAccountingPreviewTabKey,
     preferredEnterpriseCarbonCertificationPreviewTabKey,
     preferredEnterpriseCarbonExpertReviewPreviewTabKey,
+    preferredEsgBenchmarkPreviewTabKey,
     previewTabs,
     type,
   ]);
@@ -3135,6 +3215,10 @@ const PreviewPane = ({
 
       if (isCbamOperationReportPreviewTabKey(key)) {
         return firstCbamOperationReportPreviewTabKey;
+      }
+
+      if (isEsgBenchmarkPreviewTabKey(key)) {
+        return preferredEsgBenchmarkPreviewTabKey;
       }
 
       if (isReportPreviewTabKey(key)) {
@@ -3184,6 +3268,7 @@ const PreviewPane = ({
       preferredEnterpriseCarbonAccountingPreviewTabKey,
       preferredEnterpriseCarbonCertificationPreviewTabKey,
       preferredEnterpriseCarbonExpertReviewPreviewTabKey,
+      preferredEsgBenchmarkPreviewTabKey,
       preferredProductCarbonCertificateTabKey,
       preferredReportPreviewTabKey,
       previewTabs,
@@ -3627,6 +3712,7 @@ const PreviewPane = ({
         activeTabTrigger ?? '',
         activeTabKey,
         activeTabAccountId || '',
+        activeTabBenchmarkId || '',
         activeTabEnterpriseCarbonBizId || '',
         activeTabPlanId || '',
         activeTabReportId || '',
@@ -3657,6 +3743,7 @@ const PreviewPane = ({
     activeTargetIsEnterpriseCarbonCertification,
     activeTabKey,
     activeTabAccountId,
+    activeTabBenchmarkId,
     activeTabEnterpriseCarbonBizId,
     activeTabPlanId,
     activeTabReportId,
@@ -4600,6 +4687,16 @@ const PreviewPane = ({
                     operationId={tab.operationId}
                     readonly={readonly}
                     refreshKey={tab.refreshKey}
+                  />
+                ) : null}
+                {tabActive && tab.kind === 'esgBenchmark' && tab.benchmarkId ? (
+                  <EsgBenchmarkPreview
+                    benchmarkId={tab.benchmarkId}
+                    initialSnapshot={tab.esgBenchmarkSnapshot}
+                    readonly={readonly}
+                    sessionId={agentSessionId || sessionId}
+                    shareId={shareId}
+                    onAskDimension={onAccountSuggestionReferenceSelect}
                   />
                 ) : null}
                 {tabActive && tab.kind === 'enterpriseCarbonReport'

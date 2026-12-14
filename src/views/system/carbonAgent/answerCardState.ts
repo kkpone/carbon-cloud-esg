@@ -3,6 +3,10 @@ import {
   getEnterpriseCard,
   normalizeEnterpriseCardPayload,
 } from './enterpriseData/data';
+import {
+  getEsgBenchmarkCard,
+  normalizeEsgBenchmarkCardPayload,
+} from './esgBenchmark/data';
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -82,6 +86,10 @@ const getAnswerCardMergeKeys = (card: AgentMessageCard) => {
   const enterprise = getEnterpriseCard(card.card);
   if (enterprise?.blockId) {
     return [`enterprise:${card.messageId}:${enterprise.blockId}`];
+  }
+  const esgBenchmark = getEsgBenchmarkCard(card.card, card.cardType);
+  if (esgBenchmark?.blockId) {
+    return [`esgBenchmark:${card.messageId}:${esgBenchmark.blockId}`];
   }
   const records = getCardRecords(card);
   const reportId = getFirstCardValue(records, [
@@ -191,20 +199,29 @@ export const mergeAgentAnswerCards = (
 
     const currentCard = mergedCards[currentIndex];
     const enterprisePayload = normalizeEnterpriseCardPayload(card.card);
+    const esgBenchmarkPayload = normalizeEsgBenchmarkCardPayload(card.card);
+    let mergedCardPayload: Record<string, unknown> = {
+      ...currentCard.card,
+      ...card.card,
+    };
+    if (enterprisePayload) {
+      mergedCardPayload = {
+        ...(normalizeEnterpriseCardPayload(currentCard.card) ||
+          currentCard.card),
+        ...enterprisePayload,
+      };
+    } else if (esgBenchmarkPayload) {
+      mergedCardPayload = {
+        ...(normalizeEsgBenchmarkCardPayload(currentCard.card) ||
+          currentCard.card),
+        ...esgBenchmarkPayload,
+      };
+    }
 
     mergedCards[currentIndex] = {
       ...currentCard,
       ...card,
-      card: enterprisePayload
-        ? {
-            ...(normalizeEnterpriseCardPayload(currentCard.card) ||
-              currentCard.card),
-            ...enterprisePayload,
-          }
-        : {
-            ...currentCard.card,
-            ...card.card,
-          },
+      card: mergedCardPayload,
       streamOrderNo: currentCard.streamOrderNo ?? card.streamOrderNo,
     };
     cardKeys.forEach(key => cardIndexByKey.set(key, currentIndex));

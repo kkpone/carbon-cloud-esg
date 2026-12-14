@@ -86,6 +86,11 @@ import {
 } from './enterpriseData/data';
 import { EnterpriseDataProvider } from './enterpriseData/state';
 import type { EnterpriseConfirmation } from './enterpriseData/types';
+import {
+  buildDetailSnapshotFromResultCard,
+  getEsgBenchmarkCard,
+} from './esgBenchmark/data';
+import type { EsgBenchmarkDetail } from './esgBenchmark/types';
 import AgentGuideModal, {
   AGENT_GUIDE_STEP_COUNT,
 } from './components/AgentGuideModal';
@@ -486,6 +491,10 @@ type ConversationWorkspaceStyle = CSSProperties & {
 type BusinessCardPreviewTarget = CarbonLabelTargetFields & {
   accountId?: string;
   accountName?: string;
+  benchmarkId?: string;
+  companyName?: string;
+  esgBenchmarkSnapshot?: EsgBenchmarkDetail;
+  period?: string;
   cbamId?: string;
   operationId?: string;
   planId?: string;
@@ -538,6 +547,7 @@ type BusinessCardPreviewTarget = CarbonLabelTargetFields & {
     | 'enterpriseCarbonCertification'
     | 'enterpriseCarbonExpertReview'
     | 'enterpriseCarbonReport'
+    | 'esgBenchmark'
     | 'expertReview'
     | 'report'
     | 'workspace';
@@ -555,6 +565,7 @@ type BusinessCardPreviewTabTargets = Partial<
 >;
 type PreviewActiveTabRequest = {
   accountId?: string;
+  benchmarkId?: string;
   enterpriseCarbonBizId?: string;
   key: PreviewTabKey;
   planId?: string;
@@ -1113,6 +1124,24 @@ const getBusinessCardPreviewTarget = (
   card: AgentMessageCard,
 ): BusinessCardPreviewTarget | undefined => {
   if (getEnterpriseCard(card.card)) return undefined;
+  const esgBenchmarkCard = getEsgBenchmarkCard(card.card, card.cardType);
+  if (esgBenchmarkCard) {
+    if (esgBenchmarkCard.type !== 'esg_benchmark_result') return undefined;
+    const { data } = esgBenchmarkCard;
+    return {
+      benchmarkId: data.benchmarkId,
+      companyName: data.companyName || undefined,
+      esgBenchmarkSnapshot: buildDetailSnapshotFromResultCard(data),
+      period: data.period || undefined,
+      title: data.companyName
+        ? I18N.template(I18N.carbonAgent.esgBenchmarkResultTitle, {
+            company: data.companyName,
+            period: data.period,
+          })
+        : I18N.carbonAgent.esgBenchmarkTitle,
+      type: 'esgBenchmark',
+    };
+  }
   // 材料/进度卡先在会话展示；报告须点击后按当前会话鉴权。
   // trace 的数据库事件 id 不是核算 id，不能交给通用业务卡逻辑猜测预览对象。
   if (isMonitorCard(card)) {
@@ -1546,6 +1575,7 @@ const getBusinessCardPreviewOpenKey = (
     target.enterpriseCarbonBizType,
     target.enterpriseCarbonBizId,
     target.accountId,
+    target.benchmarkId,
     target.planId,
     target.productId,
     target.reportId,
@@ -1798,6 +1828,10 @@ const getBusinessPreviewTargetType = (
     return target.cbamId ? 'cbamReport' : undefined;
   }
 
+  if (target.type === 'esgBenchmark') {
+    return target.benchmarkId ? 'esgBenchmark' : undefined;
+  }
+
   if (target.type === 'enterpriseCarbonCertification') {
     if (target.enterpriseCarbonCertificationPageType) {
       return 'enterpriseCarbonCertification';
@@ -1960,6 +1994,20 @@ const normalizeBusinessPreviewTarget = (
         getScalarValue(target.reportName) ||
         I18N.cbamOperationReport.operationReport,
       type: 'cbamOperationReport',
+    };
+  }
+
+  if (targetType === 'esgBenchmark') {
+    const benchmarkId = getScalarValue(target.benchmarkId);
+    if (!benchmarkId) return undefined;
+    return {
+      ...getBusinessPreviewRefreshFields(target),
+      benchmarkId,
+      companyName: getScalarValue(target.companyName) || undefined,
+      esgBenchmarkSnapshot: target.esgBenchmarkSnapshot,
+      period: getScalarValue(target.period) || undefined,
+      title: getScalarValue(target.title) || I18N.carbonAgent.esgBenchmarkTitle,
+      type: 'esgBenchmark',
     };
   }
 
@@ -2315,6 +2363,10 @@ const getBusinessPreviewTargetMergeKey = (
 
   if (type === 'cbamOperationReport') {
     return [type, getScalarValue(target.operationId)].filter(Boolean).join('|');
+  }
+
+  if (type === 'esgBenchmark') {
+    return [type, getScalarValue(target.benchmarkId)].filter(Boolean).join('|');
   }
 
   if (type === 'enterpriseCarbonCertification') {
@@ -5417,6 +5469,7 @@ const CarbonAgent = () => {
       previewTarget?.type === 'cbamMonitor' ||
       previewTarget?.type === 'cbamOperationReport' ||
       previewTarget?.type === 'cbamReport' ||
+      previewTarget?.type === 'esgBenchmark' ||
       previewTarget?.workspaceLiveSession,
   );
   const previewVisible =
@@ -8064,6 +8117,7 @@ const CarbonAgent = () => {
   ) => {
     setPreviewActiveTabRequest(prevRequest => ({
       accountId: getBusinessPreviewTargetAccountId(target) || undefined,
+      benchmarkId: getScalarValue(target?.benchmarkId) || undefined,
       enterpriseCarbonBizId:
         getScalarValue(target?.enterpriseCarbonBizId) || undefined,
       key,
@@ -8663,6 +8717,29 @@ const CarbonAgent = () => {
         mergeBusinessPreviewTargets(...prevTargets, nextTarget),
       );
       requestPreviewActiveTab('cbamOperationReport');
+      setPreviewOpen(true);
+      return;
+    }
+
+    if (target.type === 'esgBenchmark') {
+      const nextTarget = normalizeBusinessPreviewTarget(target);
+      if (!nextTarget?.benchmarkId) {
+        antdMessage.warning(I18N.carbonAgent.esgBenchmarkLoadFailed);
+        return;
+      }
+      setPreviewTarget(nextTarget);
+      setPreviewTabTargets(prevTargets => ({
+        ...prevTargets,
+        esgBenchmark:
+          mergeBusinessPreviewTargetWithExisting(
+            prevTargets.esgBenchmark,
+            nextTarget,
+          ) || nextTarget,
+      }));
+      setPreviewTargets(prevTargets =>
+        mergeBusinessPreviewTargets(...prevTargets, nextTarget),
+      );
+      requestPreviewActiveTab('esgBenchmark', undefined, nextTarget);
       setPreviewOpen(true);
       return;
     }
@@ -11440,6 +11517,12 @@ const CarbonAgent = () => {
                   <PreviewPane
                     accountId={previewAccountTarget?.accountId}
                     accountRefreshKey={previewAccountTarget?.refreshKey}
+                    activeTabBenchmarkId={
+                      previewActiveTabRequest?.benchmarkId ||
+                      (previewTarget?.type === 'esgBenchmark'
+                        ? previewTarget.benchmarkId
+                        : undefined)
+                    }
                     activeTabKey={previewActiveTabRequest?.key}
                     activeTabPlanId={
                       previewActiveTabRequest?.planId ||
@@ -11967,6 +12050,11 @@ const CarbonAgent = () => {
               mobilePreviewTarget?.type === 'productCarbonCertificate'
                 ? undefined
                 : mobilePreviewTarget
+            }
+            onAskDimension={
+              conversationReadonly
+                ? undefined
+                : handleAccountSuggestionReferenceSelect
             }
             onClose={handlePreviewClose}
           />

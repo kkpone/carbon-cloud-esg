@@ -1,0 +1,194 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #04252b;
+}
+
+.metaRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 12px;
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.companyBox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 34px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #04252b;
+}
+
+.selfReportRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.selfReportText {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.5;
+  flex: 1;
+  min-width: 180px;
+}
+
+.fileTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sectionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #04252b;
+}
+
+.peerList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.peerItem {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.peerItemSelected {
+  border-color: #0d9488;
+  background: #f0fdfa;
+}
+
+.peerMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.peerContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.peerNameRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.peerName {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.peerReason {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.peerReport {
+  font-size: 11px;
+  color: #0f766e;
+}
+
+.addPeerBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.addPeerInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .metaRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .addPeerBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+

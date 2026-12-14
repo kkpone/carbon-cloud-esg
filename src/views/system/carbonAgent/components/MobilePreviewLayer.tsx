@@ -5,6 +5,8 @@ import { API_EXTRA_PARAMS_SNAPFLAG } from '@src/components/CarbonFootprintAccoun
 import I18N from '@src/lang/I18N';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import EsgBenchmarkPreview from '../esgBenchmark/components/EsgBenchmarkPreview';
+import type { EsgBenchmarkDetail } from '../esgBenchmark/types';
 import ExpertReviewDetailPanel from './ExpertReviewDetailPanel';
 import Icon from './Icon';
 import MobileModelDetail from './MobileModelDetail';
@@ -53,6 +55,11 @@ import type {
 
 type MobilePreviewTarget = {
   accountId?: string;
+  benchmarkId?: string;
+  companyName?: string;
+  esgBenchmarkSnapshot?: EsgBenchmarkDetail;
+  period?: string;
+  title?: string;
   certificationAuthType?: CertificationApplyAuthType;
   certificationDetails?: AgentCertificationItem[];
   enterpriseCarbonBizId?: string;
@@ -88,6 +95,7 @@ type MobilePreviewTarget = {
     | 'enterpriseCarbonCertification'
     | 'enterpriseCarbonExpertReview'
     | 'enterpriseCarbonReport'
+    | 'esgBenchmark'
     | 'expertReview'
     | 'report'
     | 'workspace';
@@ -107,6 +115,7 @@ type MobilePreviewLayerProps = {
   sessionId?: string;
   shareId?: string;
   target?: MobilePreviewTarget;
+  onAskDimension?: (prompt: string) => void;
   onClose: () => void;
 };
 
@@ -116,6 +125,17 @@ type MobilePreviewNestedView =
   | 'preview';
 
 const getPreviewTitle = (target?: MobilePreviewTarget) => {
+  if (target?.type === 'esgBenchmark') {
+    if (target.title) return target.title;
+    if (target.companyName) {
+      return I18N.template(I18N.carbonAgent.esgBenchmarkResultTitle, {
+        company: target.companyName,
+        period: target.period || '',
+      }).trim();
+    }
+    return I18N.carbonAgent.esgBenchmarkTitle;
+  }
+
   if (target?.type === 'cbamReport') {
     return I18N.cbam.cbamNews;
   }
@@ -217,6 +237,7 @@ const MobilePreviewLayer = ({
   sessionId,
   shareId,
   target,
+  onAskDimension,
   onClose,
 }: MobilePreviewLayerProps) => {
   const [nestedView, setNestedView] =
@@ -243,6 +264,7 @@ const MobilePreviewLayer = ({
 
   const isReport = target.type === 'report' || Boolean(target.reportUrl);
   const isCbamReport = target.type === 'cbamReport';
+  const isEsgBenchmark = target.type === 'esgBenchmark';
   const isWorkspace = target.type === 'workspace';
   const isEnterpriseCarbon = target.type === 'enterpriseCarbonAccounting';
   const isEnterpriseCarbonReport = target.type === 'enterpriseCarbonReport';
@@ -516,6 +538,22 @@ const MobilePreviewLayer = ({
               reportName={enterpriseCarbonReportName}
               reportUrl={enterpriseCarbonReportUrl}
               sourceFileName={enterpriseCarbonReportFile?.fileName || ''}
+            />
+          ) : isEsgBenchmark && target.benchmarkId ? (
+            <EsgBenchmarkPreview
+              benchmarkId={target.benchmarkId}
+              initialSnapshot={target.esgBenchmarkSnapshot}
+              readonly={readonly}
+              sessionId={agentSessionId || sessionId}
+              shareId={shareId}
+              onAskDimension={
+                onAskDimension
+                  ? prompt => {
+                      onAskDimension(prompt);
+                      onClose();
+                    }
+                  : undefined
+              }
             />
           ) : isCbamReport ? (
             <div className={style.mobilePreviewPermissionState} role='status'>

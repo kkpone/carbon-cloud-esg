@@ -30,6 +30,7 @@ import {
   type CcdbFactorPreviewTarget,
 } from '../ccdbFactor';
 import style from '../index.module.less';
+import type { EsgBenchmarkDetail } from '../esgBenchmark/types';
 import type {
   AgentActionRequestSubmitPayload,
   AgentAnswerControls,
@@ -67,6 +68,11 @@ type BusinessCardPreviewTarget = {
   planName?: string;
   accountId?: string;
   agentSessionId?: string;
+  benchmarkId?: string;
+  companyName?: string;
+  esgBenchmarkSnapshot?: EsgBenchmarkDetail;
+  period?: string;
+  title?: string;
   cbamId?: string;
   certificationAuthType?: CertificationApplyAuthType;
   certificationDetails?: AgentCertificationItem[];
@@ -96,6 +102,7 @@ type BusinessCardPreviewTarget = {
     | 'enterpriseCarbonCertification'
     | 'enterpriseCarbonExpertReview'
     | 'enterpriseCarbonReport'
+    | 'esgBenchmark'
     | 'expertReview'
     | 'report'
     | 'workspace';
@@ -173,7 +180,10 @@ type ConversationPanelProps = {
   onQuoteRemove?: (quoteIndex: number) => void;
   onQuoteSelect?: (quote: AgentMessageReference) => void;
   onReloadHistory?: () => void;
-  onRetryMessage: (message: string, attachments?: AgentChatAttachment[]) => void;
+  onRetryMessage: (
+    message: string,
+    attachments?: AgentChatAttachment[],
+  ) => void;
   onShare?: () => void;
   onShareExpiredExit?: () => void;
   onMonitorParse?: () => void;
@@ -670,7 +680,8 @@ const ConversationPanel = ({
                 onErrorFeedback={copyOnly ? undefined : onErrorFeedback}
                 onErrorRetry={
                   !copyOnly && previousQuestion
-                    ? () => onRetryMessage(previousQuestion, previousAttachments)
+                    ? () =>
+                        onRetryMessage(previousQuestion, previousAttachments)
                     : undefined
                 }
                 onFormRequestSubmit={onFormRequestSubmit}

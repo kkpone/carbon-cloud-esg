@@ -1,5 +1,9 @@
 import { publicToolText } from '../toolEvents';
 import { EnterpriseDataCard } from '../enterpriseData/EnterpriseDataCard';
+import { EsgBenchmarkResultCard } from '../esgBenchmark/components/EsgBenchmarkResultCard';
+import { EsgBenchmarkSetupCard } from '../esgBenchmark/components/EsgBenchmarkSetupCard';
+import { getEsgBenchmarkCard } from '../esgBenchmark/data';
+import type { EsgBenchmarkDetail } from '../esgBenchmark/types';
 import { getEnterpriseCard } from '../enterpriseData/data';
 /**
  * @file Carbon Agent 回答消息与业务结果卡容器，按业务类型转发预览目标。
@@ -124,6 +128,11 @@ type BusinessCardPreviewTarget = {
   planId?: string;
   planName?: string;
   accountId?: string;
+  benchmarkId?: string;
+  companyName?: string;
+  esgBenchmarkSnapshot?: EsgBenchmarkDetail;
+  period?: string;
+  title?: string;
   cbamId?: string;
   certificationAuthType?: CertificationApplyAuthType;
   certificationDetails?: AgentCertificationItem[];
@@ -154,6 +163,7 @@ type BusinessCardPreviewTarget = {
     | 'enterpriseCarbonCertification'
     | 'enterpriseCarbonExpertReview'
     | 'enterpriseCarbonReport'
+    | 'esgBenchmark'
     | 'expertReview'
     | 'report';
   year?: string;
@@ -2635,6 +2645,38 @@ const AnswerCardItem = ({
         sessionId={sessionId}
         disabled={interactionDisabled}
         readonly={Boolean(shareId) || copyOnly}
+      />
+    );
+  }
+  const esgBenchmarkCard = getEsgBenchmarkCard(card.card, card.cardType);
+  if (esgBenchmarkCard?.type === 'esg_benchmark_setup') {
+    return (
+      <EsgBenchmarkSetupCard
+        data={esgBenchmarkCard.data}
+        disabled={interactionDisabled}
+        readonly={Boolean(shareId) || copyOnly}
+        onSubmit={onFormRequestSubmit}
+      />
+    );
+  }
+  if (esgBenchmarkCard?.type === 'esg_benchmark_result') {
+    return (
+      <EsgBenchmarkResultCard
+        data={esgBenchmarkCard.data}
+        disabled={interactionDisabled}
+        onOpenPreview={
+          onBusinessCardOpen
+            ? target =>
+                onBusinessCardOpen({
+                  benchmarkId: target.benchmarkId,
+                  companyName: target.companyName,
+                  esgBenchmarkSnapshot: target.snapshot,
+                  period: target.period,
+                  title: target.title,
+                  type: 'esgBenchmark',
+                })
+            : undefined
+        }
       />
     );
   }
