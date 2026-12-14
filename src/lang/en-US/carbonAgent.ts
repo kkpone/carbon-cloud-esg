@@ -1975,10 +1975,10 @@ export default {
   esgBenchmarkReportYear: 'Report Year',
   esgBenchmarkSelfReportMatched: 'Matched self report: {fileName}',
   esgBenchmarkSelfReportMissing:
-    'No public ESG report matched for the target company. Upload a file or continue with public disclosures.',
-  esgBenchmarkUploadSelfReport: 'Upload Self ESG Report',
-  esgBenchmarkUploadedFiles: 'Supplemental Files',
+    'No public ESG report matched for the target company; analysis will use public disclosures.',
   esgBenchmarkRecommendedPeers: 'Benchmark Peers ({selected}/{max} selected)',
+  esgBenchmarkChatEditHint:
+    'You can also add or remove peers in chat, e.g. "Add CATL" or "Remove Peer B".',
   esgBenchmarkRefreshPeers: 'Refresh Suggestions',
   esgBenchmarkSearchPeerPlaceholder:
     'Search company directory or type a peer company name',

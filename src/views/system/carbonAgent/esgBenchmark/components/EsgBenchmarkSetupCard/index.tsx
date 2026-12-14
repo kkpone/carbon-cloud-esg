@@ -3,7 +3,6 @@ import {
   DeleteOutlined,
   PlusOutlined,
   ReloadOutlined,
-  UploadOutlined,
 } from '@ant-design/icons';
 import { LocaleContext } from '@src/components/LocaleProvider';
 import I18N, { serviceLangMap } from '@src/lang/I18N';
@@ -13,12 +12,11 @@ import {
   Checkbox,
   Select,
   Tag,
-  Upload,
   message as antdMessage,
 } from 'antd';
 import classNames from 'classnames';
 import dayjs from 'dayjs';
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { fetchCandidates } from '../../../enterpriseData/service';
 import type { Company } from '../../../enterpriseData/types';
@@ -27,12 +25,9 @@ import { buildEsgBenchmarkSetupFormPayload } from '../../data';
 import { esgBenchmarkError, recommendEsgBenchmarkPeers } from '../../service';
 import type {
   EsgBenchmarkRecommendedPeer,
-  EsgBenchmarkSelfAttachment,
   EsgBenchmarkSetupCardData,
 } from '../../types';
 import styles from './index.module.less';
-
-const ACCEPT_REPORT_FILES = '.pdf,.doc,.docx';
 
 type EsgBenchmarkSetupCardProps = {
   data: EsgBenchmarkSetupCardData;
@@ -65,15 +60,20 @@ export const EsgBenchmarkSetupCard = ({
   const [peers, setPeers] = useState<EsgBenchmarkRecommendedPeer[]>(
     data.recommendedPeers,
   );
-  const [selfFiles, setSelfFiles] = useState<EsgBenchmarkSelfAttachment[]>(
-    data.selfFiles || [],
-  );
   const [peerSearch, setPeerSearch] = useState('');
   const [searchCandidates, setSearchCandidates] = useState<Company[]>([]);
   const [refreshingPeers, setRefreshingPeers] = useState(false);
   const [submittedLocally, setSubmittedLocally] = useState(false);
   const searchAbortRef = useRef<AbortController>();
   const searchTimerRef = useRef<number>();
+
+  useEffect(() => {
+    setPeriod(data.period);
+    setPeers(data.recommendedPeers);
+    if (data.status === 'submitted') {
+      setSubmittedLocally(true);
+    }
+  }, [data.draftId, data.period, data.recommendedPeers, data.status]);
 
   const isSubmitted = data.status === 'submitted' || submittedLocally;
   const locked = readonly || disabled || isSubmitted;
@@ -218,7 +218,6 @@ export const EsgBenchmarkSetupCard = ({
         companyName: data.company.name,
         period,
         peers: selectedPeers,
-        selfFiles,
         message,
         lang,
       }),
@@ -274,72 +273,7 @@ export const EsgBenchmarkSetupCard = ({
               })
             : I18N.carbonAgent.esgBenchmarkSelfReportMissing}
         </div>
-        {!locked ? (
-          <Upload
-            name='file'
-            multiple
-            showUploadList={false}
-            accept={ACCEPT_REPORT_FILES}
-            action={`${
-              process.env.REACT_APP_API_URL || ''
-            }/file/file/uploadImg`}
-            beforeUpload={file => {
-              if (!process.env.REACT_APP_API_URL) {
-                setSelfFiles(prev => [
-                  ...prev,
-                  {
-                    fileId: `local-${Date.now()}-${file.name}`,
-                    name: file.name,
-                    size: file.size,
-                  },
-                ]);
-                return false;
-              }
-              return true;
-            }}
-            onChange={({ file }) => {
-              if (file.status === 'done') {
-                const url = (file.response as { data?: string })?.data;
-                setSelfFiles(prev => [
-                  ...prev,
-                  {
-                    fileId: String(file.uid),
-                    name: file.name,
-                    url,
-                    size: file.size,
-                  },
-                ]);
-              }
-            }}
-          >
-            <Button size='small' icon={<UploadOutlined />}>
-              {I18N.carbonAgent.esgBenchmarkUploadSelfReport}
-            </Button>
-          </Upload>
-        ) : null}
       </div>
-
-      {selfFiles.length > 0 ? (
-        <div className={styles.fileTags}>
-          {selfFiles.map(file => (
-            <Tag
-              key={file.fileId || file.name}
-              closable={!locked}
-              color='geekblue'
-              onClose={() =>
-                setSelfFiles(prev =>
-                  prev.filter(
-                    item =>
-                      (item.fileId || item.name) !== (file.fileId || file.name),
-                  ),
-                )
-              }
-            >
-              {file.name}
-            </Tag>
-          ))}
-        </div>
-      ) : null}
 
       <div className={styles.sectionHeader}>
         <span className={styles.sectionTitle}>
@@ -432,6 +366,11 @@ export const EsgBenchmarkSetupCard = ({
           >
             {I18N.carbonAgent.esgBenchmarkAddPeer}
           </Button>
+        </div>
+      ) : null}
+      {!locked ? (
+        <div className={styles.chatHint}>
+          {I18N.carbonAgent.esgBenchmarkChatEditHint}
         </div>
       ) : null}
 

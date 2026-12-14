@@ -35,13 +35,6 @@ export type EsgBenchmarkRecommendedPeer = {
   selected: boolean;
 };
 
-export type EsgBenchmarkSelfAttachment = {
-  fileId?: string;
-  name: string;
-  url?: string;
-  size?: number;
-};
-
 export type EsgBenchmarkSetupCardData = {
   cardType: 'esg_benchmark_setup';
   draftId: string;
@@ -51,7 +44,6 @@ export type EsgBenchmarkSetupCardData = {
   recommendedPeers: EsgBenchmarkRecommendedPeer[];
   maxPeerCount: number;
   status?: 'pending' | 'submitted';
-  selfFiles?: EsgBenchmarkSelfAttachment[];
 };
 
 export type EsgBenchmarkResultSummary = {

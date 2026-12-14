@@ -1838,10 +1838,10 @@ export default {
   esgBenchmarkReportYear: '報告年份',
   esgBenchmarkSelfReportMatched: '已匹配自身報告：{fileName}',
   esgBenchmarkSelfReportMissing:
-    '暫未匹配到自身公開 ESG 報告，可上傳補充或基於公開線索分析',
-  esgBenchmarkUploadSelfReport: '上傳自身 ESG 報告',
-  esgBenchmarkUploadedFiles: '已補充材料',
+    '暫未匹配到自身公開 ESG 報告，將基於公開揭露線索進行分析',
   esgBenchmarkRecommendedPeers: '對標標竿企業（已選 {selected}/{max} 家）',
+  esgBenchmarkChatEditHint:
+    '也可直接發訊息增刪對比企業，如「新增寧德時代」「去掉直接競對B」',
   esgBenchmarkRefreshPeers: '換一批推薦',
   esgBenchmarkSearchPeerPlaceholder: '搜尋企業庫或輸入企業名稱新增標竿',
   esgBenchmarkAddPeer: '新增標竿',

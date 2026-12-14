@@ -89,6 +89,8 @@ import type { EnterpriseConfirmation } from './enterpriseData/types';
 import {
   buildDetailSnapshotFromResultCard,
   getEsgBenchmarkCard,
+  getLatestEsgBenchmarkContextFromCards,
+  parsePeerMutationFromText,
 } from './esgBenchmark/data';
 import {
   buildDemoConfirmReply,
@@ -10460,6 +10462,7 @@ const CarbonAgent = () => {
       setMessage('');
       setComposerQuotes([]);
       const { detail, messages: nextDemoMessages } = buildDemoConfirmReply({
+        currentMessages: conversationMessages,
         displayText,
         formData,
       });
@@ -10539,19 +10542,45 @@ const CarbonAgent = () => {
         currentSessionId &&
           factorLibrarySessionIdRef.current === currentSessionId,
       );
+    const sessionEsgBenchmarkContext = getLatestEsgBenchmarkContextFromCards([
+      ...conversationMessages.flatMap(item => item.cards),
+      ...answerCards,
+    ]);
+    const esgPeerMutation =
+      sessionEsgBenchmarkContext && typeof submission === 'string'
+        ? parsePeerMutationFromText(trimmedMessage)
+        : undefined;
+    const hasEsgPeerMutation = Boolean(
+      esgPeerMutation &&
+        (esgPeerMutation.addNames.length > 0 ||
+          esgPeerMutation.removeNames.length > 0),
+    );
+    let enrichedRequestPayload = requestPayload;
+    if (factorLibraryEntry || sessionEsgBenchmarkContext) {
+      const existingPageContext = asRecord(requestPayload?.pageContext);
+      const nextPageContext: Record<string, unknown> = {
+        ...existingPageContext,
+        ...(factorLibraryEntry ? { entry: 'factor_library' } : {}),
+        ...(sessionEsgBenchmarkContext
+          ? {
+              esgBenchmarkContext: {
+                ...sessionEsgBenchmarkContext,
+                ...(hasEsgPeerMutation
+                  ? { peerMutationHint: esgPeerMutation }
+                  : {}),
+              },
+            }
+          : {}),
+      };
+      enrichedRequestPayload = {
+        ...requestPayload,
+        message: requestPayload?.message || trimmedMessage,
+        lang: lang === 'en' ? 'en' : 'zh',
+        pageContext: nextPageContext,
+      };
+    }
     const agentRequestPayload = buildAgentChatRequestPayload(
-      factorLibraryEntry
-        ? {
-            ...requestPayload,
-            message: requestPayload?.message || trimmedMessage,
-            lang: lang === 'en' ? 'en' : 'zh',
-            pageContext: {
-              ...((requestPayload?.pageContext as Record<string, unknown>) ||
-                {}),
-              entry: 'factor_library',
-            },
-          }
-        : requestPayload,
+      enrichedRequestPayload,
     );
     const submissionAttachments =
       normalizeSubmissionAttachments(requestPayload);

@@ -1838,10 +1838,10 @@ export default {
   esgBenchmarkReportYear: '报告年份',
   esgBenchmarkSelfReportMatched: '已匹配自身报告：{fileName}',
   esgBenchmarkSelfReportMissing:
-    '暂未匹配到自身公开 ESG 报告，可上传补充或基于公开线索分析',
-  esgBenchmarkUploadSelfReport: '上传自身 ESG 报告',
-  esgBenchmarkUploadedFiles: '已补充材料',
+    '暂未匹配到自身公开 ESG 报告，将基于公开披露线索进行分析',
   esgBenchmarkRecommendedPeers: '对标标杆企业（已选 {selected}/{max} 家）',
+  esgBenchmarkChatEditHint:
+    '也可直接发消息增删对比企业，如「添加宁德时代」「去掉直接竞对B」',
   esgBenchmarkRefreshPeers: '换一批推荐',
   esgBenchmarkSearchPeerPlaceholder: '搜索企业库或输入企业名称添加标杆',
   esgBenchmarkAddPeer: '添加标杆',

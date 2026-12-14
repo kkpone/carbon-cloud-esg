@@ -12,7 +12,6 @@ import type {
   EsgBenchmarkDetail,
   EsgBenchmarkRecommendedPeer,
   EsgBenchmarkResultCardData,
-  EsgBenchmarkSelfAttachment,
   EsgBenchmarkSetupCardData,
   ParsedEsgBenchmarkCard,
 } from './types';
@@ -183,26 +182,6 @@ export const normalizeRecommendedPeers = (
     .filter((item): item is EsgBenchmarkRecommendedPeer => Boolean(item));
 };
 
-const normalizeSelfFiles = (value: unknown): EsgBenchmarkSelfAttachment[] => {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map(item => {
-      const row = asRecord(item);
-      const name = getString(row.name || row.fileName);
-      if (!name) return null;
-      return {
-        fileId: getOptionalString(row.fileId || row.id),
-        name,
-        url: getOptionalString(row.url),
-        size:
-          typeof row.size === 'number' && Number.isFinite(row.size)
-            ? row.size
-            : undefined,
-      };
-    })
-    .filter((item): item is EsgBenchmarkSelfAttachment => Boolean(item));
-};
-
 export const normalizeEsgBenchmarkCardPayload = (
   value: unknown,
 ):
@@ -296,7 +275,6 @@ export const getEsgBenchmarkCard = (
       ),
       maxPeerCount: getPositiveInt(data.maxPeerCount, 5),
       status: data.status === 'submitted' ? 'submitted' : 'pending',
-      selfFiles: normalizeSelfFiles(data.selfFiles),
     };
 
     return {
@@ -414,7 +392,6 @@ export const buildEsgBenchmarkSetupFormPayload = ({
   companyName,
   period,
   peers,
-  selfFiles,
   message,
   lang,
 }: {
@@ -423,7 +400,6 @@ export const buildEsgBenchmarkSetupFormPayload = ({
   companyName: string;
   period: string;
   peers: EsgBenchmarkRecommendedPeer[];
-  selfFiles: EsgBenchmarkSelfAttachment[];
   message: string;
   lang: string;
 }) => ({
@@ -441,13 +417,182 @@ export const buildEsgBenchmarkSetupFormPayload = ({
       name: peer.name,
       tag: peer.tag,
     })),
-    selfFileIds: selfFiles
-      .map(file => file.fileId)
-      .filter((fileId): fileId is string => Boolean(fileId)),
-    selfFiles: selfFiles.map(file => ({
-      fileId: file.fileId,
-      name: file.name,
-      url: file.url,
-    })),
   },
 });
+
+export type EsgBenchmarkActiveContext = {
+  mode: 'setup' | 'result';
+  draftId?: string;
+  benchmarkId?: string;
+  companyId?: string;
+  companyName: string;
+  period: string;
+  peers: Array<{
+    peerId: string;
+    companyId?: string;
+    name: string;
+    tag?: string;
+    selected: boolean;
+  }>;
+  maxPeerCount?: number;
+};
+
+/** 提取当前会话最新 ESG 同业对标上下文，供自然语言增删对比企业透传给后端。 */
+export const getLatestEsgBenchmarkContextFromCards = (
+  cards: AgentMessageCard[],
+): EsgBenchmarkActiveContext | undefined => {
+  for (let index = cards.length - 1; index >= 0; index -= 1) {
+    const parsed = getEsgBenchmarkCard(
+      cards[index].card,
+      cards[index].cardType,
+    );
+    if (parsed?.type === 'esg_benchmark_result') {
+      return {
+        mode: 'result',
+        benchmarkId: parsed.data.benchmarkId,
+        companyName: parsed.data.companyName,
+        period: parsed.data.period,
+        peers: parsed.data.peers.map(peer => ({
+          peerId: peer.id,
+          name: peer.name,
+          tag: peer.tag,
+          selected: true,
+        })),
+        maxPeerCount: 5,
+      };
+    }
+    if (parsed?.type === 'esg_benchmark_setup') {
+      return {
+        mode: 'setup',
+        draftId: parsed.data.draftId,
+        companyId: parsed.data.company.companyId,
+        companyName: parsed.data.company.name,
+        period: parsed.data.period,
+        peers: parsed.data.recommendedPeers.map(peer => ({
+          peerId: peer.peerId,
+          companyId: peer.companyId,
+          name: peer.name,
+          tag: peer.tag,
+          selected: peer.selected,
+        })),
+        maxPeerCount: parsed.data.maxPeerCount,
+      };
+    }
+  }
+  return undefined;
+};
+
+export type ParsedPeerChatMutation = {
+  addNames: string[];
+  removeNames: string[];
+};
+
+const cleanCompanyPhrase = (raw: string) =>
+  raw
+    .replace(
+      /^(?:对标企业|对比企业|标杆企业|企业|公司|标杆|竞对|把|将|一下|再|一个|一家|的)+/g,
+      '',
+    )
+    .replace(
+      /(?:加入对标|加入对比|放进对比|放到对比|进来|加进来|去掉|删掉|删除|移除|取消|吧|呢|啊|吗|的对比|的对标|这家企业|这家公司|这几家)+$/g,
+      '',
+    )
+    .replace(/^[「『“"'（(]+|[」』”"'）)]+$/g, '')
+    .trim();
+
+const splitCompanyNames = (raw: string) =>
+  raw
+    .split(
+      /[、,，;；/]|(?:\s+和\s+)|(?:\s+与\s+)|(?:\s+及\s+)|(?:\s+以及\s+)|(?:\s+还有\s+)|和|与|以及|还有/,
+    )
+    .map(cleanCompanyPhrase)
+    .filter(name => name.length >= 2 && name.length <= 40);
+
+/** 解析自然语言中的添加/删除/替换对比企业指令。 */
+export const parsePeerMutationFromText = (
+  text: string,
+): ParsedPeerChatMutation => {
+  const normalized = text.trim();
+  if (!normalized) return { addNames: [], removeNames: [] };
+
+  const addSet = new Set<string>();
+  const removeSet = new Set<string>();
+
+  const replaceRegex =
+    /(?:把|将)\s*([^，。；！？\n]+?)\s*(?:换成|替换为|改成|换为)\s*([^，。；！？\n]+)/g;
+  let replaceMatch = replaceRegex.exec(normalized);
+  while (replaceMatch) {
+    splitCompanyNames(replaceMatch[1]).forEach(name => removeSet.add(name));
+    splitCompanyNames(replaceMatch[2]).forEach(name => addSet.add(name));
+    replaceMatch = replaceRegex.exec(normalized);
+  }
+
+  const clauses = normalized
+    .split(/[。！？\n;；，,]/)
+    .map(item => item.trim())
+    .filter(Boolean);
+
+  clauses.forEach(clause => {
+    if (/(?:换成|替换为|改成|换为)/.test(clause)) return;
+
+    const removePrefixMatch =
+      /^(?:请|帮我|帮忙)?(?:删除|删掉|去掉|移除|剔除|取消对比|取消对标|不要|排除|减去)\s*(.+)$/.exec(
+        clause,
+      );
+    if (removePrefixMatch) {
+      splitCompanyNames(removePrefixMatch[1]).forEach(name =>
+        removeSet.add(name),
+      );
+      return;
+    }
+
+    const removeBaMatch =
+      /(?:把|将)\s*(.+?)\s*(?:删除|删掉|去掉|移除|剔除|取消|排除)/.exec(clause);
+    if (removeBaMatch) {
+      splitCompanyNames(removeBaMatch[1]).forEach(name => removeSet.add(name));
+      return;
+    }
+
+    const addPrefixMatch =
+      /^(?:请|帮我|帮忙)?(?:再)?(?:添加|新增|增加|加上|加入|补充|拉入)\s*(.+)$/.exec(
+        clause,
+      );
+    if (addPrefixMatch) {
+      splitCompanyNames(addPrefixMatch[1]).forEach(name => addSet.add(name));
+      return;
+    }
+
+    const addBaMatch =
+      /(?:把|将)\s*(.+?)\s*(?:添加|新增|加入|加进来|放进|补充)/.exec(clause);
+    if (addBaMatch) {
+      splitCompanyNames(addBaMatch[1]).forEach(name => addSet.add(name));
+      return;
+    }
+
+    const enAddMatch = /^(?:add|include)\s+(.+)$/i.exec(clause);
+    if (enAddMatch) {
+      enAddMatch[1]
+        .split(/,|\band\b/i)
+        .map(item => item.trim())
+        .filter(item => item.length >= 2)
+        .forEach(name => addSet.add(name));
+      return;
+    }
+
+    const enRemoveMatch = /^(?:remove|delete|drop|exclude)\s+(.+)$/i.exec(
+      clause,
+    );
+    if (enRemoveMatch) {
+      enRemoveMatch[1]
+        .split(/,|\band\b/i)
+        .map(item => item.trim())
+        .filter(item => item.length >= 2)
+        .forEach(name => removeSet.add(name));
+    }
+  });
+
+  return {
+    addNames: Array.from(addSet),
+    removeNames: Array.from(removeSet),
+  };
+};

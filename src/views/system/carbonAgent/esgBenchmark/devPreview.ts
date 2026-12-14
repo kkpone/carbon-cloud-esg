@@ -6,6 +6,7 @@ import {
   buildRecommendedPeers,
 } from '@/views/ESG/PreResearch/mockService';
 import type { AgentConversationMessage, AgentMessageCard } from '../service';
+import { getEsgBenchmarkCard, parsePeerMutationFromText } from './data';
 import type {
   EsgBenchmarkDetail,
   EsgBenchmarkRecommendedPeer,
@@ -157,7 +158,7 @@ export const createDemoInitialMessages = (): AgentConversationMessage[] => {
           blockId: 'demo-block-setup',
           blockType: 'markdown',
           content:
-            '已识别到 **ESG 同业对标** 需求。我已匹配到主体企业公开 ESG 报告，并按同行业为您筛选了 5 家标杆企业。请在下方卡片确认对标范围（可增删标杆或补充上传自身报告），确认后我将开始多维度矩阵对比分析。',
+            '已识别到 **ESG 同业对标** 需求。我已匹配到主体企业公开 ESG 报告，并按同行业为您筛选了 5 家标杆企业。请在下方卡片确认对标范围，也可直接发消息增删对比企业（例如「添加宁德时代」「去掉直接竞对B」），确认后我将开始多维度矩阵对比分析。',
           messageId: 'demo-msg-setup',
           orderNo: 5,
         },
@@ -172,10 +173,40 @@ export const createDemoInitialMessages = (): AgentConversationMessage[] => {
   ];
 };
 
+const matchesPeerName = (peerName: string, query: string) => {
+  const normalizedPeer = peerName.trim().toLowerCase();
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedPeer || !normalizedQuery) return false;
+  return (
+    normalizedPeer === normalizedQuery ||
+    normalizedPeer.includes(normalizedQuery) ||
+    normalizedQuery.includes(normalizedPeer)
+  );
+};
+
+const getLatestSetupAndResult = (messages: AgentConversationMessage[]) => {
+  let latestSetup: EsgBenchmarkSetupCardData | undefined;
+  let latestResult: EsgBenchmarkResultCardData | undefined;
+  messages.forEach(message => {
+    message.cards.forEach(card => {
+      const parsed = getEsgBenchmarkCard(card.card, card.cardType);
+      if (!parsed) return;
+      if (parsed.type === 'esg_benchmark_setup') {
+        latestSetup = parsed.data;
+      } else if (parsed.type === 'esg_benchmark_result') {
+        latestResult = parsed.data;
+      }
+    });
+  });
+  return { latestSetup, latestResult };
+};
+
 export const buildDemoConfirmReply = ({
+  currentMessages = [],
   displayText,
   formData,
 }: {
+  currentMessages?: AgentConversationMessage[];
   displayText: string;
   formData: Record<string, unknown>;
 }): {
@@ -237,7 +268,7 @@ export const buildDemoConfirmReply = ({
             {
               blockId: `demo-block-${assistantMsgId}`,
               blockType: 'markdown',
-              content: `已完成 **${companyName}** ${period} 年度 ESG 同业对标分析，共覆盖 **${resultCard.summary.totalDimensions} 项对标维度**，识别出 **${resultCard.summary.blindSpotCount} 项重点提升盲区** 与 **${resultCard.summary.highlightCaseCount} 个行业亮点案例**。右侧已自动打开完整矩阵，也可点击下方卡片随时查看或导出。`,
+              content: `已完成 **${companyName}** ${period} 年度 ESG 同业对标分析，共覆盖 **${resultCard.summary.totalDimensions} 项对标维度**，识别出 **${resultCard.summary.blindSpotCount} 项重点提升盲区** 与 **${resultCard.summary.highlightCaseCount} 个行业亮点案例**。右侧已自动打开完整矩阵，也可直接发消息添加或删除对比企业（如「添加宁德时代」「去掉直接竞对B」）。`,
               messageId: assistantMsgId,
               orderNo: 5,
             },
@@ -251,6 +282,198 @@ export const buildDemoConfirmReply = ({
         },
       ],
     };
+  }
+
+  const mutation = parsePeerMutationFromText(displayText);
+  if (mutation.addNames.length > 0 || mutation.removeNames.length > 0) {
+    const { latestSetup, latestResult } =
+      getLatestSetupAndResult(currentMessages);
+    const actionSummary: string[] = [];
+    if (mutation.addNames.length > 0) {
+      actionSummary.push(`添加 **${mutation.addNames.join('、')}**`);
+    }
+    if (mutation.removeNames.length > 0) {
+      actionSummary.push(`移除 **${mutation.removeNames.join('、')}**`);
+    }
+
+    if (latestResult) {
+      const remainingPeers = latestResult.peers.filter(
+        peer =>
+          !mutation.removeNames.some(query =>
+            matchesPeerName(peer.name, query),
+          ),
+      );
+      const nextPeers = [...remainingPeers];
+      mutation.addNames.forEach((name, idx) => {
+        const exists = nextPeers.some(peer => matchesPeerName(peer.name, name));
+        if (!exists && nextPeers.length < 5) {
+          nextPeers.push({
+            id: `custom-chat-${Date.now()}-${idx}`,
+            name,
+            tag: '自定义标杆',
+          });
+        }
+      });
+
+      if (nextPeers.length === 0) {
+        return {
+          messages: [
+            {
+              blocks: [],
+              cards: [],
+              content: displayText,
+              createTime: now,
+              id: userMsgId,
+              role: 'user',
+              toolCalls: [],
+            },
+            {
+              blocks: [
+                {
+                  blockId: `demo-block-${assistantMsgId}`,
+                  blockType: 'markdown',
+                  content:
+                    '至少需要保留 1 家对标企业才能生成同业对标矩阵，请补充要保留或新增的对比企业。',
+                  messageId: assistantMsgId,
+                  orderNo: 5,
+                },
+              ],
+              cards: [],
+              content: '',
+              createTime: now,
+              id: assistantMsgId,
+              role: 'assistant',
+              toolCalls: [],
+            },
+          ],
+        };
+      }
+
+      const { resultCard, detail } = buildDemoResultCardAndDetail({
+        companyName: latestResult.companyName,
+        period: latestResult.period,
+        peers: nextPeers,
+      });
+      const cardItem: AgentMessageCard = {
+        card: resultCard as unknown as Record<string, unknown>,
+        cardType: 'esg_benchmark_result',
+        messageId: assistantMsgId,
+        orderNo: 10,
+      };
+      return {
+        detail,
+        messages: [
+          {
+            blocks: [],
+            cards: [],
+            content: displayText,
+            createTime: now,
+            id: userMsgId,
+            role: 'user',
+            toolCalls: [],
+          },
+          {
+            blocks: [
+              {
+                blockId: `demo-block-${assistantMsgId}`,
+                blockType: 'markdown',
+                content: `已为您${actionSummary.join('、')}，并重新生成 **${
+                  detail.companyName
+                }** ${detail.period} 年度 ESG 同业对标矩阵（当前共 ${
+                  detail.peers.length
+                } 家对标企业）。右侧预览已同步更新。`,
+                messageId: assistantMsgId,
+                orderNo: 5,
+              },
+            ],
+            cards: [cardItem],
+            content: '',
+            createTime: now,
+            id: assistantMsgId,
+            role: 'assistant',
+            toolCalls: [],
+          },
+        ],
+      };
+    }
+
+    if (latestSetup) {
+      const maxPeerCount = latestSetup.maxPeerCount || 5;
+      const nextPeers = latestSetup.recommendedPeers
+        .map(peer => ({ ...peer }))
+        .filter(
+          peer =>
+            !mutation.removeNames.some(query =>
+              matchesPeerName(peer.name, query),
+            ),
+        );
+      mutation.addNames.forEach((name, idx) => {
+        const existing = nextPeers.find(peer =>
+          matchesPeerName(peer.name, name),
+        );
+        if (existing) {
+          existing.selected =
+            existing.selected ||
+            nextPeers.filter(item => item.selected).length < maxPeerCount;
+          return;
+        }
+        const canSelect =
+          nextPeers.filter(item => item.selected).length < maxPeerCount;
+        nextPeers.push({
+          peerId: `custom-chat-${Date.now()}-${idx}`,
+          name,
+          tag: '对话新增标杆',
+          ratingSummary: '已加入对比',
+          reportFileName: `${name}_${latestSetup.period}年度ESG报告.pdf`,
+          selected: canSelect,
+        });
+      });
+
+      const nextSetupData: EsgBenchmarkSetupCardData = {
+        ...latestSetup,
+        draftId: `demo-esg-draft-${Date.now()}`,
+        recommendedPeers: nextPeers,
+        status: 'pending',
+      };
+      const setupCardItem: AgentMessageCard = {
+        card: nextSetupData as unknown as Record<string, unknown>,
+        cardType: 'esg_benchmark_setup',
+        messageId: assistantMsgId,
+        orderNo: 10,
+      };
+      return {
+        messages: [
+          {
+            blocks: [],
+            cards: [],
+            content: displayText,
+            createTime: now,
+            id: userMsgId,
+            role: 'user',
+            toolCalls: [],
+          },
+          {
+            blocks: [
+              {
+                blockId: `demo-block-${assistantMsgId}`,
+                blockType: 'markdown',
+                content: `已为您${actionSummary.join('、')}。当前已勾选 **${
+                  nextPeers.filter(item => item.selected).length
+                } 家**对标企业，确认无误后点击下方按钮即可开始对标分析。`,
+                messageId: assistantMsgId,
+                orderNo: 5,
+              },
+            ],
+            cards: [setupCardItem],
+            content: '',
+            createTime: now,
+            id: assistantMsgId,
+            role: 'assistant',
+            toolCalls: [],
+          },
+        ],
+      };
+    }
   }
 
   return {
