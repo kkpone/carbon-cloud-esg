@@ -1,13 +1,5 @@
 import I18N from '@src/lang/I18N';
-import {
-  Alert,
-  Button,
-  Empty,
-  Spin,
-  Tabs,
-  Tag,
-  message as antdMessage,
-} from 'antd';
+import { Alert, Button, Empty, Spin, message as antdMessage } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useMobile } from '@/hooks/use-mobile';
@@ -98,10 +90,10 @@ export const EsgBenchmarkPreview = ({
     onAskDimension(prompt);
   };
 
-  const handleExport = async (format: 'xlsx' | 'docx') => {
+  const handleExportExcel = async () => {
     if (!detail) return;
     try {
-      await exportEsgBenchmarkFile(detail.benchmarkId, format, detail);
+      await exportEsgBenchmarkFile(detail.benchmarkId, 'xlsx', detail);
     } catch (reason) {
       antdMessage.error(
         esgBenchmarkError(reason, I18N.carbonAgent.esgBenchmarkExportFailed),
@@ -136,107 +128,24 @@ export const EsgBenchmarkPreview = ({
     );
   }
 
-  const title = I18N.template(I18N.carbonAgent.esgBenchmarkResultTitle, {
-    company: detail.companyName,
-    period: detail.period,
-  });
-
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
-        <div className={styles.titleRow}>
-          <h2 className={styles.title}>{title}</h2>
-        </div>
-        {detail.peers.length > 0 ? (
-          <div className={styles.peerStrip}>
-            {detail.peers.map(peer => (
-              <Tag key={peer.id} color='cyan'>
-                {peer.name}
-                {peer.ratingSummary ? ` · ${peer.ratingSummary}` : ''}
-              </Tag>
-            ))}
-          </div>
-        ) : null}
-      </div>
-
-      <Tabs
-        defaultActiveKey='matrix'
-        items={[
-          {
-            key: 'matrix',
-            label: I18N.carbonAgent.esgBenchmarkMatrixTab,
-            children: (
-              <PeerBenchmarkMatrix
-                dataset={{
-                  companyName: detail.companyName,
-                  period: detail.period,
-                  peers: detail.peers,
-                  benchmarkRows: detail.benchmarkRows,
-                  crawledPeerReports: detail.crawledReports,
-                }}
-                mobile={isMobile}
-                showWordExport
-                askActionLabel={
-                  !readonly && onAskDimension
-                    ? I18N.carbonAgent.esgBenchmarkAskDimension
-                    : undefined
-                }
-                onAskRow={
-                  !readonly && onAskDimension ? handleAskRow : undefined
-                }
-                onExportExcel={() => handleExport('xlsx')}
-                onExportWord={() => handleExport('docx')}
-              />
-            ),
-          },
-          {
-            key: 'reports',
-            label: I18N.carbonAgent.esgBenchmarkReportsTab,
-            children: (
-              <div className={styles.secondarySection}>
-                <div>
-                  <div className={styles.blockTitle}>
-                    {I18N.carbonAgent.esgBenchmarkReportSources}
-                  </div>
-                  {detail.crawledReports.length === 0 ? (
-                    <Empty
-                      description={I18N.carbonAgent.esgBenchmarkNoReports}
-                    />
-                  ) : (
-                    <div className={styles.reportList}>
-                      {detail.crawledReports.map(report => (
-                        <div
-                          key={
-                            report.id ||
-                            `${report.peerId}-${report.reportTitle}`
-                          }
-                          className={styles.reportItem}
-                        >
-                          <div className={styles.reportMain}>
-                            <span className={styles.reportName}>
-                              {report.reportTitle}
-                            </span>
-                            <span className={styles.reportMeta}>
-                              {[
-                                report.peerName,
-                                report.reportYear,
-                                report.source,
-                                report.pages ? `${report.pages}p` : undefined,
-                                report.language,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ),
-          },
-        ]}
+      <PeerBenchmarkMatrix
+        dataset={{
+          companyName: detail.companyName,
+          period: detail.period,
+          peers: detail.peers,
+          benchmarkRows: detail.benchmarkRows,
+          crawledPeerReports: detail.crawledReports,
+        }}
+        mobile={isMobile}
+        askActionLabel={
+          !readonly && onAskDimension
+            ? I18N.carbonAgent.esgBenchmarkAskDimension
+            : undefined
+        }
+        onAskRow={!readonly && onAskDimension ? handleAskRow : undefined}
+        onExportExcel={handleExportExcel}
       />
     </div>
   );
