@@ -905,6 +905,10 @@ export default {
   phase1AnalysisNamePlaceholder: '请输入分析名称',
   phase1AnalysisNameSuffix: '年度重要性议题分析',
   phase1EditAnalysisTitle: '编辑分析',
+  phase1ModifyPublishedConfirmDesc:
+    '修改问卷将使已发放问卷链接失效，已收集的 {val1} 份答卷数据将被清空，项目回退为未发布状态，需修改完成后重新发布。',
+  phase1SurveyUnlockedTip: '已撤回问卷并清空历史答卷，可重新编辑并发布',
+  phase1PublishBeforeResultTip: '请先发布问卷后查看收集结果与矩阵',
   phase1RemoveTopicBtn: '移除',
   phase1AddTabCatalog: '从议题库选择',
   phase1AddTabCustom: '自定义新增',

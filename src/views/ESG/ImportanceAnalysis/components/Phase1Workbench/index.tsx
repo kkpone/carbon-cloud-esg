@@ -1,10 +1,12 @@
+import { EditOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Empty, Space, Steps, Tag } from 'antd';
+import { App, Button, Empty, Space, Steps, Tag } from 'antd';
 import { FC, useEffect, useMemo, useState } from 'react';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
 
 import IconFont from '@/components/iconfont';
 import { RouteMaps } from '@/router/route-paths';
+import { Toast } from '@/utils';
 
 import styles from './index.module.less';
 import { CandidateTopicPool } from '../CandidateTopicPool';
@@ -32,6 +34,7 @@ const getListingMarketLabel = (market: ListingMarketType): string => {
 };
 
 export const Phase1Workbench: FC = () => {
+  const { modal } = App.useApp();
   const { id } = useParams<{ id: string }>();
   const history = useHistory();
   const location = useLocation();
@@ -60,6 +63,37 @@ export const Phase1Workbench: FC = () => {
     setProject(saved);
   };
 
+  const isSurveyLocked = Boolean(
+    project &&
+      project.evaluationMode === 'questionnaire' &&
+      project.survey?.published,
+  );
+
+  const handleUnlockPublishedSurvey = () => {
+    if (!project || !project.survey) return;
+    const responseCount = project.survey.responses.length;
+    modal.confirm({
+      icon: null,
+      title: I18N.esg.confirmToModifyThis,
+      content: I18N.template(I18N.esg.phase1ModifyPublishedConfirmDesc, {
+        val1: String(responseCount),
+      }),
+      onOk: () => {
+        persist({
+          ...project,
+          status: 'draft',
+          survey: {
+            ...project.survey!,
+            published: false,
+            publishedAt: undefined,
+            responses: [],
+          },
+        });
+        Toast('success', I18N.esg.phase1SurveyUnlockedTip);
+      },
+    });
+  };
+
   const handleBackToList = () => {
     history.push(
       resolveEsgRoute(RouteMaps.ESGImportanceAnalysis, location.pathname),
@@ -68,6 +102,13 @@ export const Phase1Workbench: FC = () => {
 
   const handleOpenResult = () => {
     if (!project) return;
+    if (
+      project.evaluationMode === 'questionnaire' &&
+      !project.survey?.published
+    ) {
+      Toast('warn', I18N.esg.phase1PublishBeforeResultTip);
+      return;
+    }
     history.push(
       resolveEsgRoute(
         `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
@@ -133,6 +174,20 @@ export const Phase1Workbench: FC = () => {
               ? I18N.esg.phase1ModeNonSurvey
               : I18N.esg.phase1ModeSurvey}
           </Tag>
+          {!isResultView && isSurveyLocked && (
+            <>
+              <Tag color='green'>
+                {I18N.supplyChainCarbonManagement.published}
+              </Tag>
+              <Button
+                size='small'
+                icon={<EditOutlined />}
+                onClick={handleUnlockPublishedSurvey}
+              >
+                {I18N.esg.modifyQuestionnaire}
+              </Button>
+            </>
+          )}
         </Space>
       </div>
 
@@ -156,9 +211,18 @@ export const Phase1Workbench: FC = () => {
           <MatrixResultStep project={project} onChange={persist} />
         ) : detailStep === 'survey' &&
           project.evaluationMode === 'questionnaire' ? (
-          <SurveyConfigStep project={project} onChange={persist} />
+          <SurveyConfigStep
+            project={project}
+            readOnly={isSurveyLocked}
+            onRequestModify={handleUnlockPublishedSurvey}
+            onChange={persist}
+          />
         ) : (
-          <CandidateTopicPool project={project} onChange={persist} />
+          <CandidateTopicPool
+            project={project}
+            readOnly={isSurveyLocked}
+            onChange={persist}
+          />
         )}
       </div>
 
@@ -183,9 +247,11 @@ export const Phase1Workbench: FC = () => {
             <Button onClick={() => setDetailStep('topics')}>
               {I18N.esg.phase1PrevStepBtn}
             </Button>
-            <Button type='primary' onClick={handleOpenResult}>
-              {I18N.esg.phase1ViewResultBtn}
-            </Button>
+            {isSurveyLocked && (
+              <Button type='primary' onClick={handleOpenResult}>
+                {I18N.esg.phase1ViewResultBtn}
+              </Button>
+            )}
           </>
         ) : (
           <>

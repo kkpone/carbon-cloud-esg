@@ -944,6 +944,12 @@ export default {
   phase1AnalysisNamePlaceholder: 'Please enter analysis name',
   phase1AnalysisNameSuffix: 'Annual Materiality Analysis',
   phase1EditAnalysisTitle: 'Edit Analysis',
+  phase1ModifyPublishedConfirmDesc:
+    'Modifying a published survey invalidates existing links, clears {val1} collected responses, and reverts the project to Unpublished until republished.',
+  phase1SurveyUnlockedTip:
+    'Survey reverted to Unpublished and previous responses cleared',
+  phase1PublishBeforeResultTip:
+    'Publish the survey first to view collection results and matrix',
   phase1RemoveTopicBtn: 'Remove',
   phase1AddTabCatalog: 'Select from Catalog',
   phase1AddTabCustom: 'Custom Topic',

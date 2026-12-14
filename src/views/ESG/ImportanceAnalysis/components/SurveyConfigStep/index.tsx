@@ -1,6 +1,8 @@
 import {
   CopyOutlined,
   DeleteOutlined,
+  EditOutlined,
+  LinkOutlined,
   PlusOutlined,
   SendOutlined,
   SettingOutlined,
@@ -36,11 +38,15 @@ import {
 
 interface SurveyConfigStepProps {
   project: Phase1AnalysisProject;
+  readOnly?: boolean;
+  onRequestModify?: () => void;
   onChange: (next: Phase1AnalysisProject) => void;
 }
 
 export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
   project,
+  readOnly = false,
+  onRequestModify,
   onChange,
 }) => {
   const [newRoleName, setNewRoleName] = useState('');
@@ -203,6 +209,7 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
           <Segmented
             size='small'
             value={project.scoreScale}
+            disabled={readOnly}
             options={[
               { value: 5, label: I18N.esg.phase1Scale5 },
               { value: 10, label: I18N.esg.phase1Scale10 },
@@ -220,13 +227,29 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
           >
             {I18N.esg.phase1SurveyWeightBtn}
           </Button>
-          <Button
-            type='primary'
-            icon={<SendOutlined />}
-            onClick={handlePublish}
-          >
-            {I18N.esg.phase1PublishShareBtn}
-          </Button>
+          {readOnly ? (
+            <>
+              <Button
+                icon={<LinkOutlined />}
+                onClick={() => setShareOpen(true)}
+              >
+                {I18N.questionnaire.questionnaireLink}
+              </Button>
+              {onRequestModify && (
+                <Button icon={<EditOutlined />} onClick={onRequestModify}>
+                  {I18N.esg.modifyQuestionnaire}
+                </Button>
+              )}
+            </>
+          ) : (
+            <Button
+              type='primary'
+              icon={<SendOutlined />}
+              onClick={handlePublish}
+            >
+              {I18N.esg.phase1PublishShareBtn}
+            </Button>
+          )}
         </Space>
       </div>
 
@@ -236,6 +259,7 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
         </div>
         <Input
           value={survey.title}
+          disabled={readOnly}
           onChange={e => updateSurvey({ title: e.target.value })}
         />
       </div>
@@ -247,6 +271,7 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
         <Input.TextArea
           autoSize={{ minRows: 2, maxRows: 4 }}
           value={survey.introduction}
+          disabled={readOnly}
           onChange={e => updateSurvey({ introduction: e.target.value })}
         />
       </div>
@@ -254,28 +279,31 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
       <div className={styles.block}>
         <div className={styles.labelRow}>
           <span className={styles.label}>{I18N.esg.whatIsYourIdentity}</span>
-          <Space>
-            <Input
-              size='small'
-              value={newRoleName}
-              placeholder={I18N.auth.pleaseEnterTheRole}
-              style={{ width: 160 }}
-              onChange={e => setNewRoleName(e.target.value)}
-              onPressEnter={handleAddRole}
-            />
-            <Button
-              size='small'
-              icon={<PlusOutlined />}
-              onClick={handleAddRole}
-            >
-              {I18N.auth.addRole}
-            </Button>
-          </Space>
+          {!readOnly && (
+            <Space>
+              <Input
+                size='small'
+                value={newRoleName}
+                placeholder={I18N.auth.pleaseEnterTheRole}
+                style={{ width: 160 }}
+                onChange={e => setNewRoleName(e.target.value)}
+                onPressEnter={handleAddRole}
+              />
+              <Button
+                size='small'
+                icon={<PlusOutlined />}
+                onClick={handleAddRole}
+              >
+                {I18N.auth.addRole}
+              </Button>
+            </Space>
+          )}
         </div>
         <Select
           mode='multiple'
           open={false}
           suffixIcon={null}
+          disabled={readOnly}
           value={survey.roles.map(r => r.id)}
           options={survey.roles.map(r => ({ value: r.id, label: r.name }))}
           onChange={ids =>
@@ -313,6 +341,7 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
                   autoSize={{ minRows: 1, maxRows: 3 }}
                   className={styles.topicDefInput}
                   value={topic.definition}
+                  readOnly={readOnly}
                   onChange={e =>
                     onChange({
                       ...project,
@@ -357,29 +386,32 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
       <div className={styles.block}>
         <div className={styles.labelRow}>
           <span className={styles.label}>{I18N.esg.otherIssues}</span>
-          <Space>
-            <Input
-              size='small'
-              value={newQuestion}
-              placeholder={I18N.esg.pleaseEnterTheQuestion}
-              style={{ width: 240 }}
-              onChange={e => setNewQuestion(e.target.value)}
-              onPressEnter={handleAddQuestion}
-            />
-            <Button
-              size='small'
-              icon={<PlusOutlined />}
-              onClick={handleAddQuestion}
-            >
-              {I18N.esg.addQuestion}
-            </Button>
-          </Space>
+          {!readOnly && (
+            <Space>
+              <Input
+                size='small'
+                value={newQuestion}
+                placeholder={I18N.esg.pleaseEnterTheQuestion}
+                style={{ width: 240 }}
+                onChange={e => setNewQuestion(e.target.value)}
+                onPressEnter={handleAddQuestion}
+              />
+              <Button
+                size='small'
+                icon={<PlusOutlined />}
+                onClick={handleAddQuestion}
+              >
+                {I18N.esg.addQuestion}
+              </Button>
+            </Space>
+          )}
         </div>
         <div className={styles.questionList}>
           {survey.openQuestions.map(q => (
             <div key={q.id} className={styles.questionRow}>
               <Input
                 value={q.question}
+                disabled={readOnly}
                 onChange={e =>
                   updateSurvey({
                     openQuestions: survey.openQuestions.map(item =>
@@ -390,18 +422,20 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
                   })
                 }
               />
-              <Button
-                type='link'
-                danger
-                icon={<DeleteOutlined />}
-                onClick={() =>
-                  updateSurvey({
-                    openQuestions: survey.openQuestions.filter(
-                      item => item.id !== q.id,
-                    ),
-                  })
-                }
-              />
+              {!readOnly && (
+                <Button
+                  type='link'
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() =>
+                    updateSurvey({
+                      openQuestions: survey.openQuestions.filter(
+                        item => item.id !== q.id,
+                      ),
+                    })
+                  }
+                />
+              )}
             </div>
           ))}
         </div>

@@ -303,7 +303,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
 
     const nextProject: Phase1AnalysisProject = {
       ...project,
-      status: 'in_progress',
+      status: project.status === 'approved' ? 'approved' : 'in_progress',
       topics: project.topics.map(item =>
         item.id === topic.id ? updatedTopic : item,
       ),
@@ -367,7 +367,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     );
     const nextProject: Phase1AnalysisProject = {
       ...project,
-      status: 'in_progress',
+      status: project.status === 'approved' ? 'approved' : 'in_progress',
       thresholds: {
         ...project.thresholds,
         ...nextTh,
@@ -395,7 +395,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     );
     const nextProject: Phase1AnalysisProject = {
       ...project,
-      status: 'in_progress',
+      status: project.status === 'approved' ? 'approved' : 'in_progress',
       topics: nextTopics,
     };
     nextProject.processStatement = buildAutoProcessStatement(nextProject);
