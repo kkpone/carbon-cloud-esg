@@ -943,6 +943,7 @@ export default {
   phase1AnalysisDescLabel: 'Description',
   phase1AnalysisNamePlaceholder: 'Please enter analysis name',
   phase1AnalysisNameSuffix: 'Annual Materiality Analysis',
+  phase1EditAnalysisTitle: 'Edit Analysis',
   phase1RemoveTopicBtn: 'Remove',
   phase1AddTabCatalog: 'Select from Catalog',
   phase1AddTabCustom: 'Custom Topic',
