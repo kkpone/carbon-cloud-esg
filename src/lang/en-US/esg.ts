@@ -562,6 +562,14 @@ export default {
   preResearchGapFrameworkHkex: 'HKEX ESG Reporting Code',
   preResearchGapFrameworkHkexDesc:
     'Main Board ESG Reporting Code & Climate-related Disclosure Requirements',
+  preResearchGapFrameworkMof:
+    'Ministry of Finance Corporate Sustainability Disclosure Standards',
+  preResearchGapFrameworkMofDesc:
+    'China MOF Corporate Sustainability Disclosure Standards (Basic Standard) & Climate Guidance',
+  preResearchGapFrameworkIssb:
+    'ISSB Sustainability Disclosure Standards (IFRS S1/S2)',
+  preResearchGapFrameworkIssbDesc:
+    'ISSB IFRS S1 General Requirements & IFRS S2 Climate-related Disclosures',
   preResearchGapFrameworkEv: 'EcoVadis Sustainability Rating',
   preResearchGapFrameworkEvDesc:
     'EcoVadis 4 Themes (Environment / Labor / Ethics / Sustainable Procurement)',
