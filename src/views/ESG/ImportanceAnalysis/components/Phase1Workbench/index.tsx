@@ -214,7 +214,6 @@ export const Phase1Workbench: FC = () => {
           <SurveyConfigStep
             project={project}
             readOnly={isSurveyLocked}
-            onRequestModify={handleUnlockPublishedSurvey}
             onChange={persist}
           />
         ) : (

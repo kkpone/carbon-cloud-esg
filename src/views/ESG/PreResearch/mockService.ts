@@ -13,7 +13,7 @@ import {
   UploadedMaterialItem,
 } from './types';
 
-const STORAGE_KEY = 'esg_pre_research_projects_v3';
+const STORAGE_KEY = 'esg_pre_research_projects_v4';
 
 export const DEFAULT_STANDARD_OPTIONS = [
   '沪深北交易所《可持续发展报告指引》',
@@ -1596,11 +1596,11 @@ export const buildGeneratedInterviews = (
 export const createDefaultSampleProject = (): PreResearchProject => {
   const base: PreResearchProject = {
     id: 'pr-sample-9001',
-    projectName: '绿源智造 2025年度 ESG 阶段一调研（示例）',
+    projectName: '绿源智造 2025年度 ESG 调研访谈',
     companyName: '绿源智造',
     period: '2025',
     industry: '精密制造 / 新能源装备（出海欧洲）',
-    listingType: 'A股上市公司（上交所主板）',
+    listingType: 'A股上市公司（沪深主板/科创板/创业板/北交所）',
     status: 'in_progress',
     updatedAt: dayjs().format('YYYY-MM-DD HH:mm'),
     selfMaterials: [

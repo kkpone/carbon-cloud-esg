@@ -7,13 +7,13 @@ import {
   FileTextOutlined,
   HistoryOutlined,
   LinkOutlined,
-  RadarChartOutlined,
-  ReloadOutlined,
+  SettingOutlined,
   ThunderboltOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
+  Alert,
   Button,
   Checkbox,
   Descriptions,
@@ -41,6 +41,7 @@ import { downloadFile, Toast } from '@/utils';
 import { copyToClipboard } from '@/utils/clipboard';
 
 import styles from './index.module.less';
+import { CleaningRulesModal } from './components/CleaningRulesModal';
 import { AuditLogDrawer } from '../AuditLogDrawer';
 import { MatrixCanvas } from '../MatrixCanvas';
 import { PeerMatrixModal } from '../PeerMatrixModal';
@@ -63,13 +64,19 @@ import {
   resolveDisclosureLevel,
 } from '../../phase1/rules';
 import {
+  applySurveyCleaningRules,
+  buildDeterministicTopicScores,
+  DEFAULT_CLEANING_RULES,
+  recalculateTopicsFromSurvey,
+} from '../../phase1/surveyRecalc';
+import {
   AiSuggestionAction,
   MatrixThresholds,
   Phase1AnalysisProject,
   Phase1TopicItem,
   ReferenceDocItem,
+  SurveyCleaningRules,
   SurveyResponseRecord,
-  SurveyResponseTopicScore,
   TopicAuditLogEntry,
   TopicPillar,
 } from '../../phase1/types';
@@ -113,45 +120,6 @@ const getPillarLabel = (pillar: TopicPillar): string => {
   return I18N.esg.governance;
 };
 
-const hashString = (input: string): number => {
-  let hash = 0;
-  for (let i = 0; i < input.length; i += 1) {
-    hash = (hash * 31 + input.charCodeAt(i)) % 10000;
-  }
-  return hash;
-};
-
-const buildDeterministicTopicScores = (
-  record: SurveyResponseRecord,
-  topics: Phase1TopicItem[],
-  scale: 5 | 10,
-): SurveyResponseTopicScore[] => {
-  if (record.topicScores && record.topicScores.length > 0) {
-    return record.topicScores;
-  }
-  const seed = hashString(record.id + record.respondentCode);
-  return topics.map((topic, idx) => {
-    if (!record.valid) {
-      return {
-        topicId: topic.id,
-        financialScore: 3,
-        impactScore: 3,
-      };
-    }
-    const baseFin = Math.round(
-      Math.min(scale, Math.max(1, topic.financialScore)),
-    );
-    const baseImp = Math.round(Math.min(scale, Math.max(1, topic.impactScore)));
-    const deltaFin = ((seed + idx * 7) % 3) - 1;
-    const deltaImp = ((seed + idx * 11) % 3) - 1;
-    return {
-      topicId: topic.id,
-      financialScore: Math.min(scale, Math.max(1, baseFin + deltaFin)),
-      impactScore: Math.min(scale, Math.max(1, baseImp + deltaImp)),
-    };
-  });
-};
-
 export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   project,
   onChange,
@@ -161,8 +129,8 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   );
   const [selectedTopicId, setSelectedTopicId] = useState<string | undefined>();
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false);
-  const [statementOpen, setStatementOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [cleaningRulesOpen, setCleaningRulesOpen] = useState(false);
   const [peerModalOpen, setPeerModalOpen] = useState(false);
   const [activePeerId, setActivePeerId] = useState<string | undefined>();
   const [activePeerLabel, setActivePeerLabel] = useState<string | undefined>();
@@ -220,13 +188,65 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     return { total, validCount, invalidCount, rate };
   }, [survey.responses]);
 
-  const roleCountMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    survey.responses.forEach(r => {
-      map[r.roleId] = (map[r.roleId] || 0) + 1;
-    });
-    return map;
-  }, [survey.responses]);
+  const activeCleaningRules: SurveyCleaningRules = useMemo(
+    () => ({ ...DEFAULT_CLEANING_RULES, ...(survey.cleaningRules || {}) }),
+    [survey.cleaningRules],
+  );
+
+  const underSampledRoles = useMemo(() => {
+    if (
+      !activeCleaningRules.minRoleSampleEnabled ||
+      survey.responses.length === 0
+    ) {
+      return [];
+    }
+    const validCountByRole = new Map<string, number>();
+    survey.responses
+      .filter(r => r.valid)
+      .forEach(r => {
+        validCountByRole.set(r.roleId, (validCountByRole.get(r.roleId) || 0) + 1);
+      });
+    return survey.roles.filter(
+      role =>
+        (validCountByRole.get(role.id) || 0) <
+        activeCleaningRules.minRoleSampleCount,
+    );
+  }, [survey.roles, survey.responses, activeCleaningRules]);
+
+  const handleApplyCleaningRules = (nextRules: SurveyCleaningRules) => {
+    const cleanedResponses = applySurveyCleaningRules(
+      survey.responses,
+      nextRules,
+      {
+        minDuration: sec =>
+          I18N.template(I18N.esg.phase1InvalidMinDuration, {
+            val1: String(sec),
+          }),
+        straightLine: () => I18N.esg.phase1InvalidStraightLine,
+        duplicate: mins =>
+          I18N.template(I18N.esg.phase1InvalidDuplicate, {
+            val1: String(mins),
+          }),
+        missing: pct =>
+          I18N.template(I18N.esg.phase1InvalidMissing, {
+            val1: String(pct),
+          }),
+      },
+    );
+    const nextProject: Phase1AnalysisProject = {
+      ...project,
+      survey: {
+        ...survey,
+        cleaningRules: nextRules,
+        responses: cleanedResponses,
+      },
+    };
+    nextProject.topics = recalculateTopicsFromSurvey(nextProject);
+    nextProject.processStatement = buildAutoProcessStatement(nextProject);
+    onChange(nextProject);
+    setCleaningRulesOpen(false);
+    Toast('success', I18N.esg.phase1CleaningAppliedTip);
+  };
 
   const filteredResponses = useMemo(
     () =>
@@ -336,16 +356,39 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   const handleGenerateFromDocs = () => {
     setGeneratingFromDocs(true);
     setTimeout(() => {
-      const nextTopics = project.topics.map(topic => {
-        if (!topic.aiSuggestion) return topic;
+      const docSeed = referenceDocs.reduce(
+        (sum, d) => sum + d.name.length,
+        0,
+      );
+      const nextTopics = project.topics.map((topic, idx) => {
+        if (topic.aiSuggestion && topic.aiSuggestion.status === 'pending') {
+          return {
+            ...topic,
+            financialScore: topic.aiSuggestion.suggestedX,
+            impactScore: topic.aiSuggestion.suggestedY,
+            aiSuggestion: {
+              ...topic.aiSuggestion,
+              status: 'accepted' as const,
+            },
+          };
+        }
+        const delta = (((docSeed + idx * 5) % 5) - 2) * 0.04;
+        const nextFin = Number(
+          Math.min(
+            project.scoreScale,
+            Math.max(0.2, topic.financialScore + delta),
+          ).toFixed(2),
+        );
+        const nextImp = Number(
+          Math.min(
+            project.scoreScale,
+            Math.max(0.2, topic.impactScore + delta * 0.8),
+          ).toFixed(2),
+        );
         return {
           ...topic,
-          financialScore: topic.aiSuggestion.suggestedX,
-          impactScore: topic.aiSuggestion.suggestedY,
-          aiSuggestion: {
-            ...topic.aiSuggestion,
-            status: 'accepted' as const,
-          },
+          financialScore: nextFin,
+          impactScore: nextImp,
         };
       });
       const nextProject: Phase1AnalysisProject = {
@@ -474,8 +517,8 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           <Switch
             size='small'
             checked={valid}
-            onChange={checked =>
-              onChange({
+            onChange={checked => {
+              const nextProject: Phase1AnalysisProject = {
                 ...project,
                 survey: {
                   ...survey,
@@ -483,8 +526,12 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
                     r.id === record.id ? { ...r, valid: checked } : r,
                   ),
                 },
-              })
-            }
+              };
+              nextProject.topics = recalculateTopicsFromSurvey(nextProject);
+              nextProject.processStatement =
+                buildAutoProcessStatement(nextProject);
+              onChange(nextProject);
+            }}
           />
           {!valid && record.invalidReason && (
             <Tag color='warning'>{record.invalidReason}</Tag>
@@ -684,113 +731,106 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   const renderMatrixArea = () => (
     <div className={styles.matrixSection}>
       {project.evaluationMode === 'non_questionnaire' && (
-        <div className={styles.docBar}>
-          <div className={styles.docChips}>
-            <span className={styles.docLabel}>
-              {I18N.esg.phase1RefDocsTitle}
-            </span>
-            {referenceDocs.map(doc => (
-              <Tag
-                key={doc.id}
-                closable
-                icon={<FileTextOutlined />}
-                onClose={() =>
+        <div className={styles.sourcePanel}>
+          <div className={styles.sourceRow}>
+            <div className={styles.docChips}>
+              <span className={styles.docLabel}>
+                {I18N.esg.phase1RefDocsTitle}
+              </span>
+              {referenceDocs.map(doc => (
+                <Tag
+                  key={doc.id}
+                  closable
+                  icon={<FileTextOutlined />}
+                  onClose={() =>
+                    onChange({
+                      ...project,
+                      referenceDocs: referenceDocs.filter(
+                        item => item.id !== doc.id,
+                      ),
+                    })
+                  }
+                >
+                  {doc.name}
+                </Tag>
+              ))}
+            </div>
+            <Space size={8} className={styles.rowActions}>
+              <Upload
+                showUploadList={false}
+                beforeUpload={file => {
+                  const newDoc: ReferenceDocItem = {
+                    id: `doc-${Date.now()}`,
+                    name: file.name,
+                    docType: 'policy',
+                    uploadedAt: dayjs().format('YYYY-MM-DD'),
+                  };
                   onChange({
                     ...project,
-                    referenceDocs: referenceDocs.filter(
-                      item => item.id !== doc.id,
-                    ),
-                  })
-                }
+                    referenceDocs: [...referenceDocs, newDoc],
+                  });
+                  return false;
+                }}
               >
-                {doc.name}
-              </Tag>
-            ))}
-          </div>
-          <Space>
-            <Upload
-              showUploadList={false}
-              beforeUpload={file => {
-                const newDoc: ReferenceDocItem = {
-                  id: `doc-${Date.now()}`,
-                  name: file.name,
-                  docType: 'policy',
-                  uploadedAt: dayjs().format('YYYY-MM-DD'),
-                };
-                onChange({
-                  ...project,
-                  referenceDocs: [...referenceDocs, newDoc],
-                });
-                return false;
-              }}
-            >
-              <Button size='small' icon={<UploadOutlined />}>
-                {I18N.esg.phase1UploadRefDocBtn}
+                <Button size='small' icon={<UploadOutlined />}>
+                  {I18N.esg.phase1UploadRefDocBtn}
+                </Button>
+              </Upload>
+              <Button
+                size='small'
+                type='primary'
+                icon={<ThunderboltOutlined />}
+                loading={generatingFromDocs}
+                onClick={handleGenerateFromDocs}
+              >
+                {I18N.esg.phase1GenMatrixFromDocsBtn}
               </Button>
-            </Upload>
-            <Button
-              size='small'
-              type='primary'
-              icon={<ThunderboltOutlined />}
-              loading={generatingFromDocs}
-              onClick={handleGenerateFromDocs}
-            >
-              {I18N.esg.phase1GenMatrixFromDocsBtn}
-            </Button>
-            <Button
-              size='small'
-              icon={<RadarChartOutlined />}
-              onClick={() => setPeerModalOpen(true)}
-            >
-              {I18N.esg.phase1PeerMatrixTriggerBtn}
-            </Button>
-          </Space>
-        </div>
-      )}
-
-      {project.evaluationMode === 'non_questionnaire' && (
-        <div className={styles.peerStrip}>
-          <div className={styles.peerStripLeft}>
-            <span className={styles.docLabel}>
-              {I18N.esg.phase1PeerRecommendLabel}
-            </span>
-            {PEER_MATRIX_PROFILES.map(peer => (
-              <Tag
-                key={peer.id}
-                color={activePeerId === peer.id ? 'cyan' : undefined}
-                className={styles.peerTag}
+            </Space>
+          </div>
+          <div className={styles.sourceDivider} />
+          <div className={styles.sourceRow}>
+            <div className={styles.peerStripLeft}>
+              <span className={styles.docLabel}>
+                {I18N.esg.phase1PeerRecommendLabel}
+              </span>
+              {PEER_MATRIX_PROFILES.map(peer => (
+                <Tag
+                  key={peer.id}
+                  color={activePeerId === peer.id ? 'cyan' : undefined}
+                  className={styles.peerTag}
+                  onClick={() => setPeerModalOpen(true)}
+                >
+                  {peer.companyName}
+                </Tag>
+              ))}
+              {activePeerLabel && (
+                <Tag color='green'>
+                  {I18N.template(I18N.esg.phase1PeerCurrentBaseTag, {
+                    val1: activePeerLabel,
+                  })}
+                </Tag>
+              )}
+            </div>
+            <Space size={12} className={styles.rowActions}>
+              <Button
+                size='small'
+                type='link'
+                className={styles.inlineLinkBtn}
                 onClick={() => setPeerModalOpen(true)}
               >
-                {peer.companyName}
-              </Tag>
-            ))}
-            {activePeerLabel && (
-              <Tag color='green'>
-                {I18N.template(I18N.esg.phase1PeerCurrentBaseTag, {
-                  val1: activePeerLabel,
-                })}
-              </Tag>
-            )}
+                {I18N.esg.phase1PeerCompareChooseBtn}
+              </Button>
+              <Button
+                size='small'
+                type='link'
+                className={styles.inlineLinkBtn}
+                icon={<ThunderboltOutlined />}
+                onClick={() => handleSynthesizeFromPeers(PEER_MATRIX_PROFILES)}
+              >
+                {I18N.esg.phase1PeerAiGenerateOwnBtn}
+              </Button>
+            </Space>
           </div>
-          <Space size={8}>
-            <Button
-              size='small'
-              type='link'
-              className={styles.inlineLinkBtn}
-              onClick={() => setPeerModalOpen(true)}
-            >
-              {I18N.esg.phase1PeerCompareChooseBtn}
-            </Button>
-            <Button
-              size='small'
-              type='link'
-              className={styles.inlineLinkBtn}
-              icon={<ThunderboltOutlined />}
-              onClick={() => handleSynthesizeFromPeers(PEER_MATRIX_PROFILES)}
-            >
-              {I18N.esg.phase1PeerAiGenerateOwnBtn}
-            </Button>
-          </Space>
         </div>
       )}
 
@@ -803,13 +843,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           )}
         </Space>
         <Space wrap>
-          <Button
-            size='small'
-            icon={<FileTextOutlined />}
-            onClick={() => setStatementOpen(true)}
-          >
-            {I18N.esg.phase1ProcessStatementTitle}
-          </Button>
           <Button
             size='small'
             icon={<HistoryOutlined />}
@@ -921,26 +954,31 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             <span className={styles.statValue}>{surveyStats.invalidCount}</span>
           </div>
         </div>
-        <Button icon={<LinkOutlined />} onClick={() => setShareOpen(true)}>
-          {I18N.questionnaire.questionnaireLink}
-        </Button>
+        <Space>
+          <Button
+            icon={<SettingOutlined />}
+            onClick={() => setCleaningRulesOpen(true)}
+          >
+            {I18N.esg.phase1CleaningRulesBtn}
+          </Button>
+          <Button icon={<LinkOutlined />} onClick={() => setShareOpen(true)}>
+            {I18N.questionnaire.questionnaireLink}
+          </Button>
+        </Space>
       </div>
 
+      {underSampledRoles.length > 0 && (
+        <Alert
+          type='warning'
+          showIcon
+          message={I18N.template(I18N.esg.phase1UnderSampledWarn, {
+            val1: String(activeCleaningRules.minRoleSampleCount),
+            val2: underSampledRoles.map(r => r.name).join('、'),
+          })}
+        />
+      )}
+
       <div className={styles.filterBar}>
-        <div className={styles.roleTags}>
-          {survey.roles.map(r => (
-            <Tag
-              key={r.id}
-              color={roleFilter === r.id ? 'cyan' : undefined}
-              className={styles.roleTagClickable}
-              onClick={() =>
-                setRoleFilter(prev => (prev === r.id ? undefined : r.id))
-              }
-            >
-              {r.name}：{roleCountMap[r.id] || 0}
-            </Tag>
-          ))}
-        </div>
         <Space>
           <Select
             allowClear
@@ -1112,34 +1150,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         )}
       </Drawer>
 
-      <Drawer
-        open={statementOpen}
-        width={520}
-        title={I18N.esg.phase1ProcessStatementTitle}
-        extra={
-          <Button
-            size='small'
-            icon={<ReloadOutlined />}
-            onClick={() => {
-              const nextStatement = buildAutoProcessStatement(project);
-              onChange({ ...project, processStatement: nextStatement });
-              Toast('success', I18N.esg.phase1ProcessStatementRegenTip);
-            }}
-          >
-            {I18N.esg.phase1ProcessStatementRegenBtn}
-          </Button>
-        }
-        onClose={() => setStatementOpen(false)}
-      >
-        <Input.TextArea
-          autoSize={{ minRows: 6, maxRows: 14 }}
-          value={project.processStatement}
-          onChange={e =>
-            onChange({ ...project, processStatement: e.target.value })
-          }
-        />
-      </Drawer>
-
       <Modal
         open={!!pendingAdj}
         title={I18N.esg.phase1AdjustModalTitle}
@@ -1195,6 +1205,13 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         onCancel={() => setPeerModalOpen(false)}
         onApplyPeer={handleApplyPeerMatrix}
         onGenerateFromPeers={handleSynthesizeFromPeers}
+      />
+
+      <CleaningRulesModal
+        open={cleaningRulesOpen}
+        rules={activeCleaningRules}
+        onCancel={() => setCleaningRulesOpen(false)}
+        onApply={handleApplyCleaningRules}
       />
     </div>
   );

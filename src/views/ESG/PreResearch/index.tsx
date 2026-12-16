@@ -134,10 +134,7 @@ export const PreResearchList: FC = () => {
   return (
     <div className={styles.wrapper}>
       <div className={styles.header}>
-        <div>
-          <div className={styles.title}>{I18N.esg.preResearchTitle}</div>
-          <div className={styles.subtitle}>{I18N.esg.preResearchSubtitle}</div>
-        </div>
+        <div className={styles.title}>{I18N.esg.preResearchTitle}</div>
         <Button
           type='primary'
           icon={<PlusOutlined />}

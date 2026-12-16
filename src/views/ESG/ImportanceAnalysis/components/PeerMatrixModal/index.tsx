@@ -151,7 +151,6 @@ export const PeerMatrixModal: FC<PeerMatrixModalProps> = ({
                     </Tag>
                   ))}
                 </div>
-                <div className={styles.highlight}>{peer.highlight}</div>
                 <Button
                   block
                   type={isSelected ? 'primary' : 'default'}

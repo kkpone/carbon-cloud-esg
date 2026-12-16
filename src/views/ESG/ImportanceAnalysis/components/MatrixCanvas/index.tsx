@@ -228,6 +228,10 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
   );
 
   const enabledTopics = useMemo(() => topics.filter(t => t.enabled), [topics]);
+  const hasPrevYearData = useMemo(
+    () => enabledTopics.some(t => Boolean(t.prevYear)),
+    [enabledTopics],
+  );
   const { xLabel, yLabel } = getAxisLabels(listingMarket);
 
   const labelPlacements = useMemo(
@@ -467,14 +471,16 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
         <Space wrap size={8}>
           {viewMode === 'quadrant' && (
             <>
-              <span className={styles.toggleItem}>
-                {I18N.esg.phase1ToggleArrows}
-                <Switch
-                  size='small'
-                  checked={showArrows}
-                  onChange={setShowArrows}
-                />
-              </span>
+              {hasPrevYearData && (
+                <span className={styles.toggleItem}>
+                  {I18N.esg.phase1ToggleArrows}
+                  <Switch
+                    size='small'
+                    checked={showArrows}
+                    onChange={setShowArrows}
+                  />
+                </span>
+              )}
               <span className={styles.toggleItem}>
                 {I18N.esg.phase1ToggleLabels}
                 <Switch
@@ -548,7 +554,7 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
             <i style={{ background: PILLAR_COLORS.G }} />
             {I18N.esg.governance}
           </span>
-          {viewMode === 'quadrant' && showArrows && (
+          {viewMode === 'quadrant' && hasPrevYearData && showArrows && (
             <span className={styles.legendItem}>
               <i className={styles.prevLegendDot} />
               {I18N.esg.phase1PrevYearBaseline}

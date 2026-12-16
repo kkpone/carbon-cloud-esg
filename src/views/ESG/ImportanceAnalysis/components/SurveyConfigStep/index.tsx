@@ -1,7 +1,6 @@
 import {
   CopyOutlined,
   DeleteOutlined,
-  EditOutlined,
   LinkOutlined,
   PlusOutlined,
   SendOutlined,
@@ -18,7 +17,6 @@ import {
   Select,
   Space,
   Table,
-  Tag,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -31,6 +29,10 @@ import { copyToClipboard } from '@/utils/clipboard';
 import styles from './index.module.less';
 import { buildDefaultSurveyState } from '../../phase1/mockService';
 import {
+  recalculateTopicsFromSurvey,
+  rescaleProjectForScoreScale,
+} from '../../phase1/surveyRecalc';
+import {
   Phase1AnalysisProject,
   SurveyRoleConfig,
   SurveyStepState,
@@ -39,14 +41,12 @@ import {
 interface SurveyConfigStepProps {
   project: Phase1AnalysisProject;
   readOnly?: boolean;
-  onRequestModify?: () => void;
   onChange: (next: Phase1AnalysisProject) => void;
 }
 
 export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
   project,
   readOnly = false,
-  onRequestModify,
   onChange,
 }) => {
   const [newRoleName, setNewRoleName] = useState('');
@@ -87,13 +87,17 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
     : I18N.esg.phase1SurveyPromptFinancial;
 
   const updateSurvey = (patch: Partial<SurveyStepState>) => {
-    onChange({
+    const nextProject: Phase1AnalysisProject = {
       ...project,
       survey: {
         ...survey,
         ...patch,
       },
-    });
+    };
+    if (patch.roles && nextProject.survey?.responses.length) {
+      nextProject.topics = recalculateTopicsFromSurvey(nextProject);
+    }
+    onChange(nextProject);
   };
 
   const shareUrl = `${
@@ -198,13 +202,7 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
   return (
     <div className={styles.sheet}>
       <div className={styles.sheetTop}>
-        <Space>
-          {survey.published && (
-            <Tag color='green'>
-              {I18N.supplyChainCarbonManagement.published}
-            </Tag>
-          )}
-        </Space>
+        <div />
         <Space>
           <Segmented
             size='small'
@@ -215,10 +213,9 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
               { value: 10, label: I18N.esg.phase1Scale10 },
             ]}
             onChange={val =>
-              onChange({
-                ...project,
-                scoreScale: Number(val) as 5 | 10,
-              })
+              onChange(
+                rescaleProjectForScoreScale(project, Number(val) as 5 | 10),
+              )
             }
           />
           <Button
@@ -228,19 +225,12 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
             {I18N.esg.phase1SurveyWeightBtn}
           </Button>
           {readOnly ? (
-            <>
-              <Button
-                icon={<LinkOutlined />}
-                onClick={() => setShareOpen(true)}
-              >
-                {I18N.questionnaire.questionnaireLink}
-              </Button>
-              {onRequestModify && (
-                <Button icon={<EditOutlined />} onClick={onRequestModify}>
-                  {I18N.esg.modifyQuestionnaire}
-                </Button>
-              )}
-            </>
+            <Button
+              icon={<LinkOutlined />}
+              onClick={() => setShareOpen(true)}
+            >
+              {I18N.questionnaire.questionnaireLink}
+            </Button>
           ) : (
             <Button
               type='primary'

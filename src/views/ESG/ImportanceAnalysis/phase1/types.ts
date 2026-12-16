@@ -146,6 +146,22 @@ export interface SurveyResponseRecord {
   invalidReason?: string;
   openAnswer?: string;
   topicScores?: SurveyResponseTopicScore[];
+  isStraightLine?: boolean;
+  missingRatePct?: number;
+  submitIp?: string;
+}
+
+export interface SurveyCleaningRules {
+  minDurationEnabled: boolean;
+  minDurationSec: number;
+  straightLineEnabled: boolean;
+  exemptExecStraightLine: boolean;
+  duplicateWindowEnabled: boolean;
+  duplicateWindowMin: number;
+  missingRateEnabled: boolean;
+  maxMissingRatePct: number;
+  minRoleSampleEnabled: boolean;
+  minRoleSampleCount: number;
 }
 
 export interface ReferenceDocItem {
@@ -163,6 +179,7 @@ export interface SurveyStepState {
   roles: SurveyRoleConfig[];
   openQuestions: SurveyOpenQuestion[];
   responses: SurveyResponseRecord[];
+  cleaningRules?: SurveyCleaningRules;
 }
 
 export interface Phase1AnalysisProject {

@@ -21,7 +21,7 @@ export interface PeerMatrixProfile {
 export const PEER_MATRIX_PROFILES: PeerMatrixProfile[] = [
   {
     id: 'peer-a',
-    companyName: '汇川技术（标杆A）',
+    companyName: '汇川技术',
     tag: 'A股科创/工控龙头',
     reportTitle: '2025年度可持续发展报告',
     highlight: '气候变化、创新研发、产品碳足迹与供应链居双重重大区首位',
@@ -136,7 +136,7 @@ export const PEER_MATRIX_PROFILES: PeerMatrixProfile[] = [
   },
   {
     id: 'peer-b',
-    companyName: '阳光电源（标杆B）',
+    companyName: '阳光电源',
     tag: '出海欧盟/零碳标杆',
     reportTitle: '2025年度ESG报告',
     highlight: '突出欧盟CBAM、范围三供应链减碳、绿电替代与安全合规',
@@ -251,7 +251,7 @@ export const PEER_MATRIX_PROFILES: PeerMatrixProfile[] = [
   },
   {
     id: 'peer-c',
-    companyName: '三一重工（标杆C）',
+    companyName: '三一重工',
     tag: '大型装备制造/稳健披露',
     reportTitle: '2025年度可持续发展报告',
     highlight: '侧重安全生产、产品质量、绿色智造、合规治理与员工发展',

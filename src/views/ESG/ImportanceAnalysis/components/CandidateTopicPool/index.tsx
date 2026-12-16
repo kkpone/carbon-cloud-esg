@@ -26,7 +26,10 @@ import { LISTING_RULES } from '../../phase1/rules';
 import {
   CatalogTopicTemplate,
   getCatalogTopicsForMarket,
+  SASB_SECTORS,
+  sortSourceTags,
 } from '../../phase1/topicCatalog';
+import { sortTopicsByEsgRule } from '../../phase1/surveyRecalc';
 import {
   Phase1AnalysisProject,
   Phase1TopicItem,
@@ -75,6 +78,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   const [catalogCategory, setCatalogCategory] = useState<
     'all' | 'listing_mandatory' | 'industry'
   >('all');
+  const [catalogSector, setCatalogSector] = useState<string>('ALL');
   const [catalogKeyword, setCatalogKeyword] = useState('');
   const [selectedCatalogCodes, setSelectedCatalogCodes] = useState<string[]>(
     [],
@@ -121,13 +125,17 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     return marketCatalog.filter(item => {
       const matchCat =
         catalogCategory === 'all' || item.category === catalogCategory;
+      const matchSector =
+        catalogCategory !== 'industry' ||
+        catalogSector === 'ALL' ||
+        item.sasbSector === catalogSector;
       const matchKw =
         !kw ||
         item.name.toLowerCase().includes(kw) ||
         item.definition.toLowerCase().includes(kw);
-      return matchCat && matchKw;
+      return matchCat && matchSector && matchKw;
     });
-  }, [project.listingMarket, catalogCategory, catalogKeyword]);
+  }, [project.listingMarket, catalogCategory, catalogSector, catalogKeyword]);
 
   const isCatalogAlreadyAdded = (tpl: CatalogTopicTemplate) =>
     existingKeys.codes.has(tpl.code) || existingKeys.names.has(tpl.name.trim());
@@ -172,6 +180,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   const openAddModal = () => {
     setAddTab('catalog');
     setCatalogCategory('all');
+    setCatalogSector('ALL');
     setCatalogKeyword('');
     setSelectedCatalogCodes([]);
     form.resetFields();
@@ -215,7 +224,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       }));
       onChange({
         ...project,
-        topics: renumberTopics([...project.topics, ...addedItems]),
+        topics: sortTopicsByEsgRule([...project.topics, ...addedItems]),
       });
       setAddOpen(false);
       Toast(
@@ -250,7 +259,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     };
     onChange({
       ...project,
-      topics: renumberTopics([...project.topics, newTopic]),
+      topics: sortTopicsByEsgRule([...project.topics, newTopic]),
     });
     setAddOpen(false);
     form.resetFields();
@@ -300,7 +309,9 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       width: 170,
       render: (tags: TopicSourceTag[]) => (
         <div className={styles.tagWrap}>
-          {tags.slice(0, 2).map(tag => (
+          {sortSourceTags(tags)
+            .slice(0, 2)
+            .map(tag => (
             <Tag key={tag}>{getSourceLabel(tag)}</Tag>
           ))}
         </div>
@@ -432,12 +443,31 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
                           label: I18N.esg.phase1CatalogIndustry,
                         },
                       ]}
-                      onChange={val =>
+                      onChange={val => {
                         setCatalogCategory(
                           val as 'all' | 'listing_mandatory' | 'industry',
-                        )
-                      }
+                        );
+                        setCatalogSector('ALL');
+                      }}
                     />
+                    {catalogCategory === 'industry' && (
+                      <Select
+                        size='small'
+                        value={catalogSector}
+                        style={{ width: 170 }}
+                        options={[
+                          {
+                            value: 'ALL',
+                            label: I18N.esg.phase1AllSasbSectors,
+                          },
+                          ...SASB_SECTORS.map(s => ({
+                            value: s.id,
+                            label: s.label,
+                          })),
+                        ]}
+                        onChange={setCatalogSector}
+                      />
+                    )}
                     <Input.Search
                       allowClear
                       size='small'

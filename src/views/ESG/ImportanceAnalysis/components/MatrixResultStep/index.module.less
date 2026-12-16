@@ -9,27 +9,31 @@
   row-gap: 16px;
 }
 
-.docBar {
+.sourcePanel {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: #f7f8f9;
-}
-
-.peerStrip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 8px 14px;
+  flex-direction: column;
   border-radius: 8px;
   border: 1px solid #e5e7eb;
-  background: #fff;
+  background: #f7f8f9;
+  padding: 10px 14px;
+  row-gap: 10px;
+}
+
+.sourceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sourceDivider {
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.rowActions {
+  flex-shrink: 0;
 }
 
 .peerStripLeft {
@@ -205,20 +209,9 @@
 .filterBar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.roleTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.roleTagClickable {
-  cursor: pointer;
-  margin-inline-end: 0;
 }
 
 .inlineLinkBtn {
