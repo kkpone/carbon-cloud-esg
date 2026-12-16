@@ -59,6 +59,9 @@ const getActiveMenuPath = (pathname: string) => {
   if (pathname.startsWith('/esg2/preResearch/')) {
     return '/esg2/preResearch';
   }
+  if (pathname.startsWith('/ESG/importanceAnalysis/')) {
+    return RouteMaps.ESGImportanceAnalysis;
+  }
   if (pathname.startsWith(`${RouteMaps.cbamReport}/`)) {
     return RouteMaps.cbamReport;
   }
@@ -136,49 +139,72 @@ LayoutNavBarProps) => {
           normalizedName === 'ESG2';
         const prefix = isEsg2 ? '/ESG2' : '/ESG';
         const targetPath = resolveEsgRoute(RouteMaps.ESGPreResearch, prefix);
-        const existingChildren = item.children || [];
+        const existingChildren = (item.children || []).filter(
+          c => !c.path?.toLowerCase().includes('/researchlist'),
+        );
         const exists = existingChildren.some(c =>
           c.path?.toLowerCase().includes('preresearch'),
         );
-        if (exists) return item;
-        const menuChildren = existingChildren.filter(
-          c => c.type !== 'B' && !!c.path,
-        );
-        const baseTemplate = existingChildren[0] || item;
-        const injected = buildPreResearchItem(
-          baseTemplate,
-          item.permissionId || 0,
-          targetPath,
-          -9101 - idx,
-        );
-        if (menuChildren.length > 0) {
-          return {
-            ...item,
-            children: [injected, ...existingChildren],
-          };
-        }
-        const aiReportPath = resolveEsgRoute(
-          RouteMaps.ESGAiGenerateHome,
-          prefix,
-        );
-        const aiReportItem: ItemType = {
-          ...baseTemplate,
-          id: null,
-          permissionId: -9201 - idx,
-          parentId: item.permissionId || 0,
-          type: 'M',
-          icon: '',
-          permissionName: I18N.router.aiReport,
-          title: I18N.router.aiReport,
-          name: I18N.router.aiReport,
-          path: aiReportPath,
-          web_path: aiReportPath,
-          orderNum: 1,
-          children: [],
+        const reorderWithImportanceBelowPreResearch = (
+          list: ItemType[],
+        ): ItemType[] => {
+          const preIdx = list.findIndex(c =>
+            c.path?.toLowerCase().includes('preresearch'),
+          );
+          const impIdx = list.findIndex(c =>
+            c.path?.toLowerCase().includes('importanceanalysis'),
+          );
+          if (preIdx < 0 || impIdx < 0) return list;
+          const next = [...list];
+          const [impItem] = next.splice(impIdx, 1);
+          const insertAfter = next.findIndex(c =>
+            c.path?.toLowerCase().includes('preresearch'),
+          );
+          next.splice(insertAfter + 1, 0, impItem);
+          return next;
         };
+        let nextChildren: ItemType[];
+        if (exists) {
+          nextChildren = existingChildren;
+        } else {
+          const menuChildren = existingChildren.filter(
+            c => c.type !== 'B' && !!c.path,
+          );
+          const baseTemplate = existingChildren[0] || item;
+          const injected = buildPreResearchItem(
+            baseTemplate,
+            item.permissionId || 0,
+            targetPath,
+            -9101 - idx,
+          );
+          if (menuChildren.length > 0) {
+            nextChildren = [injected, ...existingChildren];
+          } else {
+            const aiReportPath = resolveEsgRoute(
+              RouteMaps.ESGAiGenerateHome,
+              prefix,
+            );
+            const aiReportItem: ItemType = {
+              ...baseTemplate,
+              id: null,
+              permissionId: -9201 - idx,
+              parentId: item.permissionId || 0,
+              type: 'M',
+              icon: '',
+              permissionName: I18N.router.aiReport,
+              title: I18N.router.aiReport,
+              name: I18N.router.aiReport,
+              path: aiReportPath,
+              web_path: aiReportPath,
+              orderNum: 1,
+              children: [],
+            };
+            nextChildren = [injected, aiReportItem, ...existingChildren];
+          }
+        }
         return {
           ...item,
-          children: [injected, aiReportItem, ...existingChildren],
+          children: reorderWithImportanceBelowPreResearch(nextChildren),
         };
       });
     return injectPreResearch(allrouter);
