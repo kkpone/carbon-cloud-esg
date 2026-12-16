@@ -556,16 +556,16 @@ export default {
   preResearchGapCompareDesc:
     'Select regulatory or rating frameworks to compare, then click AI Diagnose to generate the gap matrix',
   preResearchGapFrameworkAShare:
-    'SSE / SZSE / BSE Sustainability Reporting Guidelines',
+    'SSE / SZSE / BSE Listed Company Sustainability Reporting Guidelines',
   preResearchGapFrameworkAShareDesc:
     'Self-Regulatory Guidelines for Listed Companies on Sustainability Reporting',
   preResearchGapFrameworkHkex: 'HKEX ESG Reporting Code',
   preResearchGapFrameworkHkexDesc:
     'Main Board ESG Reporting Code & Climate-related Disclosure Requirements',
   preResearchGapFrameworkMof:
-    'Ministry of Finance Corporate Sustainability Disclosure Standards',
+    'MOF Corporate Sustainability Disclosure Standards - Basic Standard (Trial)',
   preResearchGapFrameworkMofDesc:
-    'China MOF Corporate Sustainability Disclosure Standards (Basic Standard) & Climate Guidance',
+    'China MOF Corporate Sustainability Disclosure Standards - Basic Standard (Trial) & Climate Guidance',
   preResearchGapFrameworkIssb:
     'ISSB Sustainability Disclosure Standards (IFRS S1/S2)',
   preResearchGapFrameworkIssbDesc:

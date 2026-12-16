@@ -529,15 +529,15 @@ export default {
   preResearchGapCompareTitle: '選擇合規與評級對比體系',
   preResearchGapCompareDesc:
     '勾選需要對比的監管指引或評級體系，再點擊「AI診斷」生成差距清單',
-  preResearchGapFrameworkAShare: '滬深北交易所《可持續發展報告指引》',
+  preResearchGapFrameworkAShare: '滬深北交易所《上市公司可持續發展報告指引》',
   preResearchGapFrameworkAShareDesc:
     '上海、深圳、北京證券交易所上市公司自律監管指引（可持續發展報告）',
   preResearchGapFrameworkHkex: '香港聯交所《環境、社會及管治報告守則》',
   preResearchGapFrameworkHkexDesc:
     '香港交易所《ESG報告守則》及氣候相關資訊披露規定',
-  preResearchGapFrameworkMof: '財政部《企業可持續披露準則》',
+  preResearchGapFrameworkMof: '財政部《企業可持續披露準則——基本準則（試行）》',
   preResearchGapFrameworkMofDesc:
-    '中華人民共和國財政部《企業可持續披露準則——基本準則》及氣候準則應用指南',
+    '中華人民共和國財政部《企業可持續披露準則——基本準則（試行）》及氣候準則應用指南',
   preResearchGapFrameworkIssb: 'ISSB《國際財務報告可持續披露準則》（IFRS S1/S2）',
   preResearchGapFrameworkIssbDesc:
     '國際可持續準則理事會 IFRS S1 一般要求與 IFRS S2 氣候相關披露準則',

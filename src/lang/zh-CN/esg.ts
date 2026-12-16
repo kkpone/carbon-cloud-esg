@@ -529,15 +529,15 @@ export default {
   preResearchGapCompareTitle: '选择合规与评级对比体系',
   preResearchGapCompareDesc:
     '勾选需要对比的监管指引或评级体系，再点击「AI诊断」生成差距清单',
-  preResearchGapFrameworkAShare: '沪深北交易所《可持续发展报告指引》',
+  preResearchGapFrameworkAShare: '沪深北交易所《上市公司可持续发展报告指引》',
   preResearchGapFrameworkAShareDesc:
     '上海、深圳、北京证券交易所上市公司自律监管指引（可持续发展报告）',
   preResearchGapFrameworkHkex: '香港联交所《环境、社会及管治报告守则》',
   preResearchGapFrameworkHkexDesc:
     '香港交易所《ESG报告守则》及气候相关信息披露规定',
-  preResearchGapFrameworkMof: '财政部《企业可持续披露准则》',
+  preResearchGapFrameworkMof: '财政部《企业可持续披露准则——基本准则（试行）》',
   preResearchGapFrameworkMofDesc:
-    '中华人民共和国财政部《企业可持续披露准则——基本准则》及气候准则应用指南',
+    '中华人民共和国财政部《企业可持续披露准则——基本准则（试行）》及气候准则应用指南',
   preResearchGapFrameworkIssb: 'ISSB《国际财务报告可持续披露准则》（IFRS S1/S2）',
   preResearchGapFrameworkIssbDesc:
     '国际可持续准则理事会 IFRS S1 一般要求与 IFRS S2 气候相关披露准则',

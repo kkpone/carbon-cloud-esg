@@ -523,7 +523,8 @@ export const buildGeneratedGaps = (
       esg_pillar: 'G',
       framework: 'mof',
       topic_name: '财政部基本准则：治理、战略、风险和机遇管理与指标目标四要素',
-      standard_source: '财政部《企业可持续披露准则——基本准则》第三章至第六章',
+      standard_source:
+        '财政部《企业可持续披露准则——基本准则（试行）》第三章至第六章',
       requirement_type: '强制披露',
       requirement_detail:
         '按“治理、战略、风险和机遇管理、指标和目标”四要素结构披露重要可持续风险与机遇及其价值链影响',
