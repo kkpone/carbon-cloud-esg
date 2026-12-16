@@ -535,6 +535,12 @@ export default {
   preResearchGapFrameworkHkex: '香港联交所《环境、社会及管治报告守则》',
   preResearchGapFrameworkHkexDesc:
     '香港交易所《ESG报告守则》及气候相关信息披露规定',
+  preResearchGapFrameworkMof: '财政部《企业可持续披露准则》',
+  preResearchGapFrameworkMofDesc:
+    '中华人民共和国财政部《企业可持续披露准则——基本准则》及气候准则应用指南',
+  preResearchGapFrameworkIssb: 'ISSB《国际财务报告可持续披露准则》（IFRS S1/S2）',
+  preResearchGapFrameworkIssbDesc:
+    '国际可持续准则理事会 IFRS S1 一般要求与 IFRS S2 气候相关披露准则',
   preResearchGapFrameworkEv: 'EcoVadis 企业社会责任评级',
   preResearchGapFrameworkEvDesc:
     'EcoVadis 四大主题评级（环境/劳工/商业道德/可持续采购）',

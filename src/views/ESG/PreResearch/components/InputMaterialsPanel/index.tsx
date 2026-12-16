@@ -91,6 +91,16 @@ export const InputMaterialsPanel: FC<IInputMaterialsPanelProps> = ({
       desc: I18N.esg.preResearchGapFrameworkHkexDesc,
     },
     {
+      value: 'mof',
+      label: I18N.esg.preResearchGapFrameworkMof,
+      desc: I18N.esg.preResearchGapFrameworkMofDesc,
+    },
+    {
+      value: 'issb',
+      label: I18N.esg.preResearchGapFrameworkIssb,
+      desc: I18N.esg.preResearchGapFrameworkIssbDesc,
+    },
+    {
       value: 'ecovadis',
       label: I18N.esg.preResearchGapFrameworkEv,
       desc: I18N.esg.preResearchGapFrameworkEvDesc,

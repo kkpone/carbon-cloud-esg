@@ -8,7 +8,12 @@ export type GapClientStatus =
 
 export type GapPriority = 'P0' | 'P1' | 'P2';
 
-export type GapCompareFramework = 'a_share' | 'hkex' | 'ecovadis';
+export type GapCompareFramework =
+  | 'a_share'
+  | 'hkex'
+  | 'mof'
+  | 'issb'
+  | 'ecovadis';
 
 export type InterviewStageGroup =
   | 'governance_policy'

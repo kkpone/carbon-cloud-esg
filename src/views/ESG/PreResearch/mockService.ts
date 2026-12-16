@@ -517,9 +517,95 @@ export const buildGeneratedGaps = (
     },
   ];
 
+  const mofItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-MOF-01',
+      esg_pillar: 'G',
+      framework: 'mof',
+      topic_name: '财政部基本准则：治理、战略、风险和机遇管理与指标目标四要素',
+      standard_source: '财政部《企业可持续披露准则——基本准则》第三章至第六章',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '按“治理、战略、风险和机遇管理、指标和目标”四要素结构披露重要可持续风险与机遇及其价值链影响',
+      client_status: 'partial',
+      evidence_ref:
+        '上年报告 P14-P16：已披露ESG组织架构，但未将可持续风险与财务规划、资本配置联动说明',
+      gap_description:
+        '对照财政部基本准则四要素框架，缺少可持续风险与机遇对财务状况及现金流的短中长期影响评估',
+      priority: 'P0',
+      action_suggestion:
+        '梳理董事会监督频次与管理层职责分工，补充可持续议题与战略规划、预算配置的联动说明',
+      owner_dept: hasDept('董事', '董事会办公室（证券部）'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-MOF-02',
+      esg_pillar: 'E',
+      framework: 'mof',
+      topic_name: '财政部气候准则：温室气体范围一/二/三与转型计划',
+      standard_source: '财政部《企业可持续披露准则第1号——气候（试行）》',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '披露合并财务报表口径下的范围一、二、三温室气体排放量、核算方法、减排目标及气候转型计划',
+      client_status: 'missing',
+      evidence_ref: '上年报告 P26：仅披露主要生产基地范围一与范围二排放',
+      gap_description:
+        '未覆盖合并报表全口径及范围三核心类别排放，且缺少可量化的气候转型路径与资本开支说明',
+      priority: 'P0',
+      action_suggestion:
+        '对齐财务合并报表边界完善温室气体盘查台账，明确重点范围三类别与阶段性碳减排目标',
+      owner_dept: hasDept('EHS', 'EHS安环部'),
+      selectedForInterview: true,
+    },
+  ];
+
+  const issbItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-ISSB-01',
+      esg_pillar: 'G',
+      framework: 'issb',
+      topic_name: 'ISSB IFRS S1：可持续相关财务信息披露与价值链边界',
+      standard_source: 'ISSB《IFRS S1 可持续相关财务信息披露一般要求》',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '披露合理预期会影响企业现金流、融资渠道或资本成本的可持续风险与机遇，并与财务报表保持报告主体及期间一致',
+      client_status: 'partial',
+      evidence_ref:
+        '上年报告 P10：已列出重要性议题矩阵，但未区分财务重要性与财务报表科目关联',
+      gap_description:
+        '缺少从投资者视角识别的可持续相关财务风险清单，未建立与财报附注的交叉索引',
+      priority: 'P0',
+      action_suggestion:
+        '联合财务部与证券部建立可持续风险—财务影响映射表，补充报告主体范围与财报数据衔接说明',
+      owner_dept: hasDept('董事', '董事会办公室（证券部）'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-ISSB-02',
+      esg_pillar: 'E',
+      framework: 'issb',
+      topic_name: 'ISSB IFRS S2：气候情景分析、内部碳定价与财务韧性',
+      standard_source: 'ISSB《IFRS S2 气候相关披露》第14-29段',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '开展气候情景分析评估战略与商业模式韧性，披露受物理/转型风险影响的资产比例、内部碳价及气候相关资本配置',
+      client_status: 'missing',
+      evidence_ref: '上年报告未披露气候情景分析、内部碳价及资产敞口数据',
+      gap_description:
+        '完全缺失 IFRS S2 要求的气候情景分析与财务量化影响披露，影响国际投资者与出海客户评级认可',
+      priority: 'P0',
+      action_suggestion:
+        '选取至少两种温升情景（如 1.5°C 与 2°C+）评估运营与供应链气候风险敞口及绿色资本开支计划',
+      owner_dept: hasDept('EHS', 'EHS安环部'),
+      selectedForInterview: true,
+    },
+  ];
+
   const frameworkMap: Record<GapCompareFramework, GapDiagnosisItem[]> = {
     a_share: aShareItems,
     hkex: hkexItems,
+    mof: mofItems,
+    issb: issbItems,
     ecovadis: evItems,
   };
 
