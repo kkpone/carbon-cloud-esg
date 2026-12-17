@@ -1,39 +1,22 @@
-import { EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import {
-  App,
-  Button,
-  Empty,
-  Input,
-  Select,
-  Space,
-  Table,
-  TableColumnsType,
-  Tabs,
-  Tag,
-} from 'antd';
+import { App, Button, Input, Select, Table, TableColumnsType, Tag } from 'antd';
 import { debounce } from 'lodash-es';
 import { FC, useMemo, useState } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 
 import { checkPermissions } from '@/components/Permission/utils';
 import { RouteMaps } from '@/router/route-paths';
-import { getYear, Toast } from '@/utils';
+import { getYear } from '@/utils';
 
 import AddAnalysisModal from './AddAnalysisModal';
-import { CandidateTopicPool } from './components/CandidateTopicPool';
-import { MatrixResultStep } from './components/MatrixResultStep';
-import { SurveyConfigStep } from './components/SurveyConfigStep';
 import styles from './index.module.less';
 import {
   deleteLocalPhase1Project,
   getLocalPhase1Projects,
-  saveLocalPhase1Project,
 } from './phase1/mockService';
 import { ListingMarketType, Phase1AnalysisProject } from './phase1/types';
 import { resolveEsgRoute } from '../routeUtils';
-
-type TopModuleTab = 'list' | 'topics' | 'survey' | 'matrix';
 
 const getListingMarketLabel = (market?: ListingMarketType) => {
   if (market === 'hkex') return I18N.esg.phase1MarketHkex;
@@ -56,8 +39,6 @@ interface ListRowItem {
 
 const ImportanceAnalysis: FC = () => {
   const { modal } = App.useApp();
-  const history = useHistory();
-  const location = useLocation();
 
   const [searchParams, setSearchParams] = useState<{
     pageNum: number;
@@ -69,29 +50,13 @@ const ImportanceAnalysis: FC = () => {
   const [phase1Projects, setPhase1Projects] = useState<Phase1AnalysisProject[]>(
     () => getLocalPhase1Projects(),
   );
-  const [activeTab, setActiveTab] = useState<TopModuleTab>(() => {
-    const tabParam = new URLSearchParams(location.search).get('tab');
-    if (
-      tabParam === 'topics' ||
-      tabParam === 'survey' ||
-      tabParam === 'matrix'
-    ) {
-      return tabParam;
-    }
-    return 'list';
-  });
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(() => {
-    const projParam = new URLSearchParams(location.search).get('projectId');
-    const initialList = getLocalPhase1Projects();
-    if (projParam && initialList.some(p => p.id === projParam)) {
-      return projParam;
-    }
-    return initialList[0]?.id || '';
-  });
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingProject, setEditingProject] =
     useState<Phase1AnalysisProject | null>(null);
+
+  const history = useHistory();
+  const location = useLocation();
 
   const onNameInputChange = useMemo(
     () =>
@@ -102,46 +67,6 @@ const ImportanceAnalysis: FC = () => {
   );
 
   const addPermission = !!checkPermissions(true, 'esg:survey:add');
-
-  const activeProject = useMemo(
-    () =>
-      phase1Projects.find(p => p.id === selectedProjectId) ||
-      phase1Projects[0] ||
-      null,
-    [phase1Projects, selectedProjectId],
-  );
-
-  const isActiveSurveyLocked = Boolean(activeProject?.survey?.published);
-
-  const persistActiveProject = (next: Phase1AnalysisProject) => {
-    saveLocalPhase1Project(next);
-    setPhase1Projects(getLocalPhase1Projects());
-  };
-
-  const handleUnlockPublishedSurvey = () => {
-    if (!activeProject || !activeProject.survey) return;
-    const responseCount = activeProject.survey.responses.length;
-    modal.confirm({
-      icon: null,
-      title: I18N.esg.confirmToModifyThis,
-      content: I18N.template(I18N.esg.phase1ModifyPublishedConfirmDesc, {
-        val1: String(responseCount),
-      }),
-      onOk: () => {
-        persistActiveProject({
-          ...activeProject,
-          status: 'draft',
-          survey: {
-            ...activeProject.survey!,
-            published: false,
-            publishedAt: undefined,
-            responses: [],
-          },
-        });
-        Toast('success', I18N.esg.phase1SurveyUnlockedTip);
-      },
-    });
-  };
 
   const rows = useMemo<ListRowItem[]>(() => {
     const kw = (searchParams.name || '').trim().toLowerCase();
@@ -165,16 +90,23 @@ const ImportanceAnalysis: FC = () => {
       }));
   }, [phase1Projects, searchParams]);
 
-  const openProjectInTab = (projectId: string, tab: TopModuleTab) => {
-    setSelectedProjectId(projectId);
-    setActiveTab(tab);
+  const navigateToModule = (
+    projectId: string,
+    step: 'topics' | 'survey' | 'matrix',
+  ) => {
+    const base = RouteMaps.ESGImportanceAnalysisWorkbench.replace(
+      ':id',
+      projectId,
+    );
+    const query = step === 'topics' ? '' : `?step=${step}`;
+    history.push(resolveEsgRoute(`${base}${query}`, location.pathname));
   };
 
   const columns: TableColumnsType<ListRowItem> = [
     {
       dataIndex: 'name',
       title: I18N.esg.analysisName,
-      width: 360,
+      width: 300,
       ellipsis: true,
       fixed: 'left',
       render: (_, record) => (
@@ -192,20 +124,20 @@ const ImportanceAnalysis: FC = () => {
     {
       dataIndex: 'listingMarket',
       title: I18N.esg.phase1ListingMarketLabel,
-      width: 230,
+      width: 220,
       ellipsis: true,
       render: (_, record) => getListingMarketLabel(record.listingMarket),
     },
     {
       dataIndex: 'year',
       title: I18N.questionnaire.collectYear,
-      width: 120,
+      width: 100,
       ellipsis: true,
     },
     {
       dataIndex: 'surveyPublished',
       title: I18N.esg.phase1ColSurveyStatus,
-      width: 120,
+      width: 110,
       render: (_, record) =>
         record.surveyPublished ? (
           <Tag color='green'>{I18N.supplyChainCarbonManagement.published}</Tag>
@@ -216,13 +148,13 @@ const ImportanceAnalysis: FC = () => {
     {
       dataIndex: 'submitCount',
       title: I18N.questionnaire.questionnaireCollectionVolume,
-      width: 140,
+      width: 120,
       render: (val: number, record) => (record.surveyPublished ? val : '-'),
     },
     {
       dataIndex: '__operator__',
       title: I18N.carbonFootprint.operation,
-      width: 300,
+      width: 420,
       fixed: 'right',
       render: (_, record) => {
         const { id } = record;
@@ -230,15 +162,21 @@ const ImportanceAnalysis: FC = () => {
           <div className={styles.operateColumn}>
             <Button
               type='link'
-              onClick={() => openProjectInTab(String(id), 'topics')}
+              onClick={() => navigateToModule(String(id), 'topics')}
             >
-              {I18N.carbonFootprint3.details}
+              {I18N.esg.phase1TabTopicMgmt}
             </Button>
             <Button
               type='link'
-              onClick={() => openProjectInTab(String(id), 'matrix')}
+              onClick={() => navigateToModule(String(id), 'survey')}
             >
-              {I18N.esg.phase1ViewResultBtn}
+              {I18N.esg.phase1TabSurveyMgmt}
+            </Button>
+            <Button
+              type='link'
+              onClick={() => navigateToModule(String(id), 'matrix')}
+            >
+              {I18N.esg.phase1TabMatrixMgmt}
             </Button>
             <Button
               type='link'
@@ -258,11 +196,7 @@ const ImportanceAnalysis: FC = () => {
                   title: I18N.esg.preResearchDeleteConfirm,
                   onOk: () => {
                     deleteLocalPhase1Project(String(id));
-                    const nextList = getLocalPhase1Projects();
-                    setPhase1Projects(nextList);
-                    if (selectedProjectId === String(id)) {
-                      setSelectedProjectId(nextList[0]?.id || '');
-                    }
+                    setPhase1Projects(getLocalPhase1Projects());
                   },
                 });
               }}
@@ -275,148 +209,6 @@ const ImportanceAnalysis: FC = () => {
     },
   ];
 
-  const renderProjectContextBar = () => {
-    if (!activeProject) return null;
-    return (
-      <div className={styles.projectBar}>
-        <Space wrap size={12}>
-          <span className={styles.projectBarLabel}>
-            {I18N.esg.phase1SelectProjectLabel}
-          </span>
-          <Select
-            style={{ width: 320 }}
-            value={activeProject.id}
-            options={phase1Projects.map(p => ({
-              value: p.id,
-              label: `${p.name}（${p.year}）`,
-            }))}
-            onChange={setSelectedProjectId}
-          />
-          <Tag color='geekblue'>
-            {getListingMarketLabel(activeProject.listingMarket)}
-          </Tag>
-        </Space>
-        {isActiveSurveyLocked && (
-          <Space size={8}>
-            <Tag color='green'>
-              {I18N.supplyChainCarbonManagement.published}
-            </Tag>
-            <Button
-              size='small'
-              icon={<EditOutlined />}
-              onClick={handleUnlockPublishedSurvey}
-            >
-              {I18N.esg.modifyQuestionnaire}
-            </Button>
-          </Space>
-        )}
-      </div>
-    );
-  };
-
-  const renderTabContent = () => {
-    if (activeTab === 'list') {
-      return (
-        <>
-          <div className={styles.searchContent}>
-            <div className={styles.searchContentLeft}>
-              <Input
-                className={styles.searchInput}
-                suffix={<SearchOutlined className={styles.searchIcon} />}
-                placeholder={I18N.esg.analysisName}
-                onChange={e => onNameInputChange(e.target.value)}
-              />
-              <Select
-                className={styles.searchSelect}
-                placeholder={I18N.carbonFootprint.year}
-                allowClear
-                options={getYear().map(year => ({
-                  value: year,
-                  label: year.toString(),
-                }))}
-                onChange={year =>
-                  setSearchParams({ ...searchParams, year, pageNum: 1 })
-                }
-              />
-            </div>
-            {addPermission && (
-              <Button
-                type='primary'
-                icon={<PlusOutlined />}
-                onClick={() => {
-                  setEditingProject(null);
-                  setAddModalOpen(true);
-                }}
-              >
-                {I18N.esg.newAnalysis}
-              </Button>
-            )}
-          </div>
-          <Table
-            rowKey='id'
-            columns={columns}
-            dataSource={rows}
-            scroll={{ x: 1200 }}
-            pagination={{
-              current: searchParams.pageNum,
-              pageSize: searchParams.pageSize,
-              total: rows.length,
-              onChange: (page, pageSize) => {
-                setSearchParams({ ...searchParams, pageNum: page, pageSize });
-              },
-            }}
-          />
-        </>
-      );
-    }
-
-    if (!activeProject) {
-      return (
-        <div className={styles.emptyWrap}>
-          <Empty description={I18N.esg.phase1ProjectNotFound} />
-          {addPermission && (
-            <Button
-              type='primary'
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setEditingProject(null);
-                setAddModalOpen(true);
-              }}
-            >
-              {I18N.esg.newAnalysis}
-            </Button>
-          )}
-        </div>
-      );
-    }
-
-    return (
-      <div className={styles.moduleWrap}>
-        {renderProjectContextBar()}
-        {activeTab === 'topics' && (
-          <CandidateTopicPool
-            project={activeProject}
-            readOnly={isActiveSurveyLocked}
-            onChange={persistActiveProject}
-          />
-        )}
-        {activeTab === 'survey' && (
-          <SurveyConfigStep
-            project={activeProject}
-            readOnly={isActiveSurveyLocked}
-            onChange={persistActiveProject}
-          />
-        )}
-        {activeTab === 'matrix' && (
-          <MatrixResultStep
-            project={activeProject}
-            onChange={persistActiveProject}
-          />
-        )}
-      </div>
-    );
-  };
-
   return (
     <div className={styles.importanceAnalysis}>
       <AddAnalysisModal
@@ -427,17 +219,35 @@ const ImportanceAnalysis: FC = () => {
           setEditingProject(null);
         }}
         onSaved={createdId => {
-          const nextList = getLocalPhase1Projects();
-          setPhase1Projects(nextList);
+          setPhase1Projects(getLocalPhase1Projects());
           if (createdId) {
-            setSelectedProjectId(createdId);
-            setActiveTab('topics');
+            navigateToModule(createdId, 'topics');
           }
         }}
       />
-      <div className={styles.headerRow}>
-        <div className={styles.title}>{I18N.esg.importantIssues}</div>
-        {activeTab !== 'list' && addPermission && (
+      <div className={styles.title}>{I18N.esg.importantIssues}</div>
+      <div className={styles.searchContent}>
+        <div className={styles.searchContentLeft}>
+          <Input
+            className={styles.searchInput}
+            suffix={<SearchOutlined className={styles.searchIcon} />}
+            placeholder={I18N.esg.analysisName}
+            onChange={e => onNameInputChange(e.target.value)}
+          />
+          <Select
+            className={styles.searchSelect}
+            placeholder={I18N.carbonFootprint.year}
+            allowClear
+            options={getYear().map(year => ({
+              value: year,
+              label: year.toString(),
+            }))}
+            onChange={year =>
+              setSearchParams({ ...searchParams, year, pageNum: 1 })
+            }
+          />
+        </div>
+        {addPermission && (
           <Button
             type='primary'
             icon={<PlusOutlined />}
@@ -450,26 +260,20 @@ const ImportanceAnalysis: FC = () => {
           </Button>
         )}
       </div>
-      <Tabs
-        activeKey={activeTab}
-        className={styles.topTabs}
-        onChange={key => {
-          const nextTab = key as TopModuleTab;
-          setActiveTab(nextTab);
-          const base = RouteMaps.ESGImportanceAnalysis;
-          const query = nextTab === 'list' ? '' : `?tab=${nextTab}`;
-          history.replace(
-            resolveEsgRoute(`${base}${query}`, location.pathname),
-          );
+      <Table
+        rowKey='id'
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: 1270 }}
+        pagination={{
+          current: searchParams.pageNum,
+          pageSize: searchParams.pageSize,
+          total: rows.length,
+          onChange: (page, pageSize) => {
+            setSearchParams({ ...searchParams, pageNum: page, pageSize });
+          },
         }}
-        items={[
-          { key: 'list', label: I18N.esg.phase1TopTabAnalysisList },
-          { key: 'topics', label: I18N.esg.phase1TabTopicMgmt },
-          { key: 'survey', label: I18N.esg.phase1TabSurveyMgmt },
-          { key: 'matrix', label: I18N.esg.phase1TabMatrixMgmt },
-        ]}
       />
-      {renderTabContent()}
     </div>
   );
 };

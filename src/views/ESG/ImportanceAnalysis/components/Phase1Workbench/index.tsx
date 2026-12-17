@@ -1,7 +1,7 @@
 import { EditOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { App, Button, Empty, Space, Tabs, Tag } from 'antd';
-import { FC, useEffect, useMemo, useState } from 'react';
+import { App, Button, Empty, Space, Tag } from 'antd';
+import { FC, useEffect, useState } from 'react';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
 
 import IconFont from '@/components/iconfont';
@@ -62,17 +62,6 @@ export const Phase1Workbench: FC = () => {
 
   const isSurveyLocked = Boolean(project?.survey?.published);
 
-  const switchTab = (nextTab: WorkbenchTab) => {
-    setActiveTab(nextTab);
-    if (!project) return;
-    const base = RouteMaps.ESGImportanceAnalysisWorkbench.replace(
-      ':id',
-      project.id,
-    );
-    const query = nextTab === 'topics' ? '' : `?step=${nextTab}`;
-    history.replace(resolveEsgRoute(`${base}${query}`, location.pathname));
-  };
-
   const handleUnlockPublishedSurvey = () => {
     if (!project || !project.survey) return;
     const responseCount = project.survey.responses.length;
@@ -104,14 +93,12 @@ export const Phase1Workbench: FC = () => {
     );
   };
 
-  const tabItems = useMemo(
-    () => [
-      { key: 'topics', label: I18N.esg.phase1TabTopicMgmt },
-      { key: 'survey', label: I18N.esg.phase1TabSurveyMgmt },
-      { key: 'matrix', label: I18N.esg.phase1TabMatrixMgmt },
-    ],
-    [],
-  );
+  const getCurrentModuleTitle = () => {
+    if (activeTab === 'matrix') return I18N.esg.phase1TabMatrixMgmt;
+    if (activeTab === 'survey') return I18N.esg.phase1TabSurveyMgmt;
+    return I18N.esg.phase1TabTopicMgmt;
+  };
+  const currentModuleTitle = getCurrentModuleTitle();
 
   if (!project) {
     return (
@@ -146,40 +133,9 @@ export const Phase1Workbench: FC = () => {
     );
   };
 
-  const renderFooterButtons = () => {
-    if (activeTab === 'matrix') {
-      return (
-        <Button onClick={handleBackToList}>
-          {I18N.carbonFootprint.return}
-        </Button>
-      );
-    }
-    if (activeTab === 'topics') {
-      return (
-        <>
-          <Button onClick={handleBackToList}>
-            {I18N.carbonFootprint.return}
-          </Button>
-          <Button onClick={() => switchTab('survey')}>
-            {I18N.esg.phase1SurveyOptionalBtn}
-          </Button>
-          <Button type='primary' onClick={() => switchTab('matrix')}>
-            {I18N.esg.phase1TabMatrixMgmt}
-          </Button>
-        </>
-      );
-    }
-    return (
-      <>
-        <Button onClick={() => switchTab('topics')}>
-          {I18N.esg.phase1TabTopicMgmt}
-        </Button>
-        <Button type='primary' onClick={() => switchTab('matrix')}>
-          {I18N.esg.phase1TabMatrixMgmt}
-        </Button>
-      </>
-    );
-  };
+  const renderFooterButtons = () => (
+    <Button onClick={handleBackToList}>{I18N.carbonFootprint.return}</Button>
+  );
 
   return (
     <div className={styles.page}>
@@ -193,6 +149,8 @@ export const Phase1Workbench: FC = () => {
           </div>
           <div className={styles.split} />
           <div className={styles.yearText}>{project.year}</div>
+          <div className={styles.split} />
+          <div className={styles.moduleTitle}>{currentModuleTitle}</div>
         </div>
         <Space>
           <Tag color='geekblue'>
@@ -213,15 +171,6 @@ export const Phase1Workbench: FC = () => {
             </>
           )}
         </Space>
-      </div>
-
-      <div className={styles.tabsBar}>
-        <Tabs
-          activeKey={activeTab}
-          items={tabItems}
-          className={styles.workbenchTabs}
-          onChange={key => switchTab(key as WorkbenchTab)}
-        />
       </div>
 
       <div className={styles.body}>{renderBodyContent()}</div>
