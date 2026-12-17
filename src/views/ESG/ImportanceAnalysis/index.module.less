@@ -12,8 +12,55 @@
   line-height: 28px;
 }
 
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.topTabs {
+  margin-top: 12px;
+
+  :global(.ant-tabs-nav) {
+    margin-bottom: 16px;
+  }
+}
+
+.moduleWrap {
+  display: flex;
+  flex-direction: column;
+  row-gap: 16px;
+}
+
+.projectBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #f7f8f9;
+}
+
+.projectBarLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: #04252b;
+}
+
+.emptyWrap {
+  padding: 64px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: 16px;
+}
+
 .searchContent {
-  margin: 28px 0 20px;
+  margin: 4px 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;

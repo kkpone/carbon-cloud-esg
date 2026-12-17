@@ -12,6 +12,12 @@ export interface SasbSectorOption {
   label: string;
 }
 
+export interface SasbIndustryCascaderOption {
+  value: string;
+  label: string;
+  children: Array<{ value: string; label: string }>;
+}
+
 export const getSasbSectorOptions = (): SasbSectorOption[] => [
   { id: 'tech_comm', label: I18N.esg.phase1SectorTechComm },
   { id: 'resource_mfg', label: I18N.esg.phase1SectorResourceMfg },
@@ -25,6 +31,133 @@ export const getSasbSectorOptions = (): SasbSectorOption[] => [
   { id: 'infrastructure', label: I18N.esg.phase1SectorInfrastructure },
   { id: 'services', label: I18N.esg.phase1SectorServices },
 ];
+
+export const getSasbIndustryCascaderOptions =
+  (): SasbIndustryCascaderOption[] => [
+    {
+      value: 'tech_comm',
+      label: I18N.esg.phase1SectorTechComm,
+      children: [
+        { value: 'software_it', label: I18N.esg.phase1SubSoftwareIt },
+        { value: 'hardware', label: I18N.esg.phase1SubHardware },
+        { value: 'semiconductor', label: I18N.esg.phase1SubSemiconductor },
+        { value: 'telecom', label: I18N.esg.phase1SubTelecom },
+      ],
+    },
+    {
+      value: 'resource_mfg',
+      label: I18N.esg.phase1SectorResourceMfg,
+      children: [
+        { value: 'electrical_equip', label: I18N.esg.phase1SubElectricalEquip },
+        {
+          value: 'industrial_machinery',
+          label: I18N.esg.phase1SubIndustrialMachinery,
+        },
+        { value: 'chemicals', label: I18N.esg.phase1SubChemicals },
+        { value: 'aerospace', label: I18N.esg.phase1SubAerospace },
+        { value: 'containers', label: I18N.esg.phase1SubContainers },
+      ],
+    },
+    {
+      value: 'renewable',
+      label: I18N.esg.phase1SectorRenewable,
+      children: [
+        { value: 'solar', label: I18N.esg.phase1SubSolar },
+        { value: 'wind', label: I18N.esg.phase1SubWind },
+        { value: 'battery', label: I18N.esg.phase1SubBattery },
+        { value: 'biofuels', label: I18N.esg.phase1SubBiofuels },
+      ],
+    },
+    {
+      value: 'transport',
+      label: I18N.esg.phase1SectorTransport,
+      children: [
+        { value: 'automobiles', label: I18N.esg.phase1SubAutomobiles },
+        { value: 'auto_parts', label: I18N.esg.phase1SubAutoParts },
+        { value: 'aviation_marine', label: I18N.esg.phase1SubAviationMarine },
+        { value: 'logistics', label: I18N.esg.phase1SubLogistics },
+      ],
+    },
+    {
+      value: 'extractives',
+      label: I18N.esg.phase1SectorExtractives,
+      children: [
+        { value: 'oil_gas', label: I18N.esg.phase1SubOilGas },
+        { value: 'coal_mining', label: I18N.esg.phase1SubCoalMining },
+        {
+          value: 'building_materials',
+          label: I18N.esg.phase1SubBuildingMaterials,
+        },
+      ],
+    },
+    {
+      value: 'consumer',
+      label: I18N.esg.phase1SectorConsumer,
+      children: [
+        { value: 'apparel', label: I18N.esg.phase1SubApparel },
+        { value: 'appliance_home', label: I18N.esg.phase1SubApplianceHome },
+        { value: 'personal_care', label: I18N.esg.phase1SubPersonalCare },
+        { value: 'ecommerce_retail', label: I18N.esg.phase1SubEcommerceRetail },
+      ],
+    },
+    {
+      value: 'food_bev',
+      label: I18N.esg.phase1SectorFoodBev,
+      children: [
+        { value: 'agri_products', label: I18N.esg.phase1SubAgriProducts },
+        { value: 'meat_dairy', label: I18N.esg.phase1SubMeatDairy },
+        { value: 'packaged_food', label: I18N.esg.phase1SubPackagedFood },
+        { value: 'restaurants', label: I18N.esg.phase1SubRestaurants },
+      ],
+    },
+    {
+      value: 'healthcare',
+      label: I18N.esg.phase1SectorHealthcare,
+      children: [
+        { value: 'biopharma', label: I18N.esg.phase1SubBiopharma },
+        { value: 'med_devices', label: I18N.esg.phase1SubMedDevices },
+        { value: 'health_delivery', label: I18N.esg.phase1SubHealthDelivery },
+        { value: 'pharma_dist', label: I18N.esg.phase1SubPharmaDist },
+      ],
+    },
+    {
+      value: 'financials',
+      label: I18N.esg.phase1SectorFinancials,
+      children: [
+        { value: 'commercial_bank', label: I18N.esg.phase1SubCommercialBank },
+        { value: 'investment_bank', label: I18N.esg.phase1SubInvestmentBank },
+        { value: 'insurance', label: I18N.esg.phase1SubInsurance },
+        { value: 'asset_mgmt', label: I18N.esg.phase1SubAssetMgmt },
+      ],
+    },
+    {
+      value: 'infrastructure',
+      label: I18N.esg.phase1SectorInfrastructure,
+      children: [
+        { value: 'power_grid', label: I18N.esg.phase1SubPowerGrid },
+        { value: 'gas_water', label: I18N.esg.phase1SubGasWater },
+        { value: 'real_estate', label: I18N.esg.phase1SubRealEstate },
+        { value: 'engineering', label: I18N.esg.phase1SubEngineering },
+      ],
+    },
+    {
+      value: 'services',
+      label: I18N.esg.phase1SectorServices,
+      children: [
+        { value: 'hotels_travel', label: I18N.esg.phase1SubHotelsTravel },
+        { value: 'education', label: I18N.esg.phase1SubEducation },
+        { value: 'media_ad', label: I18N.esg.phase1SubMediaAd },
+        { value: 'pro_services', label: I18N.esg.phase1SubProServices },
+      ],
+    },
+  ];
+
+export const getDefaultSubSector = (sectorId?: string): string => {
+  const match = getSasbIndustryCascaderOptions().find(
+    opt => opt.value === (sectorId || 'resource_mfg'),
+  );
+  return match?.children[0]?.value || 'industrial_machinery';
+};
 
 export const SOURCE_TAG_PRIORITY: Record<TopicSourceTag, number> = {
   exchange_mandatory: 1,

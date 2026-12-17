@@ -101,6 +101,16 @@ const getPillarLabel = (pillar: TopicPillar): string => {
   return I18N.esg.governance;
 };
 
+const getAiReasonSummary = (topic: Phase1TopicItem): string => {
+  if (topic.aiSuggestion?.reasons?.length) {
+    return topic.aiSuggestion.reasons.map(r => r.summary).join('；');
+  }
+  if (topic.isStatutoryBase) {
+    return I18N.esg.phase1AiDefaultReasonPolicy;
+  }
+  return I18N.esg.phase1AiDefaultReasonPeer;
+};
+
 const getDisclosureOptions = (
   market: Phase1AnalysisProject['listingMarket'],
 ): Array<{ value: DisclosureLevelType; label: string }> => {
@@ -426,9 +436,9 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     setActiveVersion('final');
 
     const verLabelMap: Record<Exclude<MatrixVersionKey, 'final'>, string> = {
-      prior_year: I18N.esg.phase1MatrixVerPrior,
-      ai_suggested: I18N.esg.phase1MatrixVerAi,
-      survey: I18N.esg.phase1MatrixVerSurvey,
+      prior_year: I18N.esg.phase1MatrixVerPriorShort,
+      ai_suggested: I18N.esg.phase1MatrixVerAiShort,
+      survey: I18N.esg.phase1MatrixVerSurveyShort,
     };
     Toast(
       'success',
@@ -588,7 +598,31 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         );
       },
     },
-    ...(!isReadOnlyVersion
+    ...(activeVersion === 'ai_suggested'
+      ? ([
+          {
+            title: I18N.esg.phase1AiReasonColTitle,
+            key: 'aiReason',
+            width: 220,
+            render: (_, record) => (
+              <div className={styles.aiReasonCell}>
+                {record.aiSuggestion && (
+                  <Tag
+                    color={ACTION_COLOR[record.aiSuggestion.action]}
+                    style={{ marginInlineEnd: 0, alignSelf: 'flex-start' }}
+                  >
+                    {getActionLabel(record.aiSuggestion.action)}
+                  </Tag>
+                )}
+                <span className={styles.aiReasonText}>
+                  {getAiReasonSummary(record)}
+                </span>
+              </div>
+            ),
+          },
+        ] as ColumnsType<Phase1TopicItem>)
+      : []),
+    ...(activeVersion === 'final'
       ? ([
           {
             title: I18N.esg.phase1ColAiSuggestion,
@@ -658,12 +692,21 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             <Segmented
               value={activeVersion}
               options={[
-                { value: 'final', label: I18N.esg.phase1MatrixVerFinal },
-                { value: 'prior_year', label: I18N.esg.phase1MatrixVerPrior },
-                { value: 'ai_suggested', label: I18N.esg.phase1MatrixVerAi },
+                {
+                  value: 'prior_year',
+                  label: `1. ${I18N.esg.phase1MatrixVerPriorShort}`,
+                },
                 {
                   value: 'survey',
-                  label: `${I18N.esg.phase1MatrixVerSurvey}（${validSurveyCount}）`,
+                  label: `2. ${I18N.esg.phase1MatrixVerSurveyShort}（${validSurveyCount}）`,
+                },
+                {
+                  value: 'ai_suggested',
+                  label: `3. ${I18N.esg.phase1MatrixVerAiShort}`,
+                },
+                {
+                  value: 'final',
+                  label: `4. ${I18N.esg.phase1MatrixVerCurrent}`,
                 },
               ]}
               onChange={val => setActiveVersion(val as MatrixVersionKey)}
@@ -774,7 +817,18 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           </div>
         </div>
 
-        {isReadOnlyVersion && !isCurrentVersionEmpty && (
+        {activeVersion === 'ai_suggested' && (
+          <Alert
+            type='info'
+            showIcon
+            message={I18N.esg.phase1AiReasonBannerTitle}
+            description={I18N.esg.phase1AiReasonBannerDesc}
+          />
+        )}
+
+        {isReadOnlyVersion &&
+          activeVersion !== 'ai_suggested' &&
+          !isCurrentVersionEmpty && (
           <Alert
             type='info'
             showIcon

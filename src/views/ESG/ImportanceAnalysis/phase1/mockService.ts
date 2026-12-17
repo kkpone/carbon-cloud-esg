@@ -20,7 +20,7 @@ import { sortSourceTags, TOPIC_CATALOG } from './topicCatalog';
 
 import { PEER_MATRIX_PROFILES, synthesizeMatrixFromPeers } from './peerMatrices';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v7';
+const STORAGE_KEY = 'esg_importance_phase1_projects_v8';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -539,6 +539,7 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
     preResearchName: '绿源智造 2025年度 ESG 调研访谈',
     listingMarket: 'a_share',
     industrySector: 'resource_mfg',
+    industrySubSector: 'industrial_machinery',
     evaluationMode: 'questionnaire',
     nonSurveyStrategy: 'history_matrix',
     scoreScale: 5,
@@ -599,6 +600,7 @@ export const createDefaultPublishedSurveySampleProject =
         '面向内外部利益相关方发放问卷，开展2026年度双重重要性议题分析。',
       listingMarket: 'a_share',
       industrySector: 'resource_mfg',
+      industrySubSector: 'electrical_equip',
       evaluationMode: 'questionnaire',
       nonSurveyStrategy: 'history_matrix',
       scoreScale: 5,
@@ -744,6 +746,7 @@ export const createPhase1ProjectFromModal = (params: {
   description?: string;
   listingMarket: ListingMarketType;
   industrySector?: string;
+  industrySubSector?: string;
   evaluationMode?: EvaluationModeType;
   nonSurveyStrategy?: NonSurveyInitStrategy;
   scoreScale: 5 | 10;
@@ -775,6 +778,7 @@ export const createPhase1ProjectFromModal = (params: {
     preResearchName: params.preResearchName,
     listingMarket: params.listingMarket,
     industrySector: params.industrySector || 'resource_mfg',
+    industrySubSector: params.industrySubSector,
     evaluationMode: params.evaluationMode || 'questionnaire',
     nonSurveyStrategy: resolvedStrategy,
     scoreScale: params.scoreScale,

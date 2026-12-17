@@ -201,6 +201,7 @@ export interface Phase1AnalysisProject {
   preResearchName?: string;
   listingMarket: ListingMarketType;
   industrySector?: string;
+  industrySubSector?: string;
   evaluationMode: EvaluationModeType;
   nonSurveyStrategy: NonSurveyInitStrategy;
   scoreScale: 5 | 10;

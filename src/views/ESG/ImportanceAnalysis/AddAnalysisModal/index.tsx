@@ -1,11 +1,8 @@
 import I18N from '@src/lang/I18N';
-import { Form, Input, Modal, Select } from 'antd';
+import { Cascader, Form, Input, Modal, Select } from 'antd';
 import dayjs from 'dayjs';
 import { FC, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { useHistory, useLocation } from 'react-router-dom';
-
-import { RouteMaps } from '@/router/route-paths';
 import { RootState } from '@/store';
 import { getYear, Toast } from '@/utils';
 
@@ -15,16 +12,18 @@ import {
   saveLocalPhase1Project,
 } from '../phase1/mockService';
 import { buildAutoProcessStatement } from '../phase1/rules';
-import { getSasbSectorOptions } from '../phase1/topicCatalog';
+import {
+  getDefaultSubSector,
+  getSasbIndustryCascaderOptions,
+} from '../phase1/topicCatalog';
 import { ListingMarketType, Phase1AnalysisProject } from '../phase1/types';
 import { getLocalPreResearchList } from '../../PreResearch/mockService';
-import { resolveEsgRoute } from '../../routeUtils';
 
 type AddAnalysisModalProps = {
   open: boolean;
   editingProject?: Phase1AnalysisProject | null;
   onCancel: () => void;
-  onSaved?: () => void;
+  onSaved?: (createdProjectId?: string) => void;
 };
 
 interface CreateFormValues {
@@ -32,7 +31,7 @@ interface CreateFormValues {
   companyName: string;
   year: number;
   listingMarket: ListingMarketType;
-  industrySector?: string;
+  industryPath?: string[];
   preResearchId?: string;
   description?: string;
 }
@@ -92,8 +91,6 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
   );
 
   const userCompanyName = userInfo?.companyName || '';
-  const history = useHistory();
-  const location = useLocation();
 
   const preResearchOptions = open
     ? getLocalPreResearchList().map(item => ({
@@ -107,21 +104,21 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         ),
       }))
     : [];
-  const sasbSectorOptions = getSasbSectorOptions().map(item => ({
-    value: item.id,
-    label: item.label,
-  }));
+  const sasbCascaderOptions = getSasbIndustryCascaderOptions();
 
   useEffect(() => {
     if (!open) return;
     if (editingProject) {
       setNameEdited(true);
+      const sector = editingProject.industrySector || 'resource_mfg';
+      const subSector =
+        editingProject.industrySubSector || getDefaultSubSector(sector);
       form.setFieldsValue({
         name: editingProject.name,
         companyName: editingProject.companyName,
         year: editingProject.year,
         listingMarket: editingProject.listingMarket,
-        industrySector: editingProject.industrySector || 'resource_mfg',
+        industryPath: [sector, subSector],
         preResearchId: editingProject.preResearchId,
         description: editingProject.description || '',
       });
@@ -133,7 +130,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         companyName: userCompanyName,
         year: defaultYear,
         listingMarket: 'a_share',
-        industrySector: 'resource_mfg',
+        industryPath: ['resource_mfg', 'industrial_machinery'],
         preResearchId: undefined,
         description: '',
       });
@@ -147,6 +144,8 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
       const matchedPre = preResearchOptions.find(
         item => item.value === values.preResearchId,
       );
+      const sector = values.industryPath?.[0] || 'resource_mfg';
+      const subSector = values.industryPath?.[1] || getDefaultSubSector(sector);
       if (editingProject) {
         const updated: Phase1AnalysisProject = {
           ...editingProject,
@@ -154,7 +153,8 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
           companyName: values.companyName.trim(),
           year: values.year,
           listingMarket: values.listingMarket,
-          industrySector: values.industrySector || 'resource_mfg',
+          industrySector: sector,
+          industrySubSector: subSector,
           preResearchId: values.preResearchId,
           preResearchName: matchedPre?.label,
           description: values.description?.trim(),
@@ -172,20 +172,15 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         year: values.year,
         description: values.description?.trim(),
         listingMarket: values.listingMarket,
-        industrySector: values.industrySector || 'resource_mfg',
+        industrySector: sector,
+        industrySubSector: subSector,
         scoreScale: 5,
         preResearchId: values.preResearchId,
         preResearchName: matchedPre?.label,
         hasPriorReport: matchedPre?.hasPriorReport ?? false,
       });
-      onSaved?.();
+      onSaved?.(created.id);
       onCancel();
-      history.push(
-        resolveEsgRoute(
-          RouteMaps.ESGImportanceAnalysisWorkbench.replace(':id', created.id),
-          location.pathname,
-        ),
-      );
     } finally {
       setLoading(false);
     }
@@ -207,7 +202,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         initialValues={{
           year: Number(dayjs().format('YYYY')),
           listingMarket: 'a_share',
-          industrySector: 'resource_mfg',
+          industryPath: ['resource_mfg', 'industrial_machinery'],
         }}
       >
         {preResearchOptions.length > 0 && (
@@ -227,7 +222,10 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
                   form.setFieldsValue({
                     companyName: matched.companyName,
                     listingMarket: matched.listingMarket,
-                    industrySector: matched.industrySector,
+                    industryPath: [
+                      matched.industrySector,
+                      getDefaultSubSector(matched.industrySector),
+                    ],
                   });
                   if (!nameEdited) {
                     form.setFieldValue(
@@ -329,12 +327,13 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         </Form.Item>
 
         <Form.Item
-          name='industrySector'
+          name='industryPath'
           label={I18N.esg.phase1IndustrySectorLabel}
         >
-          <Select
-            placeholder={I18N.esg.phase1IndustrySectorPlaceholder}
-            options={sasbSectorOptions}
+          <Cascader
+            showSearch
+            placeholder={I18N.esg.phase1IndustryCascaderPlaceholder}
+            options={sasbCascaderOptions}
           />
         </Form.Item>
 
