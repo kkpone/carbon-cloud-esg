@@ -1,7 +1,7 @@
 import I18N from '@src/lang/I18N';
-import { Form, Input, Modal, Radio, Select } from 'antd';
+import { Form, Input, Modal, Select } from 'antd';
 import dayjs from 'dayjs';
-import { FC, useEffect, useMemo, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useHistory, useLocation } from 'react-router-dom';
 
@@ -15,12 +15,8 @@ import {
   saveLocalPhase1Project,
 } from '../phase1/mockService';
 import { buildAutoProcessStatement } from '../phase1/rules';
-import {
-  EvaluationModeType,
-  ListingMarketType,
-  NonSurveyInitStrategy,
-  Phase1AnalysisProject,
-} from '../phase1/types';
+import { getSasbSectorOptions } from '../phase1/topicCatalog';
+import { ListingMarketType, Phase1AnalysisProject } from '../phase1/types';
 import { getLocalPreResearchList } from '../../PreResearch/mockService';
 import { resolveEsgRoute } from '../../routeUtils';
 
@@ -36,11 +32,41 @@ interface CreateFormValues {
   companyName: string;
   year: number;
   listingMarket: ListingMarketType;
-  evaluationMode: EvaluationModeType;
-  nonSurveyStrategy: NonSurveyInitStrategy;
+  industrySector?: string;
   preResearchId?: string;
   description?: string;
 }
+
+const mapPreResearchListingType = (raw?: string): ListingMarketType => {
+  if (!raw) return 'a_share';
+  if (raw.includes('A+H')) return 'a_plus_h';
+  if (raw.includes('港股') || raw.includes('HKEX')) return 'hkex';
+  if (raw.includes('美股') || raw.includes('NYSE') || raw.includes('NASDAQ')) {
+    return 'us_stock';
+  }
+  if (raw.includes('欧盟') || raw.includes('CSRD')) return 'eu_market';
+  if (raw.includes('非上市')) return 'non_listed';
+  return 'a_share';
+};
+
+const mapPreResearchIndustrySector = (raw?: string): string => {
+  if (!raw) return 'resource_mfg';
+  if (/软件|互联网|科技|通信|半导体|电子信息/.test(raw)) return 'tech_comm';
+  if (/光伏|风电|可再生|储能|氢能|新能源/.test(raw) && !/制造|装备/.test(raw)) {
+    return 'renewable';
+  }
+  if (/汽车|交通|航空|海运|物流/.test(raw)) return 'transport';
+  if (/石油|煤炭|钢铁|矿|采掘|水泥|建材/.test(raw)) return 'extractives';
+  if (/服装|纺织|家电|日化|消费|零售|电商/.test(raw)) return 'consumer';
+  if (/食品|饮料|农产|餐饮/.test(raw)) return 'food_bev';
+  if (/医药|医疗|制药|健康/.test(raw)) return 'healthcare';
+  if (/金融|银行|证券|保险|资管/.test(raw)) return 'financials';
+  if (/电力|电网|燃气|水务|房地产|建筑|基建/.test(raw)) {
+    return 'infrastructure';
+  }
+  if (/酒店|文旅|教育|传媒|咨询|服务/.test(raw)) return 'services';
+  return 'resource_mfg';
+};
 
 const buildDefaultAnalysisName = (companyName: string, year?: number) => {
   const trimmed = companyName.trim();
@@ -61,8 +87,6 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
   const [nameEdited, setNameEdited] = useState(false);
   const isEdit = Boolean(editingProject);
 
-  const evaluationMode = Form.useWatch('evaluationMode', form);
-
   const { userInfo } = useSelector<RootState, RootState['companyUserInfo']>(
     state => state.companyUserInfo,
   );
@@ -71,15 +95,22 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
   const history = useHistory();
   const location = useLocation();
 
-  const preResearchOptions = useMemo(
-    () =>
-      getLocalPreResearchList().map(item => ({
+  const preResearchOptions = open
+    ? getLocalPreResearchList().map(item => ({
         value: item.id,
         label: item.projectName,
         companyName: item.companyName,
-      })),
-    [open],
-  );
+        listingMarket: mapPreResearchListingType(item.listingType),
+        industrySector: mapPreResearchIndustrySector(item.industry),
+        hasPriorReport: item.selfMaterials.some(
+          m => m.category === 'esg_report',
+        ),
+      }))
+    : [];
+  const sasbSectorOptions = getSasbSectorOptions().map(item => ({
+    value: item.id,
+    label: item.label,
+  }));
 
   useEffect(() => {
     if (!open) return;
@@ -90,8 +121,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         companyName: editingProject.companyName,
         year: editingProject.year,
         listingMarket: editingProject.listingMarket,
-        evaluationMode: editingProject.evaluationMode,
-        nonSurveyStrategy: editingProject.nonSurveyStrategy,
+        industrySector: editingProject.industrySector || 'resource_mfg',
         preResearchId: editingProject.preResearchId,
         description: editingProject.description || '',
       });
@@ -103,8 +133,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         companyName: userCompanyName,
         year: defaultYear,
         listingMarket: 'a_share',
-        evaluationMode: 'questionnaire',
-        nonSurveyStrategy: 'history_matrix',
+        industrySector: 'resource_mfg',
         preResearchId: undefined,
         description: '',
       });
@@ -125,8 +154,7 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
           companyName: values.companyName.trim(),
           year: values.year,
           listingMarket: values.listingMarket,
-          nonSurveyStrategy:
-            values.nonSurveyStrategy || editingProject.nonSurveyStrategy,
+          industrySector: values.industrySector || 'resource_mfg',
           preResearchId: values.preResearchId,
           preResearchName: matchedPre?.label,
           description: values.description?.trim(),
@@ -144,11 +172,11 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         year: values.year,
         description: values.description?.trim(),
         listingMarket: values.listingMarket,
-        evaluationMode: values.evaluationMode,
-        nonSurveyStrategy: values.nonSurveyStrategy || 'history_matrix',
+        industrySector: values.industrySector || 'resource_mfg',
         scoreScale: 5,
         preResearchId: values.preResearchId,
         preResearchName: matchedPre?.label,
+        hasPriorReport: matchedPre?.hasPriorReport ?? false,
       });
       onSaved?.();
       onCancel();
@@ -179,10 +207,44 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         initialValues={{
           year: Number(dayjs().format('YYYY')),
           listingMarket: 'a_share',
-          evaluationMode: 'questionnaire',
-          nonSurveyStrategy: 'history_matrix',
+          industrySector: 'resource_mfg',
         }}
       >
+        {preResearchOptions.length > 0 && (
+          <Form.Item
+            name='preResearchId'
+            label={I18N.esg.phase1PreResearchLinkLabel}
+          >
+            <Select
+              allowClear
+              placeholder={I18N.esg.phase1PreResearchLinkPlaceholder}
+              options={preResearchOptions}
+              onChange={val => {
+                const matched = preResearchOptions.find(
+                  item => item.value === val,
+                );
+                if (matched) {
+                  form.setFieldsValue({
+                    companyName: matched.companyName,
+                    listingMarket: matched.listingMarket,
+                    industrySector: matched.industrySector,
+                  });
+                  if (!nameEdited) {
+                    form.setFieldValue(
+                      'name',
+                      buildDefaultAnalysisName(
+                        matched.companyName,
+                        form.getFieldValue('year'),
+                      ),
+                    );
+                  }
+                  Toast('success', I18N.esg.phase1PreResearchSyncedTip);
+                }
+              }}
+            />
+          </Form.Item>
+        )}
+
         <div className={styles.twoCol}>
           <Form.Item
             name='companyName'
@@ -267,63 +329,14 @@ const AddAnalysisModal: FC<AddAnalysisModalProps> = ({
         </Form.Item>
 
         <Form.Item
-          name='evaluationMode'
-          label={I18N.esg.phase1EvalModeLabel}
-          rules={[{ required: true }]}
+          name='industrySector'
+          label={I18N.esg.phase1IndustrySectorLabel}
         >
-          <Radio.Group disabled={isEdit}>
-            <Radio value='questionnaire'>{I18N.esg.phase1ModeSurvey}</Radio>
-            <Radio value='non_questionnaire'>
-              {I18N.esg.phase1ModeNonSurvey}
-            </Radio>
-          </Radio.Group>
+          <Select
+            placeholder={I18N.esg.phase1IndustrySectorPlaceholder}
+            options={sasbSectorOptions}
+          />
         </Form.Item>
-
-        {evaluationMode === 'non_questionnaire' && (
-          <Form.Item
-            name='nonSurveyStrategy'
-            label={I18N.esg.phase1NonSurveyInitLabel}
-          >
-            <Radio.Group>
-              <Radio value='history_matrix'>
-                {I18N.esg.phase1StrategyHistory}
-              </Radio>
-              <Radio value='fresh_multi_source'>
-                {I18N.esg.phase1StrategyFresh}
-              </Radio>
-            </Radio.Group>
-          </Form.Item>
-        )}
-
-        {preResearchOptions.length > 0 && (
-          <Form.Item
-            name='preResearchId'
-            label={I18N.esg.phase1PreResearchLinkLabel}
-          >
-            <Select
-              allowClear
-              placeholder={I18N.esg.phase1PreResearchLinkPlaceholder}
-              options={preResearchOptions}
-              onChange={val => {
-                const matched = preResearchOptions.find(
-                  item => item.value === val,
-                );
-                if (matched?.companyName) {
-                  form.setFieldValue('companyName', matched.companyName);
-                  if (!nameEdited) {
-                    form.setFieldValue(
-                      'name',
-                      buildDefaultAnalysisName(
-                        matched.companyName,
-                        form.getFieldValue('year'),
-                      ),
-                    );
-                  }
-                }
-              }}
-            />
-          </Form.Item>
-        )}
 
         <Form.Item
           name='description'

@@ -366,6 +366,46 @@ export const PEER_MATRIX_PROFILES: PeerMatrixProfile[] = [
   },
 ];
 
+const PEER_CODE_ALIASES: Record<string, string> = {
+  'MAT-E-05-POLLUTION': 'MAT-E-05-WASTE',
+  'MAT-E-09-ENV-COMPLIANCE': 'MAT-E-05-WASTE',
+  'MAT-E-08-CIRCULAR': 'MAT-E-03-ENERGY',
+  'MAT-S-05-RURAL': 'MAT-S-05-COMMUNITY',
+  'MAT-S-06-TECH-ETHICS': 'MAT-S-03-INNOVATION',
+  'MAT-S-07-SME': 'MAT-S-01-SUPPLY',
+  'MAT-S-08-PRODUCT': 'MAT-S-02-OHS',
+  'MAT-G-05-DUE-DILIGENCE': 'MAT-G-01-GOV',
+  'MAT-G-06-STAKEHOLDER': 'MAT-G-01-GOV',
+  'MAT-G-04-FAIR-COMP': 'MAT-G-02-ETHICS',
+  'MAT-HK-A1-EMISSIONS': 'MAT-E-05-WASTE',
+  'MAT-HK-A2-RESOURCES': 'MAT-E-03-ENERGY',
+  'MAT-HK-A3-ENV-NATURAL': 'MAT-E-06-BIO',
+  'MAT-HK-A4-CLIMATE': 'MAT-E-01-CLIMATE',
+  'MAT-HK-B1-EMPLOYMENT': 'MAT-S-04-EMPLOYEE',
+  'MAT-HK-B2-OHS': 'MAT-S-02-OHS',
+  'MAT-HK-B3-TRAINING': 'MAT-S-04-EMPLOYEE',
+  'MAT-HK-B4-LABOR': 'MAT-S-04-EMPLOYEE',
+  'MAT-HK-B5-SUPPLY': 'MAT-S-01-SUPPLY',
+  'MAT-HK-B6-PRODUCT': 'MAT-S-03-INNOVATION',
+  'MAT-HK-B7-ETHICS': 'MAT-G-02-ETHICS',
+  'MAT-HK-B8-COMMUNITY': 'MAT-S-05-COMMUNITY',
+  'MAT-E-10-CHEM': 'MAT-E-05-WASTE',
+  'MAT-G-06-IP': 'MAT-S-03-INNOVATION',
+  'MAT-G-05-RISK': 'MAT-G-01-GOV',
+};
+
+const findPeerPoint = (
+  peer: PeerMatrixProfile,
+  topic: Pick<Phase1TopicItem, 'code' | 'name'>,
+): PeerMatrixPoint | undefined => {
+  const direct = peer.points.find(
+    p => p.code === topic.code || p.name === topic.name,
+  );
+  if (direct) return direct;
+  const aliasCode = PEER_CODE_ALIASES[topic.code];
+  return aliasCode ? peer.points.find(p => p.code === aliasCode) : undefined;
+};
+
 export const applyPeerMatrixToTopics = (
   topics: Phase1TopicItem[],
   peer: PeerMatrixProfile,
@@ -373,9 +413,7 @@ export const applyPeerMatrixToTopics = (
 ): { topics: Phase1TopicItem[]; thresholds: Partial<MatrixThresholds> } => {
   const ratio = scoreScale / 5;
   const nextTopics = topics.map(topic => {
-    const matched = peer.points.find(
-      p => p.code === topic.code || p.name === topic.name,
-    );
+    const matched = findPeerPoint(peer, topic);
     if (!matched) return topic;
     return {
       ...topic,
@@ -403,9 +441,7 @@ export const synthesizeMatrixFromPeers = (
   const ratio = scoreScale / 5;
   return topics.map(topic => {
     const matchedList = peers
-      .map(peer =>
-        peer.points.find(p => p.code === topic.code || p.name === topic.name),
-      )
+      .map(peer => findPeerPoint(peer, topic))
       .filter((p): p is PeerMatrixPoint => Boolean(p));
 
     if (matchedList.length === 0) return topic;

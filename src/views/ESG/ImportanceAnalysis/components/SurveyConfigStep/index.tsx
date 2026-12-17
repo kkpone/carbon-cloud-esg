@@ -1,5 +1,4 @@
 import {
-  CopyOutlined,
   DeleteOutlined,
   LinkOutlined,
   PlusOutlined,
@@ -12,21 +11,21 @@ import {
   Input,
   InputNumber,
   Modal,
-  QRCode,
   Segmented,
   Select,
   Space,
   Table,
+  Tabs,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { FC, useMemo, useState } from 'react';
 
-import { RouteMaps } from '@/router/route-paths';
 import { Toast } from '@/utils';
-import { copyToClipboard } from '@/utils/clipboard';
 
 import styles from './index.module.less';
+import { SurveyResponsesPanel } from '../SurveyResponsesPanel';
+import { SurveyShareModal } from '../SurveyShareModal';
 import { buildDefaultSurveyState } from '../../phase1/mockService';
 import {
   recalculateTopicsFromSurvey,
@@ -53,6 +52,7 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
   const [newQuestion, setNewQuestion] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
   const [weightOpen, setWeightOpen] = useState(false);
+  const [subTab, setSubTab] = useState<'config' | 'responses'>('config');
 
   const enabledTopics = useMemo(
     () => project.topics.filter(t => t.enabled),
@@ -95,14 +95,10 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
       },
     };
     if (patch.roles && nextProject.survey?.responses.length) {
-      nextProject.topics = recalculateTopicsFromSurvey(nextProject);
+      nextProject.topics = recalculateTopicsFromSurvey(nextProject, false);
     }
     onChange(nextProject);
   };
-
-  const shareUrl = `${
-    window.location.origin
-  }${RouteMaps.ESGImportanceAnalysisFill.replace(':id', project.id)}`;
 
   const handleAddRole = () => {
     const trimmed = newRoleName.trim();
@@ -199,7 +195,7 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
     },
   ];
 
-  return (
+  const renderConfigContent = () => (
     <div className={styles.sheet}>
       <div className={styles.sheetTop}>
         <div />
@@ -447,33 +443,34 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
         />
       </Modal>
 
-      <Modal
+      <SurveyShareModal
         open={shareOpen}
-        width={460}
-        footer={null}
-        title={I18N.questionnaire.shareQuestionnaire}
+        projectId={project.id}
         onCancel={() => setShareOpen(false)}
-      >
-        <div className={styles.shareBody}>
-          <div className={styles.shareUrlRow}>
-            <Input value={shareUrl} readOnly />
-            <Button
-              type='primary'
-              icon={<CopyOutlined />}
-              onClick={() =>
-                copyToClipboard(shareUrl).then(() =>
-                  Toast('success', I18N.carbonFootprint3.copySuccessful),
-                )
-              }
-            >
-              {I18N.carbonFootprint.copy}
-            </Button>
-          </div>
-          <div className={styles.qrWrap}>
-            <QRCode value={shareUrl} size={160} bordered={false} />
-          </div>
-        </div>
-      </Modal>
+      />
+    </div>
+  );
+
+  return (
+    <div className={styles.wrapper}>
+      <Tabs
+        activeKey={subTab}
+        onChange={key => setSubTab(key as 'config' | 'responses')}
+        items={[
+          {
+            key: 'config',
+            label: I18N.esg.phase1SurveyConfigSubTab,
+            children: renderConfigContent(),
+          },
+          {
+            key: 'responses',
+            label: `${I18N.esg.phase1SurveyResponsesSubTab}（${survey.responses.length}）`,
+            children: (
+              <SurveyResponsesPanel project={project} onChange={onChange} />
+            ),
+          },
+        ]}
+      />
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import I18N from '@src/lang/I18N';
 import { saveAs } from 'file-saver';
 
 import {
@@ -89,12 +90,14 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
       ? `X:${topic.prevYear.x.toFixed(2)} / Y:${topic.prevYear.y.toFixed(2)}（${
           topic.prevYear.zoneLabel
         }）`
-      : '本年新增';
+      : I18N.esg.phase1NewThisYear;
     return [
       topic.code,
       topic.name,
       topic.pillar,
-      topic.isStatutoryBase ? '法定基础议题' : '企业/行业识别议题',
+      topic.isStatutoryBase
+        ? I18N.esg.phase1ExportCategoryStatutory
+        : I18N.esg.phase1ExportCategoryIndustry,
       topic.impactBoundary.join(' / '),
       topic.definition,
       topic.iroSummary,
@@ -123,52 +126,54 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
 
   const xml = buildSpreadsheetXml([
     {
-      name: '双重重要性评估底稿',
+      name: I18N.esg.phase1ExportSheetMatrix,
       headers: [
-        '议题编号',
-        '议题名称',
-        'ESG维度',
-        '议题归类',
-        '影响边界',
-        '标准化定义',
-        'IRO评估摘要',
-        '上年基线',
+        I18N.esg.phase1ExportColCode,
+        I18N.esg.topicName,
+        I18N.esg.phase1PillarLabel,
+        I18N.esg.phase1ExportColCategory,
+        I18N.esg.phase1ColBoundary,
+        I18N.esg.phase1ColDefinition,
+        I18N.esg.phase1ExportColIro,
+        I18N.esg.phase1PrevYearBaseline,
         `${xLabel}(X)`,
         `${yLabel}(Y)`,
-        '所处象限',
-        '法定披露方式',
+        I18N.esg.phase1ColQuadrant,
+        I18N.esg.phase1ColDisclosure,
       ],
       rows: topicRows,
     },
     {
-      name: '跨年变动与人工调整留痕',
+      name: I18N.esg.phase1ExportSheetAudit,
       headers: [
-        '操作时间',
-        '议题编号',
-        '议题名称',
-        '调整前状态',
-        '调整后状态',
-        '调整理由标签',
-        '详细理由说明',
-        '操作人',
+        I18N.esg.phase1ExportAuditTime,
+        I18N.esg.phase1ExportColCode,
+        I18N.esg.topicName,
+        I18N.esg.phase1ExportAuditBefore,
+        I18N.esg.phase1ExportAuditAfter,
+        I18N.esg.phase1ExportAuditTags,
+        I18N.esg.phase1ExportAuditDetail,
+        I18N.esg.phase1AuditOperator,
       ],
       rows:
         auditRows.length > 0
           ? auditRows
-          : [['-', '-', '暂无人工调整记录', '-', '-', '-', '-', '-']],
+          : [['-', '-', I18N.esg.phase1ExportAuditEmptyRow, '-', '-', '-', '-', '-']],
     },
     {
-      name: '过程说明与审批信息',
-      headers: ['字段', '内容'],
+      name: I18N.esg.phase1ExportSheetInfo,
+      headers: [I18N.esg.phase1ExportFieldCol, I18N.esg.phase1ExportContentCol],
       rows: [
-        ['项目名称', project.name],
-        ['企业名称', project.companyName],
-        ['报告年份', String(project.year)],
-        ['上市地口径', project.listingMarket],
-        ['评估模式', project.evaluationMode],
-        ['审批版本号', project.approvedVersion || '未固化'],
-        ['审批时间', project.approvedAt || '-'],
-        ['重要性议题识别过程说明', project.processStatement],
+        [I18N.esg.analysisName, project.name],
+        [I18N.cbam.corporateName, project.companyName],
+        [I18N.questionnaire.collectYear, String(project.year)],
+        [I18N.esg.phase1ListingMarketLabel, project.listingMarket],
+        [I18N.esg.phase1EvalModeLabel, project.evaluationMode],
+        [
+          I18N.esg.phase1ExportApprovedVersion,
+          project.approvedVersion || I18N.esg.phase1ExportNotApproved,
+        ],
+        [I18N.esg.phase1ExportApprovedAt, project.approvedAt || '-'],
       ],
     },
   ]);
@@ -183,6 +188,6 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
     blob,
     `${sanitizeFileName(project.companyName)}_${
       project.year
-    }_重要性评估与跨年变动底稿${versionSuffix}.xls`,
+    }_${I18N.esg.phase1ExportFileSuffix}${versionSuffix}.xls`,
   );
 };

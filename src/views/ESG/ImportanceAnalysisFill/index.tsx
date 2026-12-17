@@ -3,6 +3,7 @@ import I18N, { serviceLangMap } from '@src/lang/I18N';
 import { useMount } from 'ahooks';
 import { Spin, Select, Input, Button, Drawer } from 'antd';
 import classNames from 'classnames';
+import dayjs from 'dayjs';
 import { isNil } from 'lodash-es';
 import { FC, useContext, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -16,10 +17,83 @@ import { generateUUID, Toast } from '@/utils';
 import styles from './index.module.less';
 import { submitImportanceAnalysis } from './service';
 import {
+  buildDefaultSurveyState,
+  getLocalPhase1ProjectById,
+  saveLocalPhase1Project,
+} from '../ImportanceAnalysis/phase1/mockService';
+import { buildAutoProcessStatement } from '../ImportanceAnalysis/phase1/rules';
+import {
+  applySurveyCleaningRules,
+  DEFAULT_CLEANING_RULES,
+  recalculateTopicsFromSurvey,
+} from '../ImportanceAnalysis/phase1/surveyRecalc';
+import {
+  Phase1AnalysisProject,
+  SurveyResponseRecord,
+  SurveyResponseTopicScore,
+  TopicPillar,
+} from '../ImportanceAnalysis/phase1/types';
+import {
   IMPORTANCE,
   IMPORTANCE_LABEL,
 } from '../ImportanceAnalysisInfo/constant';
 import { getImportanceAnalysisInfo } from '../ImportanceAnalysisInfo/service';
+
+const PILLAR_MODULE_META: Array<{
+  pillar: TopicPillar;
+  moduleType: '1' | '2' | '3';
+  getModuleName: () => string;
+}> = [
+  { pillar: 'E', moduleType: '1', getModuleName: () => I18N.esg.environment },
+  { pillar: 'S', moduleType: '2', getModuleName: () => I18N.esg.society },
+  { pillar: 'G', moduleType: '3', getModuleName: () => I18N.esg.governance },
+];
+
+const buildPhase1FillViewModel = (project: Phase1AnalysisProject) => {
+  const enabledTopics = project.topics.filter(t => t.enabled);
+  const survey =
+    project.survey ||
+    buildDefaultSurveyState(
+      project.companyName,
+      project.year,
+      enabledTopics.length,
+    );
+
+  const topics = PILLAR_MODULE_META.map(meta => ({
+    moduleType: meta.moduleType,
+    moduleName: meta.getModuleName(),
+    moduleNameEn: meta.getModuleName(),
+    topicList: enabledTopics
+      .filter(t => t.pillar === meta.pillar)
+      .map(t => ({
+        topicId: t.id,
+        related: 1,
+        name: t.name,
+        nameEn: t.nameEn || t.name,
+        analysis: t.definition,
+        analysisEn: t.definitionEn || t.definition,
+      })),
+  })).filter(group => group.topicList.length > 0);
+
+  return {
+    id: project.id,
+    name: survey.title,
+    nameEn: survey.title,
+    introduction: survey.introduction,
+    introductionEn: survey.introduction,
+    roles: survey.roles.map(r => ({
+      id: r.id,
+      role: r.name,
+      roleEn: r.name,
+    })),
+    topics,
+    questions: survey.openQuestions.map(q => ({
+      id: q.id,
+      question: q.question,
+      questionEn: q.question,
+    })),
+  };
+};
 
 const getTopicAnswerRefKey = (
   topicId: number | string,
@@ -47,6 +121,9 @@ const scrollToQuestionnaireField = (element?: HTMLElement | null) => {
 const ImportanceAnalysisFill: FC = () => {
   const { id } = useParams<{ id: string }>();
 
+  const [phase1Project, setPhase1Project] =
+    useState<Phase1AnalysisProject | null>(null);
+
   const [analysisInfo, setAnalysisInfo] = useState<Record<string, any>>();
 
   const [answer, setAnswer] = useState<Record<string, any>>({});
@@ -66,6 +143,14 @@ const ImportanceAnalysisFill: FC = () => {
   const topicAnswerFieldRefs = useRef(new Map<string, HTMLDivElement>());
 
   const isZh = locale === LocaleType.zhCN;
+
+  const isPhase1Mode = Boolean(phase1Project);
+  const phase1ScoreScale = phase1Project?.scoreScale || 5;
+  const phase1ScoreOptions = Array.from(
+    { length: phase1ScoreScale },
+    (_, idx) => idx + 1,
+  );
+  const isPhase1Hkex = phase1Project?.listingMarket === 'hkex';
 
   const selectedRole = analysisInfo?.roles?.find(
     role => role.id === answer.roleId,
@@ -97,9 +182,111 @@ const ImportanceAnalysisFill: FC = () => {
         return;
       }
 
+      const durationSec = Math.max(
+        1,
+        Number(((Date.now() - timeRef.current) / 1000).toFixed(0)),
+      );
+
+      if (phase1Project) {
+        const latestProject =
+          getLocalPhase1ProjectById(phase1Project.id) || phase1Project;
+        const enabledTopics = latestProject.topics.filter(t => t.enabled);
+        const currentSurvey =
+          latestProject.survey ||
+          buildDefaultSurveyState(
+            latestProject.companyName,
+            latestProject.year,
+            enabledTopics.length,
+          );
+        const chosenRole = currentSurvey.roles.find(
+          r => r.id === answer.roleId,
+        );
+        const topicScores: SurveyResponseTopicScore[] = (
+          answer.topics || []
+        ).map((item: Record<string, any>) => ({
+          topicId: String(item.topicId),
+          financialScore: Number(item.companyResult),
+          impactScore: Number(item.selfResult),
+        }));
+        const firstScore = topicScores[0];
+        const isStraightLine =
+          topicScores.length > 1 &&
+          topicScores.every(
+            s =>
+              s.financialScore === firstScore.financialScore &&
+              s.impactScore === firstScore.impactScore,
+          );
+        const openAnswer = (answer.questions || [])
+          .map((q: Record<string, any>) => String(q.answer || '').trim())
+          .filter(Boolean)
+          .join('；');
+
+        const nextSeq = currentSurvey.responses.length + 1;
+        const newRecord: SurveyResponseRecord = {
+          id: `resp-${Date.now()}`,
+          respondentCode: `U-${latestProject.year}${String(nextSeq).padStart(3, '0')}`,
+          roleId: String(answer.roleId),
+          roleName: chosenRole?.name || String(answer.roleId),
+          submittedAt: dayjs().format('YYYY-MM-DD HH:mm'),
+          durationSec,
+          valid: true,
+          openAnswer: openAnswer || undefined,
+          topicScores,
+          isStraightLine,
+          missingRatePct: 0,
+        };
+
+        const rules = currentSurvey.cleaningRules || DEFAULT_CLEANING_RULES;
+        const cleanedResponses = applySurveyCleaningRules(
+          [...currentSurvey.responses, newRecord],
+          rules,
+          {
+            minDuration: sec =>
+              I18N.template(I18N.esg.phase1InvalidMinDuration, {
+                val1: String(sec),
+              }),
+            straightLine: () => I18N.esg.phase1InvalidStraightLine,
+            duplicate: mins =>
+              I18N.template(I18N.esg.phase1InvalidDuplicate, {
+                val1: String(mins),
+              }),
+            maxIpSubmits: limit =>
+              I18N.template(I18N.esg.phase1InvalidMaxIp, {
+                val1: String(limit),
+              }),
+            missing: pct =>
+              I18N.template(I18N.esg.phase1InvalidMissing, {
+                val1: String(pct),
+              }),
+          },
+        );
+
+        const updatedProject: Phase1AnalysisProject = {
+          ...latestProject,
+          survey: {
+            ...currentSurvey,
+            roles: currentSurvey.roles.map(role =>
+              role.id === newRecord.roleId
+                ? { ...role, submittedCount: role.submittedCount + 1 }
+                : role,
+            ),
+            responses: cleanedResponses,
+          },
+        };
+        updatedProject.topics = recalculateTopicsFromSurvey(
+          updatedProject,
+          false,
+        );
+        updatedProject.processStatement =
+          buildAutoProcessStatement(updatedProject);
+        saveLocalPhase1Project(updatedProject);
+        setSubmitted(true);
+        return;
+      }
+
       await submitImportanceAnalysis({
         ...answer,
-        useTime: Number(((Date.now() - timeRef.current) / 1000).toFixed(0)),
+        useTime: durationSec,
         lang: serviceLangMap[locale],
       });
       setSubmitted(true);
@@ -112,6 +299,40 @@ const ImportanceAnalysisFill: FC = () => {
     timeRef.current = Date.now();
 
     if (id) {
+      const localProject = getLocalPhase1ProjectById(id);
+      if (localProject) {
+        const viewModel = buildPhase1FillViewModel(localProject);
+        setPhase1Project(localProject);
+        setAnalysisInfo(viewModel);
+        setAnswer({
+          surveyId: localProject.id,
+          roleId: null,
+          topics: viewModel.topics.reduce(
+            (
+              prev: Array<{
+                topicId: string;
+                companyResult: number | null;
+                selfResult: number | null;
+              }>,
+              topicGroup,
+            ) => [
+              ...prev,
+              ...topicGroup.topicList.map(topic => ({
+                topicId: topic.topicId,
+                companyResult: null,
+                selfResult: null,
+              })),
+            ],
+            [],
+          ),
+          questions: viewModel.questions.map(question => ({
+            id: question.id,
+            answer: '',
+          })),
+        });
+        return;
+      }
+
       setLoading(true);
       getImportanceAnalysisInfo({ id: Number(id) })
         .then(async ({ data }) => {
@@ -258,6 +479,7 @@ const ImportanceAnalysisFill: FC = () => {
                     <div className={styles.topicGroup}>
                       {analysisInfo.topics?.map(topicGroup => (
                         <div
+                          key={topicGroup.moduleType}
                           className={classNames(styles.topicGroupItem, {
                             [styles.ETopicGroupItem]:
                               topicGroup.moduleType === '1',
@@ -280,7 +502,10 @@ const ImportanceAnalysisFill: FC = () => {
                                 ) || {};
 
                               return (
-                                <div className={styles.topicItem}>
+                                <div
+                                  key={topic.topicId}
+                                  className={styles.topicItem}
+                                >
                                   <div className={styles.topicInfoItem}>
                                     <div className={styles.topicTitle}>
                                       {topicName}
@@ -310,38 +535,78 @@ const ImportanceAnalysisFill: FC = () => {
                                     }}
                                   >
                                     <div className={styles.topicTitle}>
-                                      {I18N.esg.importantToTheCompany}
-                                      {topicName}
-                                      {I18N.esg.forTheCompanysBusiness}
+                                      {isPhase1Mode ? (
+                                        <>
+                                          {isPhase1Hkex
+                                            ? I18N.esg.phase1AxisBusiness
+                                            : I18N.esg.phase1AxisFinancial}
+                                          ：
+                                          {isPhase1Hkex
+                                            ? I18N.esg.phase1SurveyPromptBusiness
+                                            : I18N.esg
+                                                .phase1SurveyPromptFinancial}
+                                        </>
+                                      ) : (
+                                        <>
+                                          {I18N.esg.importantToTheCompany}
+                                          {topicName}
+                                          {I18N.esg.forTheCompanysBusiness}
+                                        </>
+                                      )}
                                     </div>
                                     <div className={styles.scoreContent}>
                                       <div className={styles.importanceTab}>
-                                        {Object.values(IMPORTANCE).map(
-                                          importance => (
-                                            <button
-                                              key={importance}
-                                              type='button'
-                                              className={classNames(
-                                                styles.importanceTabItem,
-                                                {
-                                                  [styles.currentImportanceTabItem]:
-                                                    topicAnswer.companyResult ===
-                                                    importance,
-                                                  [styles.enImportanceTabItem]:
-                                                    !isZh,
-                                                },
-                                              )}
-                                              onClick={() => {
-                                                Object.assign(topicAnswer, {
-                                                  companyResult: importance,
-                                                });
-                                                setAnswer({ ...answer });
-                                              }}
-                                            >
-                                              {IMPORTANCE_LABEL(importance)}
-                                            </button>
-                                          ),
-                                        )}
+                                        {isPhase1Mode
+                                          ? phase1ScoreOptions.map(score => (
+                                              <button
+                                                key={score}
+                                                type='button'
+                                                className={classNames(
+                                                  styles.importanceTabItem,
+                                                  {
+                                                    [styles.currentImportanceTabItem]:
+                                                      topicAnswer.companyResult ===
+                                                      score,
+                                                    [styles.enImportanceTabItem]:
+                                                      !isZh,
+                                                  },
+                                                )}
+                                                onClick={() => {
+                                                  Object.assign(topicAnswer, {
+                                                    companyResult: score,
+                                                  });
+                                                  setAnswer({ ...answer });
+                                                }}
+                                              >
+                                                {score}
+                                              </button>
+                                            ))
+                                          : Object.values(IMPORTANCE).map(
+                                              importance => (
+                                                <button
+                                                  key={importance}
+                                                  type='button'
+                                                  className={classNames(
+                                                    styles.importanceTabItem,
+                                                    {
+                                                      [styles.currentImportanceTabItem]:
+                                                        topicAnswer.companyResult ===
+                                                        importance,
+                                                      [styles.enImportanceTabItem]:
+                                                        !isZh,
+                                                    },
+                                                  )}
+                                                  onClick={() => {
+                                                    Object.assign(topicAnswer, {
+                                                      companyResult: importance,
+                                                    });
+                                                    setAnswer({ ...answer });
+                                                  }}
+                                                >
+                                                  {IMPORTANCE_LABEL(importance)}
+                                                </button>
+                                              ),
+                                            )}
                                       </div>
                                       {!isNil(topicAnswer.companyResult) &&
                                         topicAnswer.companyResult >= 0 && (
@@ -372,38 +637,81 @@ const ImportanceAnalysisFill: FC = () => {
                                     }}
                                   >
                                     <div className={styles.topicTitle}>
-                                      {I18N.esg.regardingStakeholdersInterests}
-                                      {topicName}
-                                      {I18N.esg.forYou}
+                                      {isPhase1Mode ? (
+                                        <>
+                                          {isPhase1Hkex
+                                            ? I18N.esg.phase1AxisStakeholder
+                                            : I18N.esg.phase1AxisImpact}
+                                          ：
+                                          {isPhase1Hkex
+                                            ? I18N.esg
+                                                .phase1SurveyPromptStakeholder
+                                            : I18N.esg.phase1SurveyPromptImpact}
+                                        </>
+                                      ) : (
+                                        <>
+                                          {
+                                            I18N.esg
+                                              .regardingStakeholdersInterests
+                                          }
+                                          {topicName}
+                                          {I18N.esg.forYou}
+                                        </>
+                                      )}
                                     </div>
                                     <div className={styles.scoreContent}>
                                       <div className={styles.importanceTab}>
-                                        {Object.values(IMPORTANCE).map(
-                                          importance => (
-                                            <button
-                                              key={importance}
-                                              type='button'
-                                              className={classNames(
-                                                styles.importanceTabItem,
-                                                {
-                                                  [styles.currentImportanceTabItem]:
-                                                    topicAnswer.selfResult ===
-                                                    importance,
-                                                  [styles.enImportanceTabItem]:
-                                                    !isZh,
-                                                },
-                                              )}
-                                              onClick={() => {
-                                                Object.assign(topicAnswer, {
-                                                  selfResult: importance,
-                                                });
-                                                setAnswer({ ...answer });
-                                              }}
-                                            >
-                                              {IMPORTANCE_LABEL(importance)}
-                                            </button>
-                                          ),
-                                        )}
+                                        {isPhase1Mode
+                                          ? phase1ScoreOptions.map(score => (
+                                              <button
+                                                key={score}
+                                                type='button'
+                                                className={classNames(
+                                                  styles.importanceTabItem,
+                                                  {
+                                                    [styles.currentImportanceTabItem]:
+                                                      topicAnswer.selfResult ===
+                                                      score,
+                                                    [styles.enImportanceTabItem]:
+                                                      !isZh,
+                                                  },
+                                                )}
+                                                onClick={() => {
+                                                  Object.assign(topicAnswer, {
+                                                    selfResult: score,
+                                                  });
+                                                  setAnswer({ ...answer });
+                                                }}
+                                              >
+                                                {score}
+                                              </button>
+                                            ))
+                                          : Object.values(IMPORTANCE).map(
+                                              importance => (
+                                                <button
+                                                  key={importance}
+                                                  type='button'
+                                                  className={classNames(
+                                                    styles.importanceTabItem,
+                                                    {
+                                                      [styles.currentImportanceTabItem]:
+                                                        topicAnswer.selfResult ===
+                                                        importance,
+                                                      [styles.enImportanceTabItem]:
+                                                        !isZh,
+                                                    },
+                                                  )}
+                                                  onClick={() => {
+                                                    Object.assign(topicAnswer, {
+                                                      selfResult: importance,
+                                                    });
+                                                    setAnswer({ ...answer });
+                                                  }}
+                                                >
+                                                  {IMPORTANCE_LABEL(importance)}
+                                                </button>
+                                              ),
+                                            )}
                                       </div>
                                       {!isNil(topicAnswer.selfResult) &&
                                         topicAnswer.selfResult >= 0 && (
@@ -431,7 +739,10 @@ const ImportanceAnalysisFill: FC = () => {
                           {};
 
                         return (
-                          <div className={styles.questionnaireRow}>
+                          <div
+                            key={question.id}
+                            className={styles.questionnaireRow}
+                          >
                             <div>
                               {question[isZh ? 'question' : 'questionEn']}
                             </div>

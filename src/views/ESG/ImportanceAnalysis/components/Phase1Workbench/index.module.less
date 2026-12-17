@@ -64,16 +64,17 @@
   flex-shrink: 0;
 }
 
-.stepsBar {
-  padding: 14px 40px;
+.tabsBar {
+  padding: 0 40px;
   border-bottom: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: #fff;
   flex-shrink: 0;
 }
 
-.stepsInner {
-  max-width: 720px;
-  margin: 0 auto;
+.workbenchTabs {
+  :global(.ant-tabs-nav) {
+    margin-bottom: 0;
+  }
 }
 
 .body {

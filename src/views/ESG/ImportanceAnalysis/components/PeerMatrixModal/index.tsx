@@ -1,7 +1,6 @@
-import { CheckOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Modal, Space, Tag, Tooltip } from 'antd';
-import { FC, useState } from 'react';
+import { Modal, Space, Tag, Tooltip } from 'antd';
+import { FC } from 'react';
 
 import styles from './index.module.less';
 import {
@@ -14,10 +13,7 @@ import { ListingMarketType, TopicPillar } from '../../phase1/types';
 interface PeerMatrixModalProps {
   open: boolean;
   listingMarket: ListingMarketType;
-  activePeerId?: string;
   onCancel: () => void;
-  onApplyPeer: (peer: PeerMatrixProfile) => void;
-  onGenerateFromPeers: (peers: PeerMatrixProfile[]) => void;
 }
 
 const PILLAR_COLORS: Record<TopicPillar, string> = {
@@ -68,21 +64,9 @@ const renderMiniMatrix = (peer: PeerMatrixProfile) => {
 export const PeerMatrixModal: FC<PeerMatrixModalProps> = ({
   open,
   listingMarket,
-  activePeerId,
   onCancel,
-  onApplyPeer,
-  onGenerateFromPeers,
 }) => {
-  const [generating, setGenerating] = useState(false);
   const { xLabel, yLabel } = getAxisLabels(listingMarket);
-
-  const handleSynthesize = () => {
-    setGenerating(true);
-    setTimeout(() => {
-      onGenerateFromPeers(PEER_MATRIX_PROFILES);
-      setGenerating(false);
-    }, 350);
-  };
 
   return (
     <Modal
@@ -111,14 +95,7 @@ export const PeerMatrixModal: FC<PeerMatrixModalProps> = ({
               {I18N.esg.governance}
             </span>
           </Space>
-          <Button
-            type='primary'
-            icon={<ThunderboltOutlined />}
-            loading={generating}
-            onClick={handleSynthesize}
-          >
-            {I18N.esg.phase1PeerAiGenerateOwnBtn}
-          </Button>
+          <Tag>{I18N.esg.phase1PeerReadonlyNotice}</Tag>
         </div>
 
         <div className={styles.cardGrid}>
@@ -127,17 +104,9 @@ export const PeerMatrixModal: FC<PeerMatrixModalProps> = ({
               .filter(p => p.x >= peer.thresholds.x && p.y >= peer.thresholds.y)
               .sort((a, b) => b.x + b.y - (a.x + a.y))
               .slice(0, 4);
-            const isSelected = activePeerId === peer.id;
 
             return (
-              <div
-                key={peer.id}
-                className={
-                  isSelected
-                    ? `${styles.peerCard} ${styles.peerCardActive}`
-                    : styles.peerCard
-                }
-              >
+              <div key={peer.id} className={styles.peerCard}>
                 <div className={styles.cardHeader}>
                   <div className={styles.companyName}>{peer.companyName}</div>
                   <Tag color='cyan'>{peer.tag}</Tag>
@@ -151,16 +120,6 @@ export const PeerMatrixModal: FC<PeerMatrixModalProps> = ({
                     </Tag>
                   ))}
                 </div>
-                <Button
-                  block
-                  type={isSelected ? 'primary' : 'default'}
-                  icon={isSelected ? <CheckOutlined /> : undefined}
-                  onClick={() => onApplyPeer(peer)}
-                >
-                  {isSelected
-                    ? I18N.esg.phase1PeerAppliedBtn
-                    : I18N.esg.phase1PeerUseAsBaseBtn}
-                </Button>
               </div>
             );
           })}

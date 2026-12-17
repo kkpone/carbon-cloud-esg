@@ -81,14 +81,15 @@ export const buildDeterministicTopicScores = (
  */
 export const recalculateTopicsFromSurvey = (
   project: Phase1AnalysisProject,
+  applyToFinal = false,
 ): Phase1TopicItem[] => {
   const { survey } = project;
-  if (!survey || project.evaluationMode !== 'questionnaire') {
+  if (!survey) {
     return project.topics;
   }
   const validResponses = survey.responses.filter(r => r.valid);
   if (validResponses.length === 0) {
-    return project.topics;
+    return project.topics.map(topic => ({ ...topic, surveyScore: undefined }));
   }
 
   const enabledTopics = project.topics.filter(t => t.enabled);
@@ -166,8 +167,10 @@ export const recalculateTopicsFromSurvey = (
 
     return {
       ...topic,
-      financialScore: nextFin,
-      impactScore: nextImp,
+      surveyScore: { x: nextFin, y: nextImp },
+      ...(applyToFinal
+        ? { financialScore: nextFin, impactScore: nextImp }
+        : {}),
     };
   });
 };
@@ -200,6 +203,12 @@ export const rescaleProjectForScoreScale = (
     impactScore: scaleVal(t.impactScore),
     initialFinancialScore: scaleVal(t.initialFinancialScore),
     initialImpactScore: scaleVal(t.initialImpactScore),
+    aiScore: t.aiScore
+      ? { x: scaleVal(t.aiScore.x), y: scaleVal(t.aiScore.y) }
+      : undefined,
+    surveyScore: t.surveyScore
+      ? { x: scaleVal(t.surveyScore.x), y: scaleVal(t.surveyScore.y) }
+      : undefined,
     prevYear: t.prevYear
       ? {
           ...t.prevYear,
@@ -252,6 +261,8 @@ export const DEFAULT_CLEANING_RULES: SurveyCleaningRules = {
   exemptExecStraightLine: true,
   duplicateWindowEnabled: true,
   duplicateWindowMin: 5,
+  maxIpSubmitsEnabled: true,
+  maxIpSubmits: 3,
   missingRateEnabled: true,
   maxMissingRatePct: 20,
   minRoleSampleEnabled: true,
@@ -262,6 +273,7 @@ export interface CleaningReasonMessages {
   minDuration: (sec: number) => string;
   straightLine: () => string;
   duplicate: (mins: number) => string;
+  maxIpSubmits?: (limit: number) => string;
   missing: (pct: number) => string;
 }
 
@@ -289,6 +301,7 @@ export const applySurveyCleaningRules = (
   messages: CleaningReasonMessages,
 ): SurveyResponseRecord[] => {
   const duplicateIds = new Set<string>();
+  const ipLimitIds = new Set<string>();
   if (rules.duplicateWindowEnabled && rules.duplicateWindowMin > 0) {
     const byIp = new Map<string, SurveyResponseRecord[]>();
     responses.forEach(r => {
@@ -313,6 +326,26 @@ export const applySurveyCleaningRules = (
     });
   }
 
+  const ipLimit = rules.maxIpSubmits ?? 3;
+  if (rules.maxIpSubmitsEnabled && ipLimit > 0) {
+    const byIp = new Map<string, SurveyResponseRecord[]>();
+    responses.forEach(r => {
+      if (!r.submitIp) return;
+      const list = byIp.get(r.submitIp) || [];
+      list.push(r);
+      byIp.set(r.submitIp, list);
+    });
+    byIp.forEach(list => {
+      if (list.length <= ipLimit) return;
+      const sorted = [...list].sort(
+        (a, b) => dayjs(b.submittedAt).valueOf() - dayjs(a.submittedAt).valueOf(),
+      );
+      for (let i = ipLimit; i < sorted.length; i += 1) {
+        ipLimitIds.add(sorted[i].id);
+      }
+    });
+  }
+
   return responses.map(record => {
     const reasons: string[] = [];
 
@@ -331,6 +364,10 @@ export const applySurveyCleaningRules = (
 
     if (duplicateIds.has(record.id)) {
       reasons.push(messages.duplicate(rules.duplicateWindowMin));
+    }
+
+    if (ipLimitIds.has(record.id) && messages.maxIpSubmits) {
+      reasons.push(messages.maxIpSubmits(ipLimit));
     }
 
     if (rules.missingRateEnabled) {

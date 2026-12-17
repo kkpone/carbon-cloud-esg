@@ -18,7 +18,9 @@ import {
 } from './surveyRecalc';
 import { sortSourceTags, TOPIC_CATALOG } from './topicCatalog';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v5';
+import { PEER_MATRIX_PROFILES, synthesizeMatrixFromPeers } from './peerMatrices';
+
+const STORAGE_KEY = 'esg_importance_phase1_projects_v7';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -397,22 +399,57 @@ const SCORE_PRESETS: Record<
 export const buildCandidateTopicsByMarket = (
   market: ListingMarketType,
   strategy: NonSurveyInitStrategy,
+  industrySector = 'resource_mfg',
+  hasPriorReport = true,
 ): Phase1TopicItem[] => {
   const statutoryTemplates = TOPIC_CATALOG.filter(
     item => item.category === 'listing_mandatory' && item.markets.includes(market),
   );
 
-  const defaultIndustryCodes =
-    market === 'hkex'
-      ? ['MAT-E-02-PCF', 'MAT-E-10-CHEM', 'MAT-G-03-DATA', 'MAT-G-06-IP', 'MAT-G-05-RISK', 'MAT-S-10-MINERALS', 'MAT-E-11-PACKAGING']
-      : market === 'us_stock' || market === 'eu_market' || market === 'non_listed'
-      ? ['MAT-E-02-PCF', 'MAT-E-10-CHEM', 'MAT-E-11-PACKAGING', 'MAT-S-10-MINERALS', 'MAT-G-05-RISK', 'MAT-G-06-IP', 'MAT-SASB-TC-01']
-      : ['MAT-E-02-PCF', 'MAT-E-10-CHEM', 'MAT-G-06-IP'];
+  const sectorTemplates = TOPIC_CATALOG.filter(
+    item => item.category === 'industry' && item.sasbSector === industrySector,
+  );
+
+  let fallbackIndustryCodes: string[] = [
+    'MAT-E-02-PCF',
+    'MAT-E-10-CHEM',
+    'MAT-G-06-IP',
+  ];
+  if (market === 'hkex') {
+    fallbackIndustryCodes = [
+      'MAT-E-02-PCF',
+      'MAT-E-10-CHEM',
+      'MAT-G-03-DATA',
+      'MAT-G-06-IP',
+      'MAT-G-05-RISK',
+      'MAT-S-10-MINERALS',
+      'MAT-E-11-PACKAGING',
+    ];
+  } else if (
+    market === 'us_stock' ||
+    market === 'eu_market' ||
+    market === 'non_listed'
+  ) {
+    fallbackIndustryCodes = [
+      'MAT-E-02-PCF',
+      'MAT-E-10-CHEM',
+      'MAT-E-11-PACKAGING',
+      'MAT-S-10-MINERALS',
+      'MAT-G-05-RISK',
+      'MAT-G-06-IP',
+      'MAT-SASB-TC-01',
+    ];
+  }
 
   const seenCodes = new Set(statutoryTemplates.map(t => t.code));
-  const extraTemplates = TOPIC_CATALOG.filter(
-    item => defaultIndustryCodes.includes(item.code) && !seenCodes.has(item.code),
-  );
+  const extraTemplates = [
+    ...sectorTemplates,
+    ...TOPIC_CATALOG.filter(item => fallbackIndustryCodes.includes(item.code)),
+  ].filter(item => {
+    if (seenCodes.has(item.code)) return false;
+    seenCodes.add(item.code);
+    return true;
+  });
 
   const combined = [...statutoryTemplates, ...extraTemplates].slice(0, 30);
 
@@ -420,8 +457,18 @@ export const buildCandidateTopicsByMarket = (
     const preset = SCORE_PRESETS[tpl.code];
     const fin = preset?.fin ?? (tpl.isStatutoryBase ? 3.55 : 3.45);
     const imp = preset?.imp ?? (tpl.isStatutoryBase ? 3.65 : 3.5);
+    const includePrior =
+      hasPriorReport &&
+      preset?.prevX !== undefined &&
+      preset?.prevY !== undefined;
     const mergedSources = sortSourceTags(
-      Array.from(new Set([...tpl.sourceTags, ...(preset?.extraSources || [])])),
+      Array.from(
+        new Set([
+          ...(includePrior ? (['prior_report'] as const) : []),
+          ...tpl.sourceTags,
+          ...(preset?.extraSources || []),
+        ]),
+      ),
     );
     return {
       id: `mat-${tpl.code.toLowerCase()}`,
@@ -442,13 +489,11 @@ export const buildCandidateTopicsByMarket = (
       initialFinancialScore: fin,
       initialImpactScore: imp,
       prevYear:
-        strategy === 'history_matrix' &&
-        preset?.prevX !== undefined &&
-        preset?.prevY !== undefined
+        includePrior && strategy === 'history_matrix'
           ? {
-              x: preset.prevX,
-              y: preset.prevY,
-              zoneLabel: preset.prevZone || '上年基线',
+              x: preset!.prevX!,
+              y: preset!.prevY!,
+              zoneLabel: preset!.prevZone || '上年基线',
             }
           : undefined,
       aiSuggestion: preset?.aiSuggestion
@@ -460,23 +505,41 @@ export const buildCandidateTopicsByMarket = (
     };
   });
 
-  return sortTopicsByEsgRule(items);
+  const sorted = sortTopicsByEsgRule(items);
+  const aiSynthesized = synthesizeMatrixFromPeers(
+    sorted,
+    PEER_MATRIX_PROFILES,
+    5,
+  );
+  return sorted.map((item, idx) => ({
+    ...item,
+    aiScore: {
+      x: item.aiSuggestion?.suggestedX ?? aiSynthesized[idx].financialScore,
+      y: item.aiSuggestion?.suggestedY ?? aiSynthesized[idx].impactScore,
+    },
+  }));
 };
 
 export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
   const now = dayjs().format('YYYY-MM-DD HH:mm');
-  const topics = buildCandidateTopicsByMarket('a_share', 'history_matrix');
+  const topics = buildCandidateTopicsByMarket(
+    'a_share',
+    'history_matrix',
+    'resource_mfg',
+    true,
+  );
   const project: Phase1AnalysisProject = {
     id: 'p1-demo-2026',
     name: '绿源智造 2026 年度重要性议题分析',
     companyName: '绿源智造股份有限公司',
     year: 2026,
     description:
-      '延续2025年双重重要性矩阵，结合监管政策与同业对标进行评估调整。',
+      '关联2025年调研访谈与上年ESG报告，并行展示去年矩阵、AI建议矩阵与问卷结果矩阵。',
     preResearchId: 'pr-sample-9001',
     preResearchName: '绿源智造 2025年度 ESG 调研访谈',
     listingMarket: 'a_share',
-    evaluationMode: 'non_questionnaire',
+    industrySector: 'resource_mfg',
+    evaluationMode: 'questionnaire',
     nonSurveyStrategy: 'history_matrix',
     scoreScale: 5,
     currentStep: 0,
@@ -513,6 +576,7 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
     processStatement: '',
     updatedAt: now,
   };
+  project.topics = recalculateTopicsFromSurvey(project, false);
   project.processStatement = buildAutoProcessStatement(project);
   return project;
 };
@@ -520,7 +584,12 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
 export const createDefaultPublishedSurveySampleProject =
   (): Phase1AnalysisProject => {
     const now = dayjs().format('YYYY-MM-DD HH:mm');
-    const topics = buildCandidateTopicsByMarket('a_share', 'history_matrix');
+    const topics = buildCandidateTopicsByMarket(
+      'a_share',
+      'history_matrix',
+      'resource_mfg',
+      true,
+    );
     const project: Phase1AnalysisProject = {
       id: 'p1-demo-survey-pub-2026',
       name: '远景精密 2026 年度重要性议题分析',
@@ -529,6 +598,7 @@ export const createDefaultPublishedSurveySampleProject =
       description:
         '面向内外部利益相关方发放问卷，开展2026年度双重重要性议题分析。',
       listingMarket: 'a_share',
+      industrySector: 'resource_mfg',
       evaluationMode: 'questionnaire',
       nonSurveyStrategy: 'history_matrix',
       scoreScale: 5,
@@ -546,14 +616,19 @@ export const createDefaultPublishedSurveySampleProject =
       processStatement: '',
       updatedAt: now,
     };
-    project.topics = recalculateTopicsFromSurvey(project);
+    project.topics = recalculateTopicsFromSurvey(project, true);
     project.processStatement = buildAutoProcessStatement(project);
     return project;
   };
 
 export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
   const now = dayjs().format('YYYY-MM-DD HH:mm');
-  const topics = buildCandidateTopicsByMarket('hkex', 'fresh_multi_source');
+  const topics = buildCandidateTopicsByMarket(
+    'hkex',
+    'fresh_multi_source',
+    'renewable',
+    false,
+  );
   const survey = buildDefaultSurveyState(
     '星澜新能源科技有限公司',
     2026,
@@ -567,6 +642,7 @@ export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
     description:
       '通过利益相关方调研问卷开展2026年度重要性议题识别与评估。',
     listingMarket: 'hkex',
+    industrySector: 'renewable',
     evaluationMode: 'questionnaire',
     nonSurveyStrategy: 'fresh_multi_source',
     scoreScale: 5,
@@ -667,17 +743,25 @@ export const createPhase1ProjectFromModal = (params: {
   year: number;
   description?: string;
   listingMarket: ListingMarketType;
-  evaluationMode: EvaluationModeType;
-  nonSurveyStrategy: NonSurveyInitStrategy;
+  industrySector?: string;
+  evaluationMode?: EvaluationModeType;
+  nonSurveyStrategy?: NonSurveyInitStrategy;
   scoreScale: 5 | 10;
   preResearchId?: string;
   preResearchName?: string;
+  hasPriorReport?: boolean;
 }): Phase1AnalysisProject => {
   const now = dayjs().format('YYYY-MM-DD HH:mm');
   const id = `p1-${Date.now()}`;
+  const hasPrior = params.hasPriorReport ?? Boolean(params.preResearchId);
+  const resolvedStrategy: NonSurveyInitStrategy = hasPrior
+    ? 'history_matrix'
+    : 'fresh_multi_source';
   const topics = buildCandidateTopicsByMarket(
     params.listingMarket,
-    params.nonSurveyStrategy,
+    resolvedStrategy,
+    params.industrySector || 'resource_mfg',
+    hasPrior,
   );
   const project: Phase1AnalysisProject = {
     id,
@@ -690,8 +774,9 @@ export const createPhase1ProjectFromModal = (params: {
     preResearchId: params.preResearchId,
     preResearchName: params.preResearchName,
     listingMarket: params.listingMarket,
-    evaluationMode: params.evaluationMode,
-    nonSurveyStrategy: params.nonSurveyStrategy,
+    industrySector: params.industrySector || 'resource_mfg',
+    evaluationMode: params.evaluationMode || 'questionnaire',
+    nonSurveyStrategy: resolvedStrategy,
     scoreScale: params.scoreScale,
     currentStep: 0,
     status: 'draft',
@@ -707,7 +792,9 @@ export const createPhase1ProjectFromModal = (params: {
       publishedAt: undefined,
       responses: [],
     },
-    referenceDocs: buildDefaultReferenceDocs(params.companyName, params.year),
+    referenceDocs: hasPrior
+      ? buildDefaultReferenceDocs(params.companyName, params.year)
+      : [],
     auditLogs: [],
     processStatement: '',
     updatedAt: now,

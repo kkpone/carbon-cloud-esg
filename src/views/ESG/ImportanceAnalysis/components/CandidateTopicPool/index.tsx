@@ -26,7 +26,7 @@ import { LISTING_RULES } from '../../phase1/rules';
 import {
   CatalogTopicTemplate,
   getCatalogTopicsForMarket,
-  SASB_SECTORS,
+  getSasbSectorOptions,
   sortSourceTags,
 } from '../../phase1/topicCatalog';
 import { sortTopicsByEsgRule } from '../../phase1/surveyRecalc';
@@ -49,15 +49,47 @@ const PILLAR_COLOR: Record<TopicPillar, string> = {
   G: '#4b86d4',
 };
 
-const getSourceLabel = (source: TopicSourceTag): string => {
-  const map: Record<TopicSourceTag, string> = {
-    exchange_mandatory: I18N.esg.phase1SourceExchange,
-    sasb: I18N.esg.phase1SourceSasb,
-    peer_high_freq: I18N.esg.phase1SourcePeer,
-    interview_pain: I18N.esg.phase1SourceInterview,
-    custom: I18N.esg.phase1SourceCustom,
-  };
-  return map[source];
+const getDisplaySourceBadges = (
+  tags: TopicSourceTag[],
+): Array<{ key: string; label: string; color?: string }> => {
+  const sorted = sortSourceTags(tags);
+  const seen = new Set<string>();
+  const result: Array<{ key: string; label: string; color?: string }> = [];
+
+  sorted.forEach(tag => {
+    let bucketKey = '';
+    let label = '';
+    let color: string | undefined;
+    if (tag === 'prior_report') {
+      bucketKey = 'prior_report';
+      label = I18N.esg.phase1SourcePriorReport;
+      color = 'geekblue';
+    } else if (tag === 'exchange_mandatory') {
+      bucketKey = 'compliance';
+      label = I18N.esg.phase1SourceCompliance;
+      color = 'green';
+    } else if (tag === 'sasb') {
+      bucketKey = 'standard_rating';
+      label = I18N.esg.phase1SourceStandardRating;
+      color = 'cyan';
+    } else if (tag === 'peer_high_freq') {
+      bucketKey = 'peer';
+      label = I18N.esg.phase1SourcePeerBench;
+      color = 'purple';
+    } else if (tag === 'interview_pain') {
+      bucketKey = 'standard_rating';
+      label = I18N.esg.phase1SourceStandardRating;
+      color = 'cyan';
+    } else {
+      bucketKey = 'custom';
+      label = I18N.esg.phase1SourceCustom;
+    }
+    if (!seen.has(bucketKey)) {
+      seen.add(bucketKey);
+      result.push({ key: bucketKey, label, color });
+    }
+  });
+  return result.slice(0, 3);
 };
 
 const renumberTopics = (topics: Phase1TopicItem[]): Phase1TopicItem[] =>
@@ -163,17 +195,28 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   const handleAiRegenerate = () => {
     setAggregating(true);
     setTimeout(() => {
+      const hasPrior = Boolean(
+        project.referenceDocs?.some(d => d.docType === 'prior_esg') ||
+          project.topics.some(t => Boolean(t.prevYear)),
+      );
       onChange({
         ...project,
         topics: renumberTopics(
           buildCandidateTopicsByMarket(
             project.listingMarket,
-            project.nonSurveyStrategy,
+            hasPrior ? 'history_matrix' : 'fresh_multi_source',
+            project.industrySector || 'resource_mfg',
+            hasPrior,
           ),
         ),
       });
       setAggregating(false);
-      Toast('success', I18N.esg.phase1FourSourceDoneTip);
+      Toast(
+        'success',
+        hasPrior
+          ? I18N.esg.phase1TopicPoolInitPriorTip
+          : I18N.esg.phase1TopicPoolInitStandardTip,
+      );
     }, 350);
   };
 
@@ -306,13 +349,13 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     {
       title: I18N.esg.phase1ColSource,
       dataIndex: 'sourceTags',
-      width: 170,
+      width: 210,
       render: (tags: TopicSourceTag[]) => (
         <div className={styles.tagWrap}>
-          {sortSourceTags(tags)
-            .slice(0, 2)
-            .map(tag => (
-            <Tag key={tag}>{getSourceLabel(tag)}</Tag>
+          {getDisplaySourceBadges(tags).map(badge => (
+            <Tag key={badge.key} color={badge.color}>
+              {badge.label}
+            </Tag>
           ))}
         </div>
       ),
@@ -460,7 +503,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
                             value: 'ALL',
                             label: I18N.esg.phase1AllSasbSectors,
                           },
-                          ...SASB_SECTORS.map(s => ({
+                          ...getSasbSectorOptions().map(s => ({
                             value: s.id,
                             label: s.label,
                           })),

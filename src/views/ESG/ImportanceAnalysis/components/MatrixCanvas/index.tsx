@@ -39,6 +39,8 @@ interface MatrixCanvasProps {
   thresholds: MatrixThresholds;
   scoreScale: 5 | 10;
   selectedTopicId?: string;
+  allowHistoryBaseline?: boolean;
+  readOnly?: boolean;
   onSelectTopic?: (topicId: string) => void;
   onDragTopicScore: (topicId: string, nextX: number, nextY: number) => void;
   onChangeThresholds: (next: MatrixThresholds) => void;
@@ -111,6 +113,7 @@ interface DraggableBubbleProps {
   xPct: number;
   yPct: number;
   selected: boolean;
+  disabled?: boolean;
   onSelect: () => void;
 }
 
@@ -119,12 +122,14 @@ const DraggableBubble: FC<DraggableBubbleProps> = ({
   xPct,
   yPct,
   selected,
+  disabled = false,
   onSelect,
 }) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: `bubble-${topic.id}`,
       data: { type: 'topic', topicId: topic.id },
+      disabled,
     });
 
   const translateStyle = transform
@@ -167,16 +172,19 @@ const DraggableBubble: FC<DraggableBubbleProps> = ({
 interface DraggableThresholdHandleProps {
   axis: 'x' | 'y';
   posPct: number;
+  disabled?: boolean;
 }
 
 const DraggableThresholdHandle: FC<DraggableThresholdHandleProps> = ({
   axis,
   posPct,
+  disabled = false,
 }) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: `threshold-${axis}`,
       data: { type: 'threshold', axis },
+      disabled,
     });
 
   const style =
@@ -210,12 +218,14 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
   thresholds,
   scoreScale,
   selectedTopicId,
+  allowHistoryBaseline = true,
+  readOnly = false,
   onSelectTopic,
   onDragTopicScore,
   onChangeThresholds,
 }) => {
   const [viewMode, setViewMode] = useState<MatrixViewMode>('quadrant');
-  const [showArrows, setShowArrows] = useState(true);
+  const [showArrows, setShowArrows] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [exporting, setExporting] = useState(false);
   const plotRef = useRef<HTMLDivElement>(null);
@@ -229,8 +239,8 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
 
   const enabledTopics = useMemo(() => topics.filter(t => t.enabled), [topics]);
   const hasPrevYearData = useMemo(
-    () => enabledTopics.some(t => Boolean(t.prevYear)),
-    [enabledTopics],
+    () => allowHistoryBaseline && enabledTopics.some(t => Boolean(t.prevYear)),
+    [allowHistoryBaseline, enabledTopics],
   );
   const { xLabel, yLabel } = getAxisLabels(listingMarket);
 
@@ -240,6 +250,7 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
   );
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (readOnly) return;
     const plotEl = plotRef.current;
     if (!plotEl) return;
     const rect = plotEl.getBoundingClientRect();
@@ -307,7 +318,7 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
     const tx = pad + (thresholds.x / scoreScale) * inner;
     const ty = pad + ((scoreScale - thresholds.y) / scoreScale) * inner;
 
-    const arrowSvg = showArrows
+    const arrowSvg = hasPrevYearData && showArrows
       ? enabledTopics
           .filter(t => t.prevYear)
           .map(t => {
@@ -517,6 +528,7 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
             min={0.5}
             max={scoreScale - 0.5}
             step={0.1}
+            disabled={readOnly}
             value={thresholds.x}
             onChange={val => {
               if (typeof val === 'number') {
@@ -530,6 +542,7 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
             min={0.5}
             max={scoreScale - 0.5}
             step={0.1}
+            disabled={readOnly}
             value={thresholds.y}
             onChange={val => {
               if (typeof val === 'number') {
@@ -609,10 +622,18 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
                     <span>{I18N.esg.phase1Quadrant3}</span>
                   </div>
 
-                  <DraggableThresholdHandle axis='x' posPct={thresholdXPct} />
-                  <DraggableThresholdHandle axis='y' posPct={thresholdYPct} />
+                  <DraggableThresholdHandle
+                    axis='x'
+                    posPct={thresholdXPct}
+                    disabled={readOnly}
+                  />
+                  <DraggableThresholdHandle
+                    axis='y'
+                    posPct={thresholdYPct}
+                    disabled={readOnly}
+                  />
 
-                  {showArrows && (
+                  {hasPrevYearData && showArrows && (
                     <svg
                       className={styles.arrowLayer}
                       viewBox='0 0 100 100'
@@ -697,6 +718,7 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
                         xPct={xPct}
                         yPct={yPct}
                         selected={selectedTopicId === topic.id}
+                        disabled={readOnly}
                         onSelect={() => onSelectTopic?.(topic.id)}
                       />
                     );

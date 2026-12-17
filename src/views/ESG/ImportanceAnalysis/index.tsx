@@ -31,9 +31,8 @@ interface ListRowItem {
   id: string;
   name: string;
   year: number;
-  submitCount: number | string;
+  submitCount: number;
   listingMarket: ListingMarketType;
-  evaluationMode: Phase1AnalysisProject['evaluationMode'];
   surveyPublished: boolean;
   rawProject: Phase1AnalysisProject;
 }
@@ -84,12 +83,8 @@ const ImportanceAnalysis: FC = () => {
         id: p.id,
         name: p.name,
         year: p.year,
-        submitCount:
-          p.evaluationMode === 'non_questionnaire'
-            ? '-'
-            : p.survey?.responses.length || 0,
+        submitCount: p.survey?.responses.length || 0,
         listingMarket: p.listingMarket,
-        evaluationMode: p.evaluationMode,
         surveyPublished: Boolean(p.survey?.published),
         rawProject: p,
       }));
@@ -115,17 +110,6 @@ const ImportanceAnalysis: FC = () => {
       ),
     },
     {
-      dataIndex: 'evaluationMode',
-      title: I18N.esg.phase1EvalModeLabel,
-      width: 140,
-      render: (_, record) =>
-        record.evaluationMode === 'non_questionnaire' ? (
-          <Tag color='cyan'>{I18N.esg.phase1ModeNonSurvey}</Tag>
-        ) : (
-          <Tag>{I18N.esg.phase1ModeSurvey}</Tag>
-        ),
-    },
-    {
       dataIndex: 'listingMarket',
       title: I18N.esg.phase1ListingMarketLabel,
       width: 230,
@@ -139,9 +123,21 @@ const ImportanceAnalysis: FC = () => {
       ellipsis: true,
     },
     {
+      dataIndex: 'surveyPublished',
+      title: I18N.esg.phase1ColSurveyStatus,
+      width: 120,
+      render: (_, record) =>
+        record.surveyPublished ? (
+          <Tag color='green'>{I18N.supplyChainCarbonManagement.published}</Tag>
+        ) : (
+          <Tag>{I18N.esg.phase1SurveyNotPublished}</Tag>
+        ),
+    },
+    {
       dataIndex: 'submitCount',
       title: I18N.questionnaire.questionnaireCollectionVolume,
       width: 160,
+      render: (val: number, record) => (record.surveyPublished ? val : '-'),
     },
     {
       dataIndex: '__operator__',
@@ -150,9 +146,6 @@ const ImportanceAnalysis: FC = () => {
       fixed: 'right',
       render: (_, record) => {
         const { id } = record;
-        const canViewResult =
-          record.evaluationMode === 'non_questionnaire' ||
-          record.surveyPublished;
         return (
           <div className={styles.operateColumn}>
             <Button
@@ -171,24 +164,22 @@ const ImportanceAnalysis: FC = () => {
             >
               {I18N.carbonFootprint3.details}
             </Button>
-            {canViewResult && (
-              <Button
-                type='link'
-                onClick={() =>
-                  history.push(
-                    resolveEsgRoute(
-                      `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
-                        ':id',
-                        String(id),
-                      )}?step=matrix`,
-                      location.pathname,
-                    ),
-                  )
-                }
-              >
-                {I18N.esg.phase1ViewResultBtn}
-              </Button>
-            )}
+            <Button
+              type='link'
+              onClick={() =>
+                history.push(
+                  resolveEsgRoute(
+                    `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
+                      ':id',
+                      String(id),
+                    )}?step=matrix`,
+                    location.pathname,
+                  ),
+                )
+              }
+            >
+              {I18N.esg.phase1ViewResultBtn}
+            </Button>
             <Button
               type='link'
               onClick={() => {

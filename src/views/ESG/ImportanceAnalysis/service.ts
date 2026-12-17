@@ -3,7 +3,7 @@ import { request } from '@/api/request';
 export const getImportanceAnalysisList = (params: {
   pageNum: number;
   pageSize: number;
-  [P: string]: any;
+  [P: string]: unknown;
 }) =>
   request<{ rows: Record<string, any>[]; total: number }>({
     url: '/esg/survey/list',

@@ -151,6 +151,38 @@ export const CleaningRulesModal: FC<CleaningRulesModalProps> = ({
         <div className={styles.ruleItem}>
           <div className={styles.ruleMain}>
             <div className={styles.ruleTitle}>
+              {I18N.esg.phase1RuleMaxIpTitle}
+            </div>
+            <div className={styles.ruleControl}>
+              <span>{I18N.esg.phase1RuleMaxIpPrefix}</span>
+              <InputNumber
+                size='small'
+                min={1}
+                max={100}
+                disabled={!draft.maxIpSubmitsEnabled}
+                value={draft.maxIpSubmits ?? 3}
+                style={{ width: 80 }}
+                onChange={val =>
+                  setDraft(prev => ({
+                    ...prev,
+                    maxIpSubmits: Number(val || 3),
+                  }))
+                }
+              />
+              <span>{I18N.esg.phase1RuleMaxIpSuffix}</span>
+            </div>
+          </div>
+          <Switch
+            checked={Boolean(draft.maxIpSubmitsEnabled)}
+            onChange={checked =>
+              setDraft(prev => ({ ...prev, maxIpSubmitsEnabled: checked }))
+            }
+          />
+        </div>
+
+        <div className={styles.ruleItem}>
+          <div className={styles.ruleMain}>
+            <div className={styles.ruleTitle}>
               {I18N.esg.phase1RuleMissingTitle}
             </div>
             <div className={styles.ruleControl}>

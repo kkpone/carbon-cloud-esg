@@ -17,6 +17,7 @@ export type TopicSourceTag =
   | 'sasb'
   | 'peer_high_freq'
   | 'interview_pain'
+  | 'prior_report'
   | 'custom';
 
 export type ImpactBoundaryType = 'own' | 'upstream' | 'downstream';
@@ -26,6 +27,8 @@ export type AiSuggestionAction = 'add' | 'upgrade' | 'downgrade' | 'keep';
 export type AiSuggestionStatus = 'pending' | 'accepted' | 'rejected';
 
 export type MatrixViewMode = 'quadrant' | 'nine_grid';
+
+export type MatrixVersionKey = 'final' | 'prior_year' | 'ai_suggested' | 'survey';
 
 export type DisclosureLevelType =
   | 'four_pillar_double'
@@ -102,6 +105,10 @@ export interface Phase1TopicItem {
   impactScore: number;
   initialFinancialScore: number;
   initialImpactScore: number;
+  aiScore?: { x: number; y: number };
+  surveyScore?: { x: number; y: number };
+  disclosureNote?: string;
+  disclosureOverride?: DisclosureLevelType;
   prevYear?: TopicPrevYearBaseline;
   aiSuggestion?: TopicAiSuggestion;
 }
@@ -158,6 +165,8 @@ export interface SurveyCleaningRules {
   exemptExecStraightLine: boolean;
   duplicateWindowEnabled: boolean;
   duplicateWindowMin: number;
+  maxIpSubmitsEnabled?: boolean;
+  maxIpSubmits?: number;
   missingRateEnabled: boolean;
   maxMissingRatePct: number;
   minRoleSampleEnabled: boolean;
@@ -191,6 +200,7 @@ export interface Phase1AnalysisProject {
   preResearchId?: string;
   preResearchName?: string;
   listingMarket: ListingMarketType;
+  industrySector?: string;
   evaluationMode: EvaluationModeType;
   nonSurveyStrategy: NonSurveyInitStrategy;
   scoreScale: 5 | 10;

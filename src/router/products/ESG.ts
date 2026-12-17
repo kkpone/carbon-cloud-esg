@@ -86,6 +86,7 @@ const esgSubRoutes: Routes[] = [
   },
   {
     path: RouteMaps.ESGImportanceAnalysis,
+    scope: 'cloud',
     component: lazy(() => import('@views/ESG/ImportanceAnalysis')),
     meta: {
       title: '重要性议题分析',
@@ -93,6 +94,7 @@ const esgSubRoutes: Routes[] = [
     children: [
       {
         path: RouteMaps.ESGImportanceAnalysisAdd,
+        scope: 'cloud',
         component: lazy(() => import('@views/ESG/ImportanceAnalysisInfo')),
         meta: {
           title: '新增重要性议题分析',
@@ -100,6 +102,7 @@ const esgSubRoutes: Routes[] = [
       },
       {
         path: RouteMaps.ESGImportanceAnalysisWorkbench,
+        scope: 'cloud',
         component: lazy(
           () =>
             import('@views/ESG/ImportanceAnalysis/components/Phase1Workbench'),
@@ -110,6 +113,7 @@ const esgSubRoutes: Routes[] = [
       },
       {
         path: RouteMaps.ESGImportanceAnalysisInfo,
+        scope: 'cloud',
         component: lazy(() => import('@views/ESG/ImportanceAnalysisInfo')),
         meta: {
           title: '重要性议题分析详情',
@@ -118,6 +122,7 @@ const esgSubRoutes: Routes[] = [
       {
         path: RouteMaps.ESGImportanceAnalysisFill,
         id: 'ESGImportanceAnalysisFill',
+        scope: 'cloud',
         component: lazy(() => import('@views/ESG/ImportanceAnalysisFill')),
         meta: {
           title: '重要性议题分析填写',
@@ -125,6 +130,7 @@ const esgSubRoutes: Routes[] = [
       },
       {
         path: RouteMaps.ESGImportanceAnalysisResult,
+        scope: 'cloud',
         component: lazy(() => import('@views/ESG/ImportanceAnalysisResult')),
         meta: {
           title: '重要性议题分析结果',

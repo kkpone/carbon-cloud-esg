@@ -1,3 +1,5 @@
+import I18N from '@src/lang/I18N';
+
 import {
   ImpactBoundaryType,
   ListingMarketType,
@@ -10,26 +12,27 @@ export interface SasbSectorOption {
   label: string;
 }
 
-export const SASB_SECTORS: SasbSectorOption[] = [
-  { id: 'tech_comm', label: '科技与通信' },
-  { id: 'resource_mfg', label: '资源转型与高端制造' },
-  { id: 'renewable', label: '可再生能源与替代能源' },
-  { id: 'transport', label: '交通运输与汽车' },
-  { id: 'extractives', label: '采掘与矿产加工' },
-  { id: 'consumer', label: '消费品' },
-  { id: 'food_bev', label: '食品与饮料' },
-  { id: 'healthcare', label: '医疗健康' },
-  { id: 'financials', label: '金融' },
-  { id: 'infrastructure', label: '基础设施与公用事业' },
-  { id: 'services', label: '服务业' },
+export const getSasbSectorOptions = (): SasbSectorOption[] => [
+  { id: 'tech_comm', label: I18N.esg.phase1SectorTechComm },
+  { id: 'resource_mfg', label: I18N.esg.phase1SectorResourceMfg },
+  { id: 'renewable', label: I18N.esg.phase1SectorRenewable },
+  { id: 'transport', label: I18N.esg.phase1SectorTransport },
+  { id: 'extractives', label: I18N.esg.phase1SectorExtractives },
+  { id: 'consumer', label: I18N.esg.phase1SectorConsumer },
+  { id: 'food_bev', label: I18N.esg.phase1SectorFoodBev },
+  { id: 'healthcare', label: I18N.esg.phase1SectorHealthcare },
+  { id: 'financials', label: I18N.esg.phase1SectorFinancials },
+  { id: 'infrastructure', label: I18N.esg.phase1SectorInfrastructure },
+  { id: 'services', label: I18N.esg.phase1SectorServices },
 ];
 
 export const SOURCE_TAG_PRIORITY: Record<TopicSourceTag, number> = {
   exchange_mandatory: 1,
-  interview_pain: 2,
+  prior_report: 2,
   sasb: 3,
   peer_high_freq: 4,
-  custom: 5,
+  interview_pain: 5,
+  custom: 6,
 };
 
 export const sortSourceTags = (tags: TopicSourceTag[]): TopicSourceTag[] =>

@@ -1,6 +1,6 @@
 import { EditOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { App, Button, Empty, Space, Steps, Tag } from 'antd';
+import { App, Button, Empty, Space, Tabs, Tag } from 'antd';
 import { FC, useEffect, useMemo, useState } from 'react';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
 
@@ -19,7 +19,7 @@ import {
 import { ListingMarketType, Phase1AnalysisProject } from '../../phase1/types';
 import { resolveEsgRoute } from '../../../routeUtils';
 
-type DetailStep = 'topics' | 'survey';
+type WorkbenchTab = 'topics' | 'survey' | 'matrix';
 
 const getListingMarketLabel = (market: ListingMarketType): string => {
   const map: Record<ListingMarketType, string> = {
@@ -39,22 +39,19 @@ export const Phase1Workbench: FC = () => {
   const history = useHistory();
   const location = useLocation();
   const [project, setProject] = useState<Phase1AnalysisProject | null>(null);
-  const [detailStep, setDetailStep] = useState<DetailStep>('topics');
-
-  const isResultView = useMemo(
-    () => new URLSearchParams(location.search).get('step') === 'matrix',
-    [location.search],
-  );
+  const [activeTab, setActiveTab] = useState<WorkbenchTab>('topics');
 
   useEffect(() => {
     if (!id) return;
     const found = getLocalPhase1ProjectById(id);
     setProject(found || null);
     const stepParam = new URLSearchParams(location.search).get('step');
-    if (stepParam === 'survey' && found?.evaluationMode === 'questionnaire') {
-      setDetailStep('survey');
+    if (stepParam === 'matrix') {
+      setActiveTab('matrix');
+    } else if (stepParam === 'survey') {
+      setActiveTab('survey');
     } else {
-      setDetailStep('topics');
+      setActiveTab('topics');
     }
   }, [id, location.search]);
 
@@ -63,11 +60,18 @@ export const Phase1Workbench: FC = () => {
     setProject(saved);
   };
 
-  const isSurveyLocked = Boolean(
-    project &&
-      project.evaluationMode === 'questionnaire' &&
-      project.survey?.published,
-  );
+  const isSurveyLocked = Boolean(project?.survey?.published);
+
+  const switchTab = (nextTab: WorkbenchTab) => {
+    setActiveTab(nextTab);
+    if (!project) return;
+    const base = RouteMaps.ESGImportanceAnalysisWorkbench.replace(
+      ':id',
+      project.id,
+    );
+    const query = nextTab === 'topics' ? '' : `?step=${nextTab}`;
+    history.replace(resolveEsgRoute(`${base}${query}`, location.pathname));
+  };
 
   const handleUnlockPublishedSurvey = () => {
     if (!project || !project.survey) return;
@@ -100,35 +104,14 @@ export const Phase1Workbench: FC = () => {
     );
   };
 
-  const handleOpenResult = () => {
-    if (!project) return;
-    if (
-      project.evaluationMode === 'questionnaire' &&
-      !project.survey?.published
-    ) {
-      Toast('warn', I18N.esg.phase1PublishBeforeResultTip);
-      return;
-    }
-    history.push(
-      resolveEsgRoute(
-        `${RouteMaps.ESGImportanceAnalysisWorkbench.replace(
-          ':id',
-          project.id,
-        )}?step=matrix`,
-        location.pathname,
-      ),
-    );
-  };
-
-  const detailSteps = useMemo<{ key: DetailStep; title: string }[]>(() => {
-    if (!project || project.evaluationMode !== 'questionnaire') {
-      return [];
-    }
-    return [
-      { key: 'topics', title: I18N.esg.phase1Step1Topics },
-      { key: 'survey', title: I18N.esg.phase1Step2Survey },
-    ];
-  }, [project]);
+  const tabItems = useMemo(
+    () => [
+      { key: 'topics', label: I18N.esg.phase1TabTopicMgmt },
+      { key: 'survey', label: I18N.esg.phase1TabSurveyMgmt },
+      { key: 'matrix', label: I18N.esg.phase1TabMatrixMgmt },
+    ],
+    [],
+  );
 
   if (!project) {
     return (
@@ -141,10 +124,62 @@ export const Phase1Workbench: FC = () => {
     );
   }
 
-  const currentIdx = Math.max(
-    0,
-    detailSteps.findIndex(item => item.key === detailStep),
-  );
+  const renderBodyContent = () => {
+    if (activeTab === 'matrix') {
+      return <MatrixResultStep project={project} onChange={persist} />;
+    }
+    if (activeTab === 'survey') {
+      return (
+        <SurveyConfigStep
+          project={project}
+          readOnly={isSurveyLocked}
+          onChange={persist}
+        />
+      );
+    }
+    return (
+      <CandidateTopicPool
+        project={project}
+        readOnly={isSurveyLocked}
+        onChange={persist}
+      />
+    );
+  };
+
+  const renderFooterButtons = () => {
+    if (activeTab === 'matrix') {
+      return (
+        <Button onClick={handleBackToList}>
+          {I18N.carbonFootprint.return}
+        </Button>
+      );
+    }
+    if (activeTab === 'topics') {
+      return (
+        <>
+          <Button onClick={handleBackToList}>
+            {I18N.carbonFootprint.return}
+          </Button>
+          <Button onClick={() => switchTab('survey')}>
+            {I18N.esg.phase1SurveyOptionalBtn}
+          </Button>
+          <Button type='primary' onClick={() => switchTab('matrix')}>
+            {I18N.esg.phase1TabMatrixMgmt}
+          </Button>
+        </>
+      );
+    }
+    return (
+      <>
+        <Button onClick={() => switchTab('topics')}>
+          {I18N.esg.phase1TabTopicMgmt}
+        </Button>
+        <Button type='primary' onClick={() => switchTab('matrix')}>
+          {I18N.esg.phase1TabMatrixMgmt}
+        </Button>
+      </>
+    );
+  };
 
   return (
     <div className={styles.page}>
@@ -163,18 +198,7 @@ export const Phase1Workbench: FC = () => {
           <Tag color='geekblue'>
             {getListingMarketLabel(project.listingMarket)}
           </Tag>
-          <Tag
-            color={
-              project.evaluationMode === 'non_questionnaire'
-                ? 'cyan'
-                : undefined
-            }
-          >
-            {project.evaluationMode === 'non_questionnaire'
-              ? I18N.esg.phase1ModeNonSurvey
-              : I18N.esg.phase1ModeSurvey}
-          </Tag>
-          {!isResultView && isSurveyLocked && (
+          {isSurveyLocked && (
             <>
               <Tag color='green'>
                 {I18N.supplyChainCarbonManagement.published}
@@ -191,78 +215,17 @@ export const Phase1Workbench: FC = () => {
         </Space>
       </div>
 
-      {!isResultView && detailSteps.length > 0 && (
-        <div className={styles.stepsBar}>
-          <Steps
-            size='small'
-            current={currentIdx}
-            className={styles.stepsInner}
-            items={detailSteps.map(item => ({ title: item.title }))}
-            onChange={idx => {
-              const target = detailSteps[idx];
-              if (target) setDetailStep(target.key);
-            }}
-          />
-        </div>
-      )}
-
-      <div className={styles.body}>
-        {isResultView ? (
-          <MatrixResultStep project={project} onChange={persist} />
-        ) : detailStep === 'survey' &&
-          project.evaluationMode === 'questionnaire' ? (
-          <SurveyConfigStep
-            project={project}
-            readOnly={isSurveyLocked}
-            onChange={persist}
-          />
-        ) : (
-          <CandidateTopicPool
-            project={project}
-            readOnly={isSurveyLocked}
-            onChange={persist}
-          />
-        )}
+      <div className={styles.tabsBar}>
+        <Tabs
+          activeKey={activeTab}
+          items={tabItems}
+          className={styles.workbenchTabs}
+          onChange={key => switchTab(key as WorkbenchTab)}
+        />
       </div>
 
-      <div className={styles.footer}>
-        {isResultView ? (
-          <Button onClick={handleBackToList}>
-            {I18N.carbonFootprint.return}
-          </Button>
-        ) : project.evaluationMode === 'questionnaire' &&
-          detailStep === 'topics' ? (
-          <>
-            <Button onClick={handleBackToList}>
-              {I18N.carbonFootprint.return}
-            </Button>
-            <Button type='primary' onClick={() => setDetailStep('survey')}>
-              {I18N.esg.phase1NextToSurveyBtn}
-            </Button>
-          </>
-        ) : project.evaluationMode === 'questionnaire' &&
-          detailStep === 'survey' ? (
-          <>
-            <Button onClick={() => setDetailStep('topics')}>
-              {I18N.esg.phase1PrevStepBtn}
-            </Button>
-            {isSurveyLocked && (
-              <Button type='primary' onClick={handleOpenResult}>
-                {I18N.esg.phase1ViewResultBtn}
-              </Button>
-            )}
-          </>
-        ) : (
-          <>
-            <Button onClick={handleBackToList}>
-              {I18N.carbonFootprint.return}
-            </Button>
-            <Button type='primary' onClick={handleOpenResult}>
-              {I18N.esg.phase1ViewResultBtn}
-            </Button>
-          </>
-        )}
-      </div>
+      <div className={styles.body}>{renderBodyContent()}</div>
+      <div className={styles.footer}>{renderFooterButtons()}</div>
     </div>
   );
 };

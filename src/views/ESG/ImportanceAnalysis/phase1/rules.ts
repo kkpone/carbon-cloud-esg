@@ -103,11 +103,19 @@ export const resolveQuadrantIndex = (
 export const resolveDisclosureLevel = (
   topic: Pick<
     Phase1TopicItem,
-    'financialScore' | 'impactScore' | 'isStatutoryBase' | 'code' | 'name'
+    | 'financialScore'
+    | 'impactScore'
+    | 'isStatutoryBase'
+    | 'code'
+    | 'name'
+    | 'disclosureOverride'
   >,
   market: ListingMarketType,
   thresholds: MatrixThresholds,
 ): DisclosureLevelType => {
+  if (topic.disclosureOverride) {
+    return topic.disclosureOverride;
+  }
   const quadrant = resolveQuadrantIndex(
     topic.financialScore,
     topic.impactScore,
@@ -117,8 +125,8 @@ export const resolveDisclosureLevel = (
   if (market === 'hkex') {
     const isClimateOrGov =
       topic.code.includes('CLIMATE') ||
-      topic.name.includes('气候') ||
-      topic.name.includes('治理');
+      topic.code.includes('GOV') ||
+      topic.code === 'MAT-HK-A4-CLIMATE';
     if (isClimateOrGov) {
       return 'hkex_mandatory_climate';
     }
