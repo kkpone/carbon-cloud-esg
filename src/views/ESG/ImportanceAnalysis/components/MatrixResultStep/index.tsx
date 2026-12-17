@@ -5,7 +5,6 @@ import {
   DownloadOutlined,
   FileTextOutlined,
   HistoryOutlined,
-  ImportOutlined,
   ThunderboltOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -713,15 +712,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             />
           </div>
           <Space size={8}>
-            {hasSurveyData && activeVersion === 'final' && (
-              <Button
-                size='small'
-                icon={<ImportOutlined />}
-                onClick={() => handleAdoptVersionIntoFinal('survey')}
-              >
-                {I18N.esg.phase1ImportSurveyScoresBtn}
-              </Button>
-            )}
             {isReadOnlyVersion && !isCurrentVersionEmpty && (
               <Button
                 size='small'

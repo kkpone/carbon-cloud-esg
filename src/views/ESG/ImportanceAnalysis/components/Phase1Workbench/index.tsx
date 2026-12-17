@@ -16,6 +16,7 @@ import {
   getLocalPhase1ProjectById,
   saveLocalPhase1Project,
 } from '../../phase1/mockService';
+import { getSasbIndustryLabel } from '../../phase1/topicCatalog';
 import { ListingMarketType, Phase1AnalysisProject } from '../../phase1/types';
 import { resolveEsgRoute } from '../../../routeUtils';
 
@@ -99,6 +100,9 @@ export const Phase1Workbench: FC = () => {
     return I18N.esg.phase1TabTopicMgmt;
   };
   const currentModuleTitle = getCurrentModuleTitle();
+  const industryLabel = project
+    ? getSasbIndustryLabel(project.industrySector, project.industrySubSector)
+    : '-';
 
   if (!project) {
     return (
@@ -156,6 +160,7 @@ export const Phase1Workbench: FC = () => {
           <Tag color='geekblue'>
             {getListingMarketLabel(project.listingMarket)}
           </Tag>
+          {industryLabel !== '-' && <Tag>{industryLabel}</Tag>}
           {isSurveyLocked && (
             <>
               <Tag color='green'>

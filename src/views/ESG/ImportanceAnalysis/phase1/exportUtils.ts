@@ -8,7 +8,19 @@ import {
   resolveDisclosureLevel,
   resolveQuadrantIndex,
 } from './rules';
+import { getSasbIndustryLabel } from './topicCatalog';
 import { Phase1AnalysisProject } from './types';
+
+const getListingMarketExportLabel = (
+  market: Phase1AnalysisProject['listingMarket'],
+): string => {
+  if (market === 'hkex') return I18N.esg.phase1MarketHkex;
+  if (market === 'a_plus_h') return I18N.esg.phase1MarketAPlusH;
+  if (market === 'us_stock') return I18N.esg.phase1MarketUs;
+  if (market === 'eu_market') return I18N.esg.phase1MarketEu;
+  if (market === 'non_listed') return I18N.esg.phase1MarketNonListed;
+  return I18N.esg.phase1MarketAShare;
+};
 
 const escapeXml = (value: string) =>
   String(value ?? '')
@@ -105,7 +117,9 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
       topic.financialScore.toFixed(2),
       topic.impactScore.toFixed(2),
       getQuadrantLabel(quadrant),
-      getDisclosureLabel(disclosure),
+      topic.disclosureNote
+        ? `${getDisclosureLabel(disclosure)}（${topic.disclosureNote}）`
+        : getDisclosureLabel(disclosure),
     ];
   });
 
@@ -167,8 +181,17 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
         [I18N.esg.analysisName, project.name],
         [I18N.cbam.corporateName, project.companyName],
         [I18N.questionnaire.collectYear, String(project.year)],
-        [I18N.esg.phase1ListingMarketLabel, project.listingMarket],
-        [I18N.esg.phase1EvalModeLabel, project.evaluationMode],
+        [
+          I18N.esg.phase1ListingMarketLabel,
+          getListingMarketExportLabel(project.listingMarket),
+        ],
+        [
+          I18N.esg.phase1ColIndustry,
+          getSasbIndustryLabel(
+            project.industrySector,
+            project.industrySubSector,
+          ),
+        ],
         [
           I18N.esg.phase1ExportApprovedVersion,
           project.approvedVersion || I18N.esg.phase1ExportNotApproved,

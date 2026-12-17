@@ -15,6 +15,7 @@ import {
   deleteLocalPhase1Project,
   getLocalPhase1Projects,
 } from './phase1/mockService';
+import { getSasbIndustryLabel } from './phase1/topicCatalog';
 import { ListingMarketType, Phase1AnalysisProject } from './phase1/types';
 import { resolveEsgRoute } from '../routeUtils';
 
@@ -33,6 +34,7 @@ interface ListRowItem {
   year: number;
   submitCount: number;
   listingMarket: ListingMarketType;
+  industryLabel: string;
   surveyPublished: boolean;
   rawProject: Phase1AnalysisProject;
 }
@@ -85,6 +87,10 @@ const ImportanceAnalysis: FC = () => {
         year: p.year,
         submitCount: p.survey?.responses.length || 0,
         listingMarket: p.listingMarket,
+        industryLabel: getSasbIndustryLabel(
+          p.industrySector,
+          p.industrySubSector,
+        ),
         surveyPublished: Boolean(p.survey?.published),
         rawProject: p,
       }));
@@ -129,6 +135,12 @@ const ImportanceAnalysis: FC = () => {
       render: (_, record) => getListingMarketLabel(record.listingMarket),
     },
     {
+      dataIndex: 'industryLabel',
+      title: I18N.esg.phase1ColIndustry,
+      width: 220,
+      ellipsis: true,
+    },
+    {
       dataIndex: 'year',
       title: I18N.questionnaire.collectYear,
       width: 100,
@@ -154,7 +166,7 @@ const ImportanceAnalysis: FC = () => {
     {
       dataIndex: '__operator__',
       title: I18N.carbonFootprint.operation,
-      width: 420,
+      width: 340,
       fixed: 'right',
       render: (_, record) => {
         const { id } = record;
@@ -177,15 +189,6 @@ const ImportanceAnalysis: FC = () => {
               onClick={() => navigateToModule(String(id), 'matrix')}
             >
               {I18N.esg.phase1TabMatrixMgmt}
-            </Button>
-            <Button
-              type='link'
-              onClick={() => {
-                setEditingProject(record.rawProject);
-                setAddModalOpen(true);
-              }}
-            >
-              {I18N.carbonFootprint.edit}
             </Button>
             <Button
               type='link'
@@ -264,7 +267,7 @@ const ImportanceAnalysis: FC = () => {
         rowKey='id'
         columns={columns}
         dataSource={rows}
-        scroll={{ x: 1270 }}
+        scroll={{ x: 1410 }}
         pagination={{
           current: searchParams.pageNum,
           pageSize: searchParams.pageSize,

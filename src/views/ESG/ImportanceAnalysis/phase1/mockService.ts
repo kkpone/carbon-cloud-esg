@@ -20,7 +20,7 @@ import { sortSourceTags, TOPIC_CATALOG } from './topicCatalog';
 
 import { PEER_MATRIX_PROFILES, synthesizeMatrixFromPeers } from './peerMatrices';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v8';
+const STORAGE_KEY = 'esg_importance_phase1_projects_v9';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -645,6 +645,7 @@ export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
       '通过利益相关方调研问卷开展2026年度重要性议题识别与评估。',
     listingMarket: 'hkex',
     industrySector: 'renewable',
+    industrySubSector: 'solar',
     evaluationMode: 'questionnaire',
     nonSurveyStrategy: 'fresh_multi_source',
     scoreScale: 5,

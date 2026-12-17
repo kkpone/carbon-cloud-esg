@@ -159,6 +159,17 @@ export const getDefaultSubSector = (sectorId?: string): string => {
   return match?.children[0]?.value || 'industrial_machinery';
 };
 
+export const getSasbIndustryLabel = (
+  sectorId?: string,
+  subSectorId?: string,
+): string => {
+  const options = getSasbIndustryCascaderOptions();
+  const sector = options.find(opt => opt.value === sectorId);
+  if (!sector) return '-';
+  const sub = sector.children.find(child => child.value === subSectorId);
+  return sub ? `${sector.label} / ${sub.label}` : sector.label;
+};
+
 export const SOURCE_TAG_PRIORITY: Record<TopicSourceTag, number> = {
   exchange_mandatory: 1,
   prior_report: 2,
