@@ -168,23 +168,30 @@
   padding: 0;
 }
 
-.versionBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
+.currentSectionTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #04252b;
 }
 
-.versionBarLeft {
+.refScoreList {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  row-gap: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #495057;
+  white-space: nowrap;
+
+  em {
+    font-style: normal;
+    color: #868e96;
+  }
+}
+
+.refScoreAi {
+  color: #026961;
+  cursor: help;
 }
 
 .disclosureCell {
@@ -197,18 +204,6 @@
   font-size: 12px;
   color: #6c757d;
   line-height: 1.4;
-}
-
-.aiReasonCell {
-  display: flex;
-  flex-direction: column;
-  row-gap: 4px;
-}
-
-.aiReasonText {
-  font-size: 12px;
-  color: #343a40;
-  line-height: 1.45;
 }
 
 .adjustModalBody {

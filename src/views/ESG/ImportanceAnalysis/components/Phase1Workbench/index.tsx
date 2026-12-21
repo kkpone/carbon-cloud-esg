@@ -156,14 +156,16 @@ export const Phase1Workbench: FC = () => {
           <div className={styles.split} />
           <div className={styles.moduleTitle}>{currentModuleTitle}</div>
         </div>
-        <Space>
-          <Tag color='geekblue'>
+        <Space className={styles.headerRight} size={8}>
+          <Tag color='geekblue' className={styles.metaTag}>
             {getListingMarketLabel(project.listingMarket)}
           </Tag>
-          {industryLabel !== '-' && <Tag>{industryLabel}</Tag>}
+          {industryLabel !== '-' && (
+            <Tag className={styles.metaTag}>{industryLabel}</Tag>
+          )}
           {isSurveyLocked && (
             <>
-              <Tag color='green'>
+              <Tag color='green' className={styles.metaTag}>
                 {I18N.supplyChainCarbonManagement.published}
               </Tag>
               <Button

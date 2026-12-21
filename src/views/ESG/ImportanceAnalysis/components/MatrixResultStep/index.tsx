@@ -10,14 +10,11 @@ import {
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
-  Alert,
   Button,
   Checkbox,
-  Empty,
   Input,
   InputNumber,
   Modal,
-  Segmented,
   Select,
   Space,
   Table,
@@ -33,6 +30,10 @@ import { FC, useMemo, useState } from 'react';
 import { Toast } from '@/utils';
 
 import styles from './index.module.less';
+import {
+  getAiReasonSummary,
+  ReferenceMatrixStrip,
+} from './components/ReferenceMatrixStrip';
 import { AuditLogDrawer } from '../AuditLogDrawer';
 import { MatrixCanvas } from '../MatrixCanvas';
 import { PeerMatrixModal } from '../PeerMatrixModal';
@@ -100,16 +101,6 @@ const getPillarLabel = (pillar: TopicPillar): string => {
   return I18N.esg.governance;
 };
 
-const getAiReasonSummary = (topic: Phase1TopicItem): string => {
-  if (topic.aiSuggestion?.reasons?.length) {
-    return topic.aiSuggestion.reasons.map(r => r.summary).join('；');
-  }
-  if (topic.isStatutoryBase) {
-    return I18N.esg.phase1AiDefaultReasonPolicy;
-  }
-  return I18N.esg.phase1AiDefaultReasonPeer;
-};
-
 const getDisclosureOptions = (
   market: Phase1AnalysisProject['listingMarket'],
 ): Array<{ value: DisclosureLevelType; label: string }> => {
@@ -139,7 +130,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   project,
   onChange,
 }) => {
-  const [activeVersion, setActiveVersion] = useState<MatrixVersionKey>('final');
   const [selectedTopicId, setSelectedTopicId] = useState<string | undefined>();
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false);
   const [peerModalOpen, setPeerModalOpen] = useState(false);
@@ -175,13 +165,30 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     [project.survey?.responses],
   );
 
-  const hasSurveyData = useMemo(
+  const priorTopics = useMemo<Phase1TopicItem[]>(
     () =>
-      validSurveyCount > 0 && enabledTopics.some(t => Boolean(t.surveyScore)),
-    [validSurveyCount, enabledTopics],
+      project.topics
+        .filter(t => Boolean(t.prevYear))
+        .map(t => ({
+          ...t,
+          financialScore: t.prevYear!.x,
+          impactScore: t.prevYear!.y,
+        })),
+    [project.topics],
   );
 
-  const aiTopics = useMemo(() => {
+  const surveyTopics = useMemo<Phase1TopicItem[]>(() => {
+    if (validSurveyCount === 0) return [];
+    return project.topics
+      .filter(t => Boolean(t.surveyScore))
+      .map(t => ({
+        ...t,
+        financialScore: t.surveyScore!.x,
+        impactScore: t.surveyScore!.y,
+      }));
+  }, [project.topics, validSurveyCount]);
+
+  const aiTopics = useMemo<Phase1TopicItem[]>(() => {
     const synthesized = synthesizeMatrixFromPeers(
       project.topics,
       PEER_MATRIX_PROFILES,
@@ -194,34 +201,14 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     }));
   }, [project.topics, project.scoreScale]);
 
-  const versionTopics = useMemo<Phase1TopicItem[]>(() => {
-    if (activeVersion === 'final') return project.topics;
-    if (activeVersion === 'prior_year') {
-      return project.topics
-        .filter(t => Boolean(t.prevYear))
-        .map(t => ({
-          ...t,
-          financialScore: t.prevYear!.x,
-          impactScore: t.prevYear!.y,
-        }));
-    }
-    if (activeVersion === 'ai_suggested') {
-      return aiTopics;
-    }
-    return project.topics
-      .filter(t => Boolean(t.surveyScore))
-      .map(t => ({
-        ...t,
-        financialScore: t.surveyScore!.x,
-        impactScore: t.surveyScore!.y,
-      }));
-  }, [activeVersion, project.topics, aiTopics]);
+  const aiScoreMap = useMemo(
+    () => new Map(aiTopics.map(t => [t.id, { x: t.financialScore, y: t.impactScore }])),
+    [aiTopics],
+  );
 
-  const isReadOnlyVersion = activeVersion !== 'final';
-
-  const activeEnabledTopics = useMemo(
-    () => versionTopics.filter(t => t.enabled),
-    [versionTopics],
+  const selectedTopicName = useMemo(
+    () => enabledTopics.find(t => t.id === selectedTopicId)?.name,
+    [enabledTopics, selectedTopicId],
   );
 
   const groupedTopics = useMemo(
@@ -229,9 +216,9 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       PILLAR_ORDER.map(pillar => ({
         pillar,
         label: getPillarLabel(pillar),
-        items: activeEnabledTopics.filter(t => t.pillar === pillar),
+        items: enabledTopics.filter(t => t.pillar === pillar),
       })).filter(group => group.items.length > 0),
-    [activeEnabledTopics],
+    [enabledTopics],
   );
 
   const presetReasonTags = useMemo(
@@ -381,14 +368,14 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       };
       nextProject.processStatement = buildAutoProcessStatement(nextProject);
       onChange(nextProject);
-      setActiveVersion('ai_suggested');
       setGeneratingFromDocs(false);
       Toast('success', I18N.esg.phase1PeerAiSynthesizedTip);
     }, 350);
   };
 
-  const handleAdoptVersionIntoFinal = (version: MatrixVersionKey) => {
-    if (version === 'final') return;
+  const handleAdoptVersionIntoFinal = (
+    version: Exclude<MatrixVersionKey, 'final'>,
+  ) => {
     const scoreMap = new Map<string, { x: number; y: number }>();
     if (version === 'prior_year') {
       project.topics.forEach(t => {
@@ -432,7 +419,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     };
     nextProject.processStatement = buildAutoProcessStatement(nextProject);
     onChange(nextProject);
-    setActiveVersion('final');
 
     const verLabelMap: Record<Exclude<MatrixVersionKey, 'final'>, string> = {
       prior_year: I18N.esg.phase1MatrixVerPriorShort,
@@ -479,6 +465,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       title: I18N.esg.topicName,
       dataIndex: 'name',
       width: 170,
+      fixed: 'left',
       render: (_, record) => (
         <div
           className={styles.topicCell}
@@ -490,77 +477,101 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       ),
     },
     {
+      title: I18N.esg.phase1ColRefScores,
+      key: 'refScores',
+      width: 145,
+      render: (_, record) => {
+        const aiPt = aiScoreMap.get(record.id);
+        return (
+          <div className={styles.refScoreList}>
+            <span>
+              <em>{I18N.esg.phase1RefLabelPrior}:</em>{' '}
+              {record.prevYear
+                ? `${record.prevYear.x.toFixed(1)}/${record.prevYear.y.toFixed(1)}`
+                : '-'}
+            </span>
+            <span>
+              <em>{I18N.esg.phase1RefLabelSurvey}:</em>{' '}
+              {record.surveyScore && validSurveyCount > 0
+                ? `${record.surveyScore.x.toFixed(1)}/${record.surveyScore.y.toFixed(1)}`
+                : '-'}
+            </span>
+            <Tooltip title={getAiReasonSummary(record)}>
+              <span className={styles.refScoreAi}>
+                <em>{I18N.esg.phase1RefLabelAi}:</em>{' '}
+                {aiPt ? `${aiPt.x.toFixed(1)}/${aiPt.y.toFixed(1)}` : '-'}
+              </span>
+            </Tooltip>
+          </div>
+        );
+      },
+    },
+    {
       title: xLabel,
       dataIndex: 'financialScore',
-      width: 90,
-      render: (val: number, record) =>
-        isReadOnlyVersion ? (
-          <span>{val.toFixed(2)}</span>
-        ) : (
-          <InputNumber
-            size='small'
-            min={0.2}
-            max={project.scoreScale}
-            step={0.1}
-            value={val}
-            style={{ width: 72 }}
-            onBlur={e => {
-              const parsed = Number(e.target.value);
-              if (!Number.isNaN(parsed) && parsed !== val) {
-                openAdjustmentDialog({
-                  topic: record,
-                  nextX: Number(
-                    Math.min(project.scoreScale, Math.max(0.2, parsed)).toFixed(
-                      2,
-                    ),
+      width: 86,
+      render: (val: number, record) => (
+        <InputNumber
+          size='small'
+          min={0.2}
+          max={project.scoreScale}
+          step={0.1}
+          value={val}
+          style={{ width: 70 }}
+          onBlur={e => {
+            const parsed = Number(e.target.value);
+            if (!Number.isNaN(parsed) && parsed !== val) {
+              openAdjustmentDialog({
+                topic: record,
+                nextX: Number(
+                  Math.min(project.scoreScale, Math.max(0.2, parsed)).toFixed(
+                    2,
                   ),
-                  nextY: record.impactScore,
-                  triggerType: 'table_edit',
-                  defaultReasonText: '',
-                });
-              }
-            }}
-          />
-        ),
+                ),
+                nextY: record.impactScore,
+                triggerType: 'table_edit',
+                defaultReasonText: '',
+              });
+            }
+          }}
+        />
+      ),
     },
     {
       title: yLabel,
       dataIndex: 'impactScore',
-      width: 90,
-      render: (val: number, record) =>
-        isReadOnlyVersion ? (
-          <span>{val.toFixed(2)}</span>
-        ) : (
-          <InputNumber
-            size='small'
-            min={0.2}
-            max={project.scoreScale}
-            step={0.1}
-            value={val}
-            style={{ width: 72 }}
-            onBlur={e => {
-              const parsed = Number(e.target.value);
-              if (!Number.isNaN(parsed) && parsed !== val) {
-                openAdjustmentDialog({
-                  topic: record,
-                  nextX: record.financialScore,
-                  nextY: Number(
-                    Math.min(project.scoreScale, Math.max(0.2, parsed)).toFixed(
-                      2,
-                    ),
+      width: 86,
+      render: (val: number, record) => (
+        <InputNumber
+          size='small'
+          min={0.2}
+          max={project.scoreScale}
+          step={0.1}
+          value={val}
+          style={{ width: 70 }}
+          onBlur={e => {
+            const parsed = Number(e.target.value);
+            if (!Number.isNaN(parsed) && parsed !== val) {
+              openAdjustmentDialog({
+                topic: record,
+                nextX: record.financialScore,
+                nextY: Number(
+                  Math.min(project.scoreScale, Math.max(0.2, parsed)).toFixed(
+                    2,
                   ),
-                  triggerType: 'table_edit',
-                  defaultReasonText: '',
-                });
-              }
-            }}
-          />
-        ),
+                ),
+                triggerType: 'table_edit',
+                defaultReasonText: '',
+              });
+            }
+          }}
+        />
+      ),
     },
     {
       title: I18N.esg.phase1ColDisclosure,
       key: 'disclosure',
-      width: 175,
+      width: 170,
       render: (_, record) => {
         const level = resolveDisclosureLevel(
           record,
@@ -571,20 +582,16 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           <div className={styles.disclosureCell}>
             <Tag
               color={getDisclosureTagColor(level)}
-              style={{
-                cursor: isReadOnlyVersion ? 'default' : 'pointer',
-                marginInlineEnd: 0,
-              }}
-              onClick={() => {
-                if (isReadOnlyVersion) return;
+              style={{ cursor: 'pointer', marginInlineEnd: 0 }}
+              onClick={() =>
                 openAdjustmentDialog({
                   topic: record,
                   nextX: record.financialScore,
                   nextY: record.impactScore,
                   triggerType: 'table_edit',
                   defaultReasonText: '',
-                });
-              }}
+                })
+              }
             >
               {getDisclosureLabel(level)}
             </Tag>
@@ -597,133 +604,60 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         );
       },
     },
-    ...(activeVersion === 'ai_suggested'
-      ? ([
-          {
-            title: I18N.esg.phase1AiReasonColTitle,
-            key: 'aiReason',
-            width: 220,
-            render: (_, record) => (
-              <div className={styles.aiReasonCell}>
-                {record.aiSuggestion && (
-                  <Tag
-                    color={ACTION_COLOR[record.aiSuggestion.action]}
-                    style={{ marginInlineEnd: 0, alignSelf: 'flex-start' }}
-                  >
-                    {getActionLabel(record.aiSuggestion.action)}
-                  </Tag>
-                )}
-                <span className={styles.aiReasonText}>
-                  {getAiReasonSummary(record)}
-                </span>
-              </div>
-            ),
-          },
-        ] as ColumnsType<Phase1TopicItem>)
-      : []),
-    ...(activeVersion === 'final'
-      ? ([
-          {
-            title: I18N.esg.phase1ColAiSuggestion,
-            key: 'aiSuggestion',
-            width: 132,
-            render: (_, record) => {
-              const sug = record.aiSuggestion;
-              if (!sug) return '-';
-              const tipText = sug.reasons.map(r => r.summary).join('；');
-              if (sug.status !== 'pending') {
-                return (
-                  <Tag color={sug.status === 'accepted' ? 'green' : 'default'}>
-                    {sug.status === 'accepted'
-                      ? I18N.esg.phase1SuggestionAccepted
-                      : I18N.esg.phase1SuggestionRejected}
-                  </Tag>
-                );
+    {
+      title: I18N.esg.phase1ColAiSuggestion,
+      key: 'aiSuggestion',
+      width: 132,
+      render: (_, record) => {
+        const sug = record.aiSuggestion;
+        if (!sug) return '-';
+        const tipText = sug.reasons.map(r => r.summary).join('；');
+        if (sug.status !== 'pending') {
+          return (
+            <Tag color={sug.status === 'accepted' ? 'green' : 'default'}>
+              {sug.status === 'accepted'
+                ? I18N.esg.phase1SuggestionAccepted
+                : I18N.esg.phase1SuggestionRejected}
+            </Tag>
+          );
+        }
+        return (
+          <Space size={4}>
+            <Tooltip title={tipText}>
+              <Tag color={ACTION_COLOR[sug.action]}>
+                {getActionLabel(sug.action)}
+              </Tag>
+            </Tooltip>
+            <Button
+              size='small'
+              type='text'
+              icon={<CheckOutlined />}
+              onClick={() =>
+                openAdjustmentDialog({
+                  topic: record,
+                  nextX: sug.suggestedX,
+                  nextY: sug.suggestedY,
+                  triggerType: 'ai_accept',
+                  defaultReasonText: tipText,
+                  acceptAiSuggestion: true,
+                })
               }
-              return (
-                <Space size={4}>
-                  <Tooltip title={tipText}>
-                    <Tag color={ACTION_COLOR[sug.action]}>
-                      {getActionLabel(sug.action)}
-                    </Tag>
-                  </Tooltip>
-                  <Button
-                    size='small'
-                    type='text'
-                    icon={<CheckOutlined />}
-                    onClick={() =>
-                      openAdjustmentDialog({
-                        topic: record,
-                        nextX: sug.suggestedX,
-                        nextY: sug.suggestedY,
-                        triggerType: 'ai_accept',
-                        defaultReasonText: tipText,
-                        acceptAiSuggestion: true,
-                      })
-                    }
-                  />
-                  <Button
-                    size='small'
-                    type='text'
-                    icon={<CloseOutlined />}
-                    onClick={() => handleRejectSuggestion(record)}
-                  />
-                </Space>
-              );
-            },
-          },
-        ] as ColumnsType<Phase1TopicItem>)
-      : []),
+            />
+            <Button
+              size='small'
+              type='text'
+              icon={<CloseOutlined />}
+              onClick={() => handleRejectSuggestion(record)}
+            />
+          </Space>
+        );
+      },
+    },
   ];
-
-  const isCurrentVersionEmpty =
-    (activeVersion === 'prior_year' && !hasPriorData) ||
-    (activeVersion === 'survey' && !hasSurveyData);
 
   return (
     <div className={styles.wrapper}>
       <div className={styles.matrixSection}>
-        <div className={styles.versionBar}>
-          <div className={styles.versionBarLeft}>
-            <span className={styles.docLabel}>
-              {I18N.esg.phase1MatrixVersionLabel}
-            </span>
-            <Segmented
-              value={activeVersion}
-              options={[
-                {
-                  value: 'prior_year',
-                  label: `1. ${I18N.esg.phase1MatrixVerPriorShort}`,
-                },
-                {
-                  value: 'survey',
-                  label: `2. ${I18N.esg.phase1MatrixVerSurveyShort}（${validSurveyCount}）`,
-                },
-                {
-                  value: 'ai_suggested',
-                  label: `3. ${I18N.esg.phase1MatrixVerAiShort}`,
-                },
-                {
-                  value: 'final',
-                  label: `4. ${I18N.esg.phase1MatrixVerCurrent}`,
-                },
-              ]}
-              onChange={val => setActiveVersion(val as MatrixVersionKey)}
-            />
-          </div>
-          <Space size={8}>
-            {isReadOnlyVersion && !isCurrentVersionEmpty && (
-              <Button
-                size='small'
-                type='primary'
-                onClick={() => handleAdoptVersionIntoFinal(activeVersion)}
-              >
-                {I18N.esg.phase1AdoptVersionBtn}
-              </Button>
-            )}
-          </Space>
-        </div>
-
         <div className={styles.sourcePanel}>
           <div className={styles.sourceRow}>
             <div className={styles.docChips}>
@@ -807,27 +741,25 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           </div>
         </div>
 
-        {activeVersion === 'ai_suggested' && (
-          <Alert
-            type='info'
-            showIcon
-            message={I18N.esg.phase1AiReasonBannerTitle}
-            description={I18N.esg.phase1AiReasonBannerDesc}
-          />
-        )}
-
-        {isReadOnlyVersion &&
-          activeVersion !== 'ai_suggested' &&
-          !isCurrentVersionEmpty && (
-          <Alert
-            type='info'
-            showIcon
-            message={I18N.esg.phase1MatrixReadonlyHint}
-          />
-        )}
+        <ReferenceMatrixStrip
+          listingMarket={project.listingMarket}
+          thresholds={project.thresholds}
+          scoreScale={project.scoreScale}
+          priorTopics={priorTopics}
+          surveyTopics={surveyTopics}
+          aiTopics={aiTopics}
+          validSurveyCount={validSurveyCount}
+          selectedTopicId={selectedTopicId}
+          selectedTopicName={selectedTopicName}
+          onSelectTopic={setSelectedTopicId}
+          onAdoptVersion={handleAdoptVersionIntoFinal}
+        />
 
         <div className={styles.actionRow}>
-          <Space>
+          <Space wrap size={10}>
+            <span className={styles.currentSectionTitle}>
+              {I18N.esg.phase1CurrentMatrixSectionTitle}
+            </span>
             {project.approvedVersion && (
               <Tag icon={<CheckCircleOutlined />} color='success'>
                 {project.approvedVersion}
@@ -862,72 +794,61 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           </Space>
         </div>
 
-        {isCurrentVersionEmpty ? (
-          <Empty
-            description={
-              activeVersion === 'survey'
-                ? I18N.esg.phase1NoSurveyScoresTip
-                : I18N.esg.phase1NoPriorMatrixTip
-            }
-          />
-        ) : (
-          <div className={styles.splitGrid}>
-            <div className={styles.canvasCol}>
-              <MatrixCanvas
-                topics={versionTopics}
-                listingMarket={project.listingMarket}
-                thresholds={project.thresholds}
-                scoreScale={project.scoreScale}
-                selectedTopicId={selectedTopicId}
-                allowHistoryBaseline={activeVersion === 'final' && hasPriorData}
-                readOnly={isReadOnlyVersion}
-                onSelectTopic={setSelectedTopicId}
-                onDragTopicScore={(topicId, nextX, nextY) => {
-                  const target = project.topics.find(t => t.id === topicId);
-                  if (!target) return;
-                  openAdjustmentDialog({
-                    topic: target,
-                    nextX,
-                    nextY,
-                    triggerType: 'canvas_drag',
-                    defaultReasonText: '',
-                  });
-                }}
-                onChangeThresholds={handleChangeThresholds}
-              />
-            </div>
-            <div className={styles.tableCol}>
-              <div className={styles.pillarGroupList}>
-                {groupedTopics.map(group => (
-                  <div key={group.pillar} className={styles.pillarGroup}>
-                    <div
-                      className={classNames(styles.pillarHeader, {
-                        [styles.pillarHeaderE]: group.pillar === 'E',
-                        [styles.pillarHeaderS]: group.pillar === 'S',
-                        [styles.pillarHeaderG]: group.pillar === 'G',
-                      })}
-                    >
-                      <span>
-                        {group.pillar} · {group.label}（{group.items.length}）
-                      </span>
-                    </div>
-                    <Table
-                      rowKey='id'
-                      size='small'
-                      columns={topicColumns}
-                      dataSource={group.items}
-                      pagination={false}
-                      scroll={{ x: 540 }}
-                      rowClassName={record =>
-                        record.id === selectedTopicId ? styles.selectedRow : ''
-                      }
-                    />
+        <div className={styles.splitGrid}>
+          <div className={styles.canvasCol}>
+            <MatrixCanvas
+              topics={project.topics}
+              listingMarket={project.listingMarket}
+              thresholds={project.thresholds}
+              scoreScale={project.scoreScale}
+              selectedTopicId={selectedTopicId}
+              allowHistoryBaseline={hasPriorData}
+              onSelectTopic={setSelectedTopicId}
+              onDragTopicScore={(topicId, nextX, nextY) => {
+                const target = project.topics.find(t => t.id === topicId);
+                if (!target) return;
+                openAdjustmentDialog({
+                  topic: target,
+                  nextX,
+                  nextY,
+                  triggerType: 'canvas_drag',
+                  defaultReasonText: '',
+                });
+              }}
+              onChangeThresholds={handleChangeThresholds}
+            />
+          </div>
+          <div className={styles.tableCol}>
+            <div className={styles.pillarGroupList}>
+              {groupedTopics.map(group => (
+                <div key={group.pillar} className={styles.pillarGroup}>
+                  <div
+                    className={classNames(styles.pillarHeader, {
+                      [styles.pillarHeaderE]: group.pillar === 'E',
+                      [styles.pillarHeaderS]: group.pillar === 'S',
+                      [styles.pillarHeaderG]: group.pillar === 'G',
+                    })}
+                  >
+                    <span>
+                      {group.pillar} · {group.label}（{group.items.length}）
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <Table
+                    rowKey='id'
+                    size='small'
+                    columns={topicColumns}
+                    dataSource={group.items}
+                    pagination={false}
+                    scroll={{ x: 790 }}
+                    rowClassName={record =>
+                      record.id === selectedTopicId ? styles.selectedRow : ''
+                    }
+                  />
+                </div>
+              ))}
             </div>
           </div>
-        )}
+        </div>
       </div>
 
       <Modal
