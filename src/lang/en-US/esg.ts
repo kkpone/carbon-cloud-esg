@@ -1166,4 +1166,7 @@ export default {
   phase1BatchDeleteBtn: 'Batch Delete ({val1})',
   phase1BatchRemoveConfirmTitle: 'Remove {val1} selected topics?',
   phase1AiGenerateMatrixBtn: 'AI Generate Matrix',
+  phase1AiRegenerateConfirmTitle: 'Regenerate topics with AI?',
+  phase1AiRegenerateConfirmDesc:
+    'This list already contains topics. Regenerating will overwrite the current topics and your manual edits. Continue?',
 };

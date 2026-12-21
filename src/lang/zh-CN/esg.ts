@@ -1125,4 +1125,7 @@ export default {
   phase1BatchDeleteBtn: '批量删除（{val1}）',
   phase1BatchRemoveConfirmTitle: '确认移除已选中的 {val1} 项议题？',
   phase1AiGenerateMatrixBtn: 'AI生成矩阵',
+  phase1AiRegenerateConfirmTitle: '确认重新 AI 生成议题？',
+  phase1AiRegenerateConfirmDesc:
+    '当前列表已有议题数据，重新生成将覆盖现有议题清单及手动修改内容，是否继续？',
 };

@@ -141,10 +141,6 @@ export const Phase1Workbench: FC = () => {
     );
   };
 
-  const renderFooterButtons = () => (
-    <Button onClick={handleBackToList}>{I18N.carbonFootprint.return}</Button>
-  );
-
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -185,7 +181,6 @@ export const Phase1Workbench: FC = () => {
       </div>
 
       <div className={styles.body}>{renderBodyContent()}</div>
-      <div className={styles.footer}>{renderFooterButtons()}</div>
     </div>
   );
 };

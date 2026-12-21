@@ -55,10 +55,20 @@ const PILLAR_COLOR: Record<TopicPillar, string> = {
 
 const getDisplaySourceBadges = (
   tags: TopicSourceTag[],
+  isStatutoryBase?: boolean,
 ): Array<{ key: string; label: string; color?: string }> => {
   const sorted = sortSourceTags(tags);
   const seen = new Set<string>();
   const result: Array<{ key: string; label: string; color?: string }> = [];
+
+  if (isStatutoryBase) {
+    seen.add('compliance');
+    result.push({
+      key: 'statutory',
+      label: I18N.esg.phase1StatutoryBadge,
+      color: 'green',
+    });
+  }
 
   sorted.forEach(tag => {
     let bucketKey = '';
@@ -224,31 +234,45 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   };
 
   const handleAiRegenerate = () => {
-    setAggregating(true);
-    setTimeout(() => {
-      const hasPrior = Boolean(
-        project.referenceDocs?.some(d => d.docType === 'prior_esg') ||
-          project.topics.some(t => Boolean(t.prevYear)),
-      );
-      onChange({
-        ...project,
-        topics: renumberTopics(
-          buildCandidateTopicsByMarket(
-            project.listingMarket,
-            hasPrior ? 'history_matrix' : 'fresh_multi_source',
-            project.industrySector || 'resource_mfg',
-            hasPrior,
+    const runRegenerate = () => {
+      setAggregating(true);
+      setTimeout(() => {
+        const hasPrior = Boolean(
+          project.referenceDocs?.some(d => d.docType === 'prior_esg') ||
+            project.topics.some(t => Boolean(t.prevYear)),
+        );
+        setSelectedRowKeys([]);
+        onChange({
+          ...project,
+          topics: renumberTopics(
+            buildCandidateTopicsByMarket(
+              project.listingMarket,
+              hasPrior ? 'history_matrix' : 'fresh_multi_source',
+              project.industrySector || 'resource_mfg',
+              hasPrior,
+            ),
           ),
-        ),
+        });
+        setAggregating(false);
+        Toast(
+          'success',
+          hasPrior
+            ? I18N.esg.phase1TopicPoolInitPriorTip
+            : I18N.esg.phase1TopicPoolInitStandardTip,
+        );
+      }, 350);
+    };
+
+    if (activeTopics.length > 0) {
+      modal.confirm({
+        icon: null,
+        title: I18N.esg.phase1AiRegenerateConfirmTitle,
+        content: I18N.esg.phase1AiRegenerateConfirmDesc,
+        onOk: runRegenerate,
       });
-      setAggregating(false);
-      Toast(
-        'success',
-        hasPrior
-          ? I18N.esg.phase1TopicPoolInitPriorTip
-          : I18N.esg.phase1TopicPoolInitStandardTip,
-      );
-    }, 350);
+      return;
+    }
+    runRegenerate();
   };
 
   const openAddModal = () => {
@@ -344,7 +368,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
     {
       title: I18N.esg.topicName,
       dataIndex: 'name',
-      width: 260,
+      width: 220,
       render: (_, record) => (
         <div className={styles.nameCell}>
           <span
@@ -369,31 +393,34 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
               })
             }
           />
-          {record.isStatutoryBase && (
-            <Tag color='green' className={styles.baseTag}>
-              {I18N.esg.phase1StatutoryBadge}
-            </Tag>
-          )}
         </div>
       ),
     },
     {
       title: I18N.esg.phase1ColSource,
       dataIndex: 'sourceTags',
-      width: 210,
-      render: (tags: TopicSourceTag[]) => (
-        <div className={styles.tagWrap}>
-          {getDisplaySourceBadges(tags).map(badge => (
-            <Tag key={badge.key} color={badge.color}>
-              {badge.label}
-            </Tag>
-          ))}
-        </div>
-      ),
+      width: 220,
+      render: (tags: TopicSourceTag[], record) => {
+        const badges = getDisplaySourceBadges(tags, record.isStatutoryBase);
+        return (
+          <div className={styles.sourceCell}>
+            {badges.map(badge => (
+              <Tag
+                key={badge.key}
+                color={badge.color}
+                className={styles.sourceTag}
+              >
+                {badge.label}
+              </Tag>
+            ))}
+          </div>
+        );
+      },
     },
     {
       title: I18N.esg.phase1ColDefinition,
       dataIndex: 'definition',
+      width: 420,
       render: (_, record) => (
         <Input.TextArea
           variant='borderless'
@@ -489,6 +516,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       <Table
         rowKey='id'
         size='middle'
+        scroll={{ x: 960 }}
         rowSelection={
           !readOnly
             ? {
