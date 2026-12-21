@@ -96,7 +96,11 @@ export const Phase1Workbench: FC = () => {
 
   const getCurrentModuleTitle = () => {
     if (activeTab === 'matrix') return I18N.esg.phase1TabMatrixMgmt;
-    if (activeTab === 'survey') return I18N.esg.phase1TabSurveyMgmt;
+    if (activeTab === 'survey') {
+      return project?.survey
+        ? I18N.esg.phase1TabSurveyMgmt
+        : I18N.esg.phase1GenerateSurveyBtn;
+    }
     return I18N.esg.phase1TabTopicMgmt;
   };
   const currentModuleTitle = getCurrentModuleTitle();
@@ -131,7 +135,7 @@ export const Phase1Workbench: FC = () => {
     return (
       <CandidateTopicPool
         project={project}
-        readOnly={isSurveyLocked}
+        readOnly={false}
         onChange={persist}
       />
     );
@@ -163,7 +167,7 @@ export const Phase1Workbench: FC = () => {
           {industryLabel !== '-' && (
             <Tag className={styles.metaTag}>{industryLabel}</Tag>
           )}
-          {isSurveyLocked && (
+          {activeTab === 'survey' && isSurveyLocked && (
             <>
               <Tag color='green' className={styles.metaTag}>
                 {I18N.supplyChainCarbonManagement.published}

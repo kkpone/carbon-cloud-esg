@@ -192,11 +192,6 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
             project.industrySubSector,
           ),
         ],
-        [
-          I18N.esg.phase1ExportApprovedVersion,
-          project.approvedVersion || I18N.esg.phase1ExportNotApproved,
-        ],
-        [I18N.esg.phase1ExportApprovedAt, project.approvedAt || '-'],
       ],
     },
   ]);
@@ -204,13 +199,10 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
   const blob = new Blob([xml], {
     type: 'application/vnd.ms-excel;charset=utf-8',
   });
-  const versionSuffix = project.approvedVersion
-    ? `_${project.approvedVersion}`
-    : '';
   saveAs(
     blob,
     `${sanitizeFileName(project.companyName)}_${
       project.year
-    }_${I18N.esg.phase1ExportFileSuffix}${versionSuffix}.xls`,
+    }_${I18N.esg.phase1ExportFileSuffix}.xls`,
   );
 };

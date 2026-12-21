@@ -20,7 +20,7 @@ import { sortSourceTags, TOPIC_CATALOG } from './topicCatalog';
 
 import { PEER_MATRIX_PROFILES, synthesizeMatrixFromPeers } from './peerMatrices';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v9';
+const STORAGE_KEY = 'esg_importance_phase1_projects_v10';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -631,11 +631,6 @@ export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
     'renewable',
     false,
   );
-  const survey = buildDefaultSurveyState(
-    '星澜新能源科技有限公司',
-    2026,
-    topics.length,
-  );
   const project: Phase1AnalysisProject = {
     id: 'p1-demo-draft-2026',
     name: '星澜新能源 2026 年度重要性议题分析',
@@ -653,12 +648,7 @@ export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
     status: 'draft',
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
     topics,
-    survey: {
-      ...survey,
-      published: false,
-      publishedAt: undefined,
-      responses: [],
-    },
+    survey: undefined,
     referenceDocs: buildDefaultReferenceDocs('星澜新能源科技有限公司', 2026),
     auditLogs: [],
     processStatement: '',
@@ -693,13 +683,6 @@ export const getLocalPhase1Projects = (): Phase1AnalysisProject[] => {
     }
     return parsed.map(item => ({
       ...item,
-      survey:
-        item.survey ||
-        buildDefaultSurveyState(
-          item.companyName,
-          item.year,
-          item.topics.filter(t => t.enabled).length,
-        ),
       referenceDocs:
         item.referenceDocs ||
         buildDefaultReferenceDocs(item.companyName, item.year),
@@ -787,16 +770,7 @@ export const createPhase1ProjectFromModal = (params: {
     status: 'draft',
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
     topics,
-    survey: {
-      ...buildDefaultSurveyState(
-        params.companyName,
-        params.year,
-        topics.filter(t => t.enabled).length,
-      ),
-      published: false,
-      publishedAt: undefined,
-      responses: [],
-    },
+    survey: undefined,
     referenceDocs: hasPrior
       ? buildDefaultReferenceDocs(params.companyName, params.year)
       : [],

@@ -35,6 +35,7 @@ interface ListRowItem {
   submitCount: number;
   listingMarket: ListingMarketType;
   industryLabel: string;
+  hasSurvey: boolean;
   surveyPublished: boolean;
   rawProject: Phase1AnalysisProject;
 }
@@ -91,6 +92,7 @@ const ImportanceAnalysis: FC = () => {
           p.industrySector,
           p.industrySubSector,
         ),
+        hasSurvey: Boolean(p.survey),
         surveyPublished: Boolean(p.survey?.published),
         rawProject: p,
       }));
@@ -150,12 +152,16 @@ const ImportanceAnalysis: FC = () => {
       dataIndex: 'surveyPublished',
       title: I18N.esg.phase1ColSurveyStatus,
       width: 110,
-      render: (_, record) =>
-        record.surveyPublished ? (
+      render: (_, record) => {
+        if (!record.hasSurvey) {
+          return <Tag>{I18N.esg.phase1SurveyNotGenerated}</Tag>;
+        }
+        return record.surveyPublished ? (
           <Tag color='green'>{I18N.supplyChainCarbonManagement.published}</Tag>
         ) : (
-          <Tag>{I18N.esg.phase1SurveyNotPublished}</Tag>
-        ),
+          <Tag color='orange'>{I18N.esg.phase1SurveyNotPublished}</Tag>
+        );
+      },
     },
     {
       dataIndex: 'submitCount',
@@ -182,7 +188,9 @@ const ImportanceAnalysis: FC = () => {
               type='link'
               onClick={() => navigateToModule(String(id), 'survey')}
             >
-              {I18N.esg.phase1TabSurveyMgmt}
+              {record.hasSurvey
+                ? I18N.esg.phase1TabSurveyMgmt
+                : I18N.esg.phase1GenerateSurveyBtn}
             </Button>
             <Button
               type='link'

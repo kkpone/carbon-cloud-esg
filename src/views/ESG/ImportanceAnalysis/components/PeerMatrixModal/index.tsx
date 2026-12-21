@@ -95,7 +95,6 @@ export const PeerMatrixModal: FC<PeerMatrixModalProps> = ({
               {I18N.esg.governance}
             </span>
           </Space>
-          <Tag>{I18N.esg.phase1PeerReadonlyNotice}</Tag>
         </div>
 
         <div className={styles.cardGrid}>

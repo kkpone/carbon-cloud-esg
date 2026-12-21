@@ -26,9 +26,6 @@ export const AuditLogDrawer: FC<AuditLogDrawerProps> = ({
       <div className={styles.drawerTitle}>
         <HistoryOutlined />
         <span>{I18N.esg.phase1AuditDrawerTitle}</span>
-        {project.approvedVersion && (
-          <Tag color='green'>{project.approvedVersion}</Tag>
-        )}
       </div>
     }
     extra={

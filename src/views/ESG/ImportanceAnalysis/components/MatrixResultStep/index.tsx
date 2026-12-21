@@ -1,5 +1,4 @@
 import {
-  CheckCircleOutlined,
   CheckOutlined,
   CloseOutlined,
   DownloadOutlined,
@@ -15,7 +14,6 @@ import {
   Input,
   InputNumber,
   Modal,
-  Select,
   Space,
   Table,
   Tag,
@@ -30,10 +28,7 @@ import { FC, useMemo, useState } from 'react';
 import { Toast } from '@/utils';
 
 import styles from './index.module.less';
-import {
-  getAiReasonSummary,
-  ReferenceMatrixStrip,
-} from './components/ReferenceMatrixStrip';
+import { ReferenceMatrixStrip } from './components/ReferenceMatrixStrip';
 import { AuditLogDrawer } from '../AuditLogDrawer';
 import { MatrixCanvas } from '../MatrixCanvas';
 import { PeerMatrixModal } from '../PeerMatrixModal';
@@ -46,13 +41,10 @@ import {
 import {
   buildAutoProcessStatement,
   getAxisLabels,
-  getDisclosureLabel,
-  getDisclosureTagColor,
   resolveDisclosureLevel,
 } from '../../phase1/rules';
 import {
   AiSuggestionAction,
-  DisclosureLevelType,
   MatrixThresholds,
   MatrixVersionKey,
   Phase1AnalysisProject,
@@ -101,31 +93,6 @@ const getPillarLabel = (pillar: TopicPillar): string => {
   return I18N.esg.governance;
 };
 
-const getDisclosureOptions = (
-  market: Phase1AnalysisProject['listingMarket'],
-): Array<{ value: DisclosureLevelType; label: string }> => {
-  const levels: DisclosureLevelType[] =
-    market === 'hkex'
-      ? [
-          'hkex_mandatory_climate',
-          'four_pillar_double',
-          'five_step_impact',
-          'hkex_comply_or_explain',
-          'internal_only',
-        ]
-      : [
-          'four_pillar_double',
-          'four_pillar_financial',
-          'five_step_impact',
-          'article_7_explain',
-          'internal_only',
-        ];
-  return levels.map(level => ({
-    value: level,
-    label: getDisclosureLabel(level),
-  }));
-};
-
 export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   project,
   onChange,
@@ -136,10 +103,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   const [pendingAdj, setPendingAdj] = useState<PendingAdjustment | null>(null);
   const [reasonTags, setReasonTags] = useState<string[]>([]);
   const [reasonText, setReasonText] = useState('');
-  const [disclosureOverride, setDisclosureOverride] = useState<
-    DisclosureLevelType | undefined
-  >();
-  const [disclosureNote, setDisclosureNote] = useState('');
   const [generatingFromDocs, setGeneratingFromDocs] = useState(false);
 
   const { xLabel, yLabel } = getAxisLabels(project.listingMarket);
@@ -201,11 +164,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     }));
   }, [project.topics, project.scoreScale]);
 
-  const aiScoreMap = useMemo(
-    () => new Map(aiTopics.map(t => [t.id, { x: t.financialScore, y: t.impactScore }])),
-    [aiTopics],
-  );
-
   const selectedTopicName = useMemo(
     () => enabledTopics.find(t => t.id === selectedTopicId)?.name,
     [enabledTopics, selectedTopicId],
@@ -231,27 +189,10 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     [],
   );
 
-  const disclosureOptions = useMemo(
-    () => getDisclosureOptions(project.listingMarket),
-    [project.listingMarket],
-  );
-
   const openAdjustmentDialog = (adj: PendingAdjustment) => {
     setPendingAdj(adj);
     setReasonTags([presetReasonTags[0]]);
     setReasonText(adj.defaultReasonText);
-    const autoLevel = resolveDisclosureLevel(
-      {
-        ...adj.topic,
-        financialScore: adj.nextX,
-        impactScore: adj.nextY,
-        disclosureOverride: undefined,
-      },
-      project.listingMarket,
-      project.thresholds,
-    );
-    setDisclosureOverride(adj.topic.disclosureOverride || autoLevel);
-    setDisclosureNote(adj.topic.disclosureNote || '');
   };
 
   const commitAdjustment = () => {
@@ -262,27 +203,10 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       project.listingMarket,
       project.thresholds,
     );
-    const autoAfter = resolveDisclosureLevel(
-      {
-        ...topic,
-        financialScore: nextX,
-        impactScore: nextY,
-        disclosureOverride: undefined,
-      },
-      project.listingMarket,
-      project.thresholds,
-    );
-    const resolvedOverride =
-      disclosureOverride && disclosureOverride !== autoAfter
-        ? disclosureOverride
-        : undefined;
-
     const updatedTopic: Phase1TopicItem = {
       ...topic,
       financialScore: nextX,
       impactScore: nextY,
-      disclosureOverride: resolvedOverride,
-      disclosureNote: disclosureNote.trim() || undefined,
       aiSuggestion:
         acceptAiSuggestion && topic.aiSuggestion
           ? { ...topic.aiSuggestion, status: 'accepted' }
@@ -444,22 +368,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     onChange(nextProject);
   };
 
-  const handleApproveVersion = () => {
-    const version = `v1.0-${dayjs().format('YYYYMMDD-HHmm')}`;
-    const nextProject: Phase1AnalysisProject = {
-      ...project,
-      status: 'approved',
-      approvedVersion: version,
-      approvedAt: dayjs().format('YYYY-MM-DD HH:mm'),
-    };
-    nextProject.processStatement = buildAutoProcessStatement(nextProject);
-    onChange(nextProject);
-    Toast(
-      'success',
-      I18N.template(I18N.esg.phase1VersionApprovedTip, { val1: version }),
-    );
-  };
-
   const topicColumns: ColumnsType<Phase1TopicItem> = [
     {
       title: I18N.esg.topicName,
@@ -479,32 +387,21 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     {
       title: I18N.esg.phase1ColRefScores,
       key: 'refScores',
-      width: 145,
-      render: (_, record) => {
-        const aiPt = aiScoreMap.get(record.id);
-        return (
-          <div className={styles.refScoreList}>
-            <span>
-              <em>{I18N.esg.phase1RefLabelPrior}:</em>{' '}
-              {record.prevYear
-                ? `${record.prevYear.x.toFixed(1)}/${record.prevYear.y.toFixed(1)}`
-                : '-'}
-            </span>
-            <span>
-              <em>{I18N.esg.phase1RefLabelSurvey}:</em>{' '}
-              {record.surveyScore && validSurveyCount > 0
-                ? `${record.surveyScore.x.toFixed(1)}/${record.surveyScore.y.toFixed(1)}`
-                : '-'}
-            </span>
-            <Tooltip title={getAiReasonSummary(record)}>
-              <span className={styles.refScoreAi}>
-                <em>{I18N.esg.phase1RefLabelAi}:</em>{' '}
-                {aiPt ? `${aiPt.x.toFixed(1)}/${aiPt.y.toFixed(1)}` : '-'}
-              </span>
-            </Tooltip>
-          </div>
-        );
-      },
+      width: 112,
+      render: (_, record) => (
+        <div className={styles.refScoreList}>
+          <span>
+            {record.prevYear
+              ? `${record.prevYear.x.toFixed(1)} / ${record.prevYear.y.toFixed(1)}`
+              : '-'}
+          </span>
+          <span>
+            {record.surveyScore && validSurveyCount > 0
+              ? `${record.surveyScore.x.toFixed(1)} / ${record.surveyScore.y.toFixed(1)}`
+              : '-'}
+          </span>
+        </div>
+      ),
     },
     {
       title: xLabel,
@@ -567,42 +464,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           }}
         />
       ),
-    },
-    {
-      title: I18N.esg.phase1ColDisclosure,
-      key: 'disclosure',
-      width: 170,
-      render: (_, record) => {
-        const level = resolveDisclosureLevel(
-          record,
-          project.listingMarket,
-          project.thresholds,
-        );
-        return (
-          <div className={styles.disclosureCell}>
-            <Tag
-              color={getDisclosureTagColor(level)}
-              style={{ cursor: 'pointer', marginInlineEnd: 0 }}
-              onClick={() =>
-                openAdjustmentDialog({
-                  topic: record,
-                  nextX: record.financialScore,
-                  nextY: record.impactScore,
-                  triggerType: 'table_edit',
-                  defaultReasonText: '',
-                })
-              }
-            >
-              {getDisclosureLabel(level)}
-            </Tag>
-            {record.disclosureNote && (
-              <span className={styles.disclosureNoteText}>
-                {record.disclosureNote}
-              </span>
-            )}
-          </div>
-        );
-      },
     },
     {
       title: I18N.esg.phase1ColAiSuggestion,
@@ -760,11 +621,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             <span className={styles.currentSectionTitle}>
               {I18N.esg.phase1CurrentMatrixSectionTitle}
             </span>
-            {project.approvedVersion && (
-              <Tag icon={<CheckCircleOutlined />} color='success'>
-                {project.approvedVersion}
-              </Tag>
-            )}
           </Space>
           <Space wrap>
             <Button
@@ -778,18 +634,11 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             </Button>
             <Button
               size='small'
+              type='primary'
               icon={<DownloadOutlined />}
               onClick={() => exportPhase1WorkpaperExcel(project)}
             >
               {I18N.esg.phase1ExportExcelBtn}
-            </Button>
-            <Button
-              size='small'
-              type='primary'
-              icon={<CheckCircleOutlined />}
-              onClick={handleApproveVersion}
-            >
-              {I18N.esg.phase1ApproveVersionBtn}
             </Button>
           </Space>
         </div>
@@ -839,7 +688,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
                     columns={topicColumns}
                     dataSource={group.items}
                     pagination={false}
-                    scroll={{ x: 790 }}
+                    scroll={{ x: 580 }}
                     rowClassName={record =>
                       record.id === selectedTopicId ? styles.selectedRow : ''
                     }
@@ -867,24 +716,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
                 {pendingAdj.topic.impactScore.toFixed(2)} →{' '}
                 {pendingAdj.nextY.toFixed(2)}
               </div>
-            </div>
-            <div>
-              <div className={styles.fieldLabel}>
-                {I18N.esg.phase1DisclosureNoteLabel}
-              </div>
-              <Space direction='vertical' style={{ width: '100%' }} size={8}>
-                <Select
-                  style={{ width: '100%' }}
-                  value={disclosureOverride}
-                  options={disclosureOptions}
-                  onChange={setDisclosureOverride}
-                />
-                <Input
-                  value={disclosureNote}
-                  placeholder={I18N.esg.phase1DisclosureNotePlaceholder}
-                  onChange={e => setDisclosureNote(e.target.value)}
-                />
-              </Space>
             </div>
             <div>
               <div className={styles.fieldLabel}>

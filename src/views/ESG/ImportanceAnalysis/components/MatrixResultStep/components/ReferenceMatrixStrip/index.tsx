@@ -5,7 +5,7 @@ import {
   UpOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Alert, Button, Empty, Modal, Space, Table, Tag, Tooltip } from 'antd';
+import { Button, Empty, Modal, Space, Table, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import classNames from 'classnames';
 import { FC, useState } from 'react';
@@ -273,9 +273,11 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
                     <div className={styles.lineX} style={{ left: `${tx}%` }} />
                     <div className={styles.lineY} style={{ top: `${ty}%` }} />
                     {enabledItems.map(topic => {
-                      const left = (topic.financialScore / scoreScale) * 100;
-                      const top =
+                      const rawLeft = (topic.financialScore / scoreScale) * 100;
+                      const rawTop =
                         ((scoreScale - topic.impactScore) / scoreScale) * 100;
+                      const left = Math.min(94, Math.max(6, rawLeft));
+                      const top = Math.min(93, Math.max(7, rawTop));
                       const isSelected = topic.id === selectedTopicId;
                       const tip = card.showAiReason
                         ? `${topic.orderNum}. ${topic.name} (${xLabel}: ${topic.financialScore.toFixed(
@@ -353,13 +355,6 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
         title={I18N.esg.phase1RefMatrixAiReasonsModalTitle}
         onCancel={() => setReasonsOpen(false)}
       >
-        <Alert
-          type='info'
-          showIcon
-          className={styles.aiReasonBanner}
-          message={I18N.esg.phase1AiReasonBannerTitle}
-          description={I18N.esg.phase1AiReasonBannerDesc}
-        />
         <Table
           rowKey='id'
           size='small'

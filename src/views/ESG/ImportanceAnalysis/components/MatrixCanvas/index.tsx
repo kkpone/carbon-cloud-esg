@@ -311,90 +311,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
     }
   };
 
-  const handleExportSvg = () => {
-    const size = 640;
-    const pad = 64;
-    const inner = size - pad * 2;
-    const tx = pad + (thresholds.x / scoreScale) * inner;
-    const ty = pad + ((scoreScale - thresholds.y) / scoreScale) * inner;
-
-    const arrowSvg = hasPrevYearData && showArrows
-      ? enabledTopics
-          .filter(t => t.prevYear)
-          .map(t => {
-            const x1 = pad + ((t.prevYear?.x || 0) / scoreScale) * inner;
-            const y1 =
-              pad + ((scoreScale - (t.prevYear?.y || 0)) / scoreScale) * inner;
-            const x2 = pad + (t.financialScore / scoreScale) * inner;
-            const y2 =
-              pad + ((scoreScale - t.impactScore) / scoreScale) * inner;
-            return `<circle cx="${x1}" cy="${y1}" r="5" fill="#cbd5e1" /><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.5" />`;
-          })
-          .join('')
-      : '';
-
-    const nodesSvg = enabledTopics
-      .map(t => {
-        const cx = pad + (t.financialScore / scoreScale) * inner;
-        const cy = pad + ((scoreScale - t.impactScore) / scoreScale) * inner;
-        const p = labelPlacements[t.id];
-        const lx = pad + ((p?.labelX ?? 0) / 100) * inner;
-        const ly = pad + ((p?.labelY ?? 0) / 100) * inner;
-        const color = PILLAR_COLORS[t.pillar];
-        const labelEl = showLabels
-          ? `<text x="${lx}" y="${ly}" font-size="11" fill="#1e293b">${t.orderNum}. ${t.name}</text>`
-          : '';
-        return `<circle cx="${cx}" cy="${cy}" r="9" fill="${color}" /><text x="${cx}" y="${
-          cy + 3.5
-        }" text-anchor="middle" font-size="10" fill="#fff" font-weight="600">${
-          t.orderNum
-        }</text>${labelEl}`;
-      })
-      .join('');
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-      <rect width="${size}" height="${size}" fill="#ffffff"/>
-      <rect x="${pad}" y="${pad}" width="${tx - pad}" height="${
-      ty - pad
-    }" fill="rgba(12,191,159,0.06)"/>
-      <rect x="${tx}" y="${pad}" width="${pad + inner - tx}" height="${
-      ty - pad
-    }" fill="rgba(12,191,159,0.16)"/>
-      <rect x="${pad}" y="${ty}" width="${tx - pad}" height="${
-      pad + inner - ty
-    }" fill="#f8fafc"/>
-      <rect x="${tx}" y="${ty}" width="${pad + inner - tx}" height="${
-      pad + inner - ty
-    }" fill="rgba(245,158,11,0.10)"/>
-      <rect x="${pad}" y="${pad}" width="${inner}" height="${inner}" fill="none" stroke="#94a3b8"/>
-      <line x1="${tx}" y1="${pad}" x2="${tx}" y2="${
-      pad + inner
-    }" stroke="#026961" stroke-dasharray="5 4"/>
-      <line x1="${pad}" y1="${ty}" x2="${
-      pad + inner
-    }" y2="${ty}" stroke="#026961" stroke-dasharray="5 4"/>
-      ${arrowSvg}
-      ${nodesSvg}
-      <text x="${size / 2}" y="${
-      size - 18
-    }" text-anchor="middle" font-size="12" fill="#475569">${xLabel}</text>
-      <text x="18" y="${
-        size / 2
-      }" text-anchor="middle" font-size="12" fill="#475569" transform="rotate(-90 18 ${
-      size / 2
-    })">${yLabel}</text>
-    </svg>`;
-
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'materiality-matrix.svg';
-    a.click();
-    URL.revokeObjectURL(url);
-    Toast('success', I18N.esg.phase1ExportSvgSuccess);
-  };
-
   const renderNineGrid = () => {
     const rows: ('high' | 'mid' | 'low')[] = ['high', 'mid', 'low'];
     const cols: ('low' | 'mid' | 'high')[] = ['low', 'mid', 'high'];
@@ -509,13 +425,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
             onClick={handleExportPng}
           >
             PNG
-          </Button>
-          <Button
-            size='small'
-            icon={<DownloadOutlined />}
-            onClick={handleExportSvg}
-          >
-            SVG
           </Button>
         </Space>
       </div>

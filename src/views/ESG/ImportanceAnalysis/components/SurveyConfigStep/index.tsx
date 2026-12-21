@@ -4,10 +4,12 @@ import {
   PlusOutlined,
   SendOutlined,
   SettingOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
   Button,
+  Empty,
   Input,
   InputNumber,
   Modal,
@@ -59,19 +61,51 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
     [project.topics],
   );
 
-  const survey: SurveyStepState =
-    project.survey ||
-    buildDefaultSurveyState(
-      project.companyName,
-      project.year,
-      enabledTopics.length,
-    );
+  const { survey } = project;
 
   const isHkex = project.listingMarket === 'hkex';
   const scoreValues = useMemo(
     () => Array.from({ length: project.scoreScale }, (_, i) => i + 1),
     [project.scoreScale],
   );
+
+  const handleGenerateSurvey = () => {
+    const generated: SurveyStepState = {
+      ...buildDefaultSurveyState(
+        project.companyName,
+        project.year,
+        enabledTopics.length,
+      ),
+      published: false,
+      publishedAt: undefined,
+      responses: [],
+    };
+    onChange({
+      ...project,
+      survey: generated,
+    });
+    Toast('success', I18N.esg.phase1SurveyGeneratedTip);
+  };
+
+  if (!survey) {
+    return (
+      <div className={styles.emptyInit}>
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={I18N.esg.phase1SurveyEmptyTitle}
+        >
+          <Button
+            type='primary'
+            icon={<ThunderboltOutlined />}
+            onClick={handleGenerateSurvey}
+          >
+            {I18N.esg.phase1GenerateSurveyBtn}
+          </Button>
+        </Empty>
+      </div>
+    );
+  }
+
 
   const dim1Label = isHkex
     ? I18N.esg.phase1AxisStakeholder
