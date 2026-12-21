@@ -5,13 +5,26 @@ import {
   UpOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Empty, Modal, Space, Table, Tag, Tooltip } from 'antd';
+import {
+  Button,
+  Empty,
+  Modal,
+  Segmented,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import classNames from 'classnames';
 import { FC, useState } from 'react';
 
 import styles from './index.module.less';
 import { MatrixCanvas } from '../../../MatrixCanvas';
+import {
+  PEER_MATRIX_PROFILES,
+  PeerMatrixProfile,
+} from '../../../../phase1/peerMatrices';
 import {
   getAxisLabels,
   getDisclosureLabel,
@@ -87,10 +100,14 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
   onSelectTopic,
   onAdoptVersion,
 }) => {
+  const [activeGroup, setActiveGroup] = useState<'reference' | 'peer'>(
+    'reference',
+  );
   const [collapsed, setCollapsed] = useState(false);
   const [zoomKey, setZoomKey] = useState<
     Exclude<MatrixVersionKey, 'final'> | null
   >(null);
+  const [zoomPeer, setZoomPeer] = useState<PeerMatrixProfile | null>(null);
   const [reasonsOpen, setReasonsOpen] = useState(false);
 
   const { xLabel, yLabel } = getAxisLabels(listingMarket);
@@ -106,19 +123,19 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
   }> = [
     {
       key: 'prior_year',
-      title: `1. ${I18N.esg.phase1MatrixVerPriorShort}`,
+      title: I18N.esg.phase1MatrixVerPriorShort,
       topics: priorTopics,
       emptyText: I18N.esg.phase1NoPriorMatrixTip,
     },
     {
       key: 'survey',
-      title: `2. ${I18N.esg.phase1MatrixVerSurveyShort}（${validSurveyCount}）`,
+      title: `${I18N.esg.phase1MatrixVerSurveyShort}（${validSurveyCount}）`,
       topics: surveyTopics,
       emptyText: I18N.esg.phase1NoSurveyScoresTip,
     },
     {
       key: 'ai_suggested',
-      title: `3. ${I18N.esg.phase1MatrixVerAiShort}`,
+      title: I18N.esg.phase1MatrixVerAiShort,
       topics: aiTopics,
       emptyText: I18N.esg.phase1NoPriorMatrixTip,
       showAiReason: true,
@@ -194,9 +211,24 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
     <div className={styles.panel}>
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <span className={styles.title}>
-            {I18N.esg.phase1RefMatrixSectionTitle}
-          </span>
+          <Segmented
+            size='small'
+            value={activeGroup}
+            options={[
+              {
+                value: 'reference',
+                label: I18N.esg.phase1RefMatrixSectionTitle,
+              },
+              {
+                value: 'peer',
+                label: I18N.esg.phase1PeerRecommendLabel,
+              },
+            ]}
+            onChange={val => {
+              setActiveGroup(val as 'reference' | 'peer');
+              setCollapsed(false);
+            }}
+          />
           {selectedTopicName && (
             <Tag color='cyan' style={{ marginInlineEnd: 0 }}>
               {I18N.template(I18N.esg.phase1RefMatrixSyncSelectedTag, {
@@ -218,7 +250,7 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
         </Button>
       </div>
 
-      {!collapsed && (
+      {!collapsed && activeGroup === 'reference' && (
         <div className={styles.grid}>
           {cards.map(card => {
             const enabledItems = card.topics.filter(t => t.enabled);
@@ -325,6 +357,83 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
         </div>
       )}
 
+      {!collapsed && activeGroup === 'peer' && (
+        <div className={styles.grid}>
+          {PEER_MATRIX_PROFILES.map(peer => {
+            const peerTx = (peer.thresholds.x / 5) * 100;
+            const peerTy = ((5 - peer.thresholds.y) / 5) * 100;
+            return (
+              <div key={peer.id} className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <Space size={6} wrap>
+                    <span className={styles.cardTitle}>{peer.companyName}</span>
+                    <Tag color='cyan' style={{ marginInlineEnd: 0 }}>
+                      {peer.tag}
+                    </Tag>
+                  </Space>
+                  <Button
+                    size='small'
+                    type='link'
+                    className={styles.inlineBtn}
+                    icon={<ExpandOutlined />}
+                    onClick={() => setZoomPeer(peer)}
+                  >
+                    {I18N.esg.phase1RefMatrixZoomBtn}
+                  </Button>
+                </div>
+
+                <div className={styles.plot}>
+                  <div
+                    className={styles.q1}
+                    style={{
+                      left: `${peerTx}%`,
+                      width: `${100 - peerTx}%`,
+                      height: `${peerTy}%`,
+                    }}
+                  />
+                  <div
+                    className={styles.lineX}
+                    style={{ left: `${peerTx}%` }}
+                  />
+                  <div
+                    className={styles.lineY}
+                    style={{ top: `${peerTy}%` }}
+                  />
+                  {peer.points.map((pt, idx) => {
+                    const left = Math.min(94, Math.max(6, (pt.x / 5) * 100));
+                    const top = Math.min(
+                      93,
+                      Math.max(7, ((5 - pt.y) / 5) * 100),
+                    );
+                    return (
+                      <Tooltip
+                        key={pt.code}
+                        title={`${idx + 1}. ${pt.name} (${xLabel}: ${pt.x.toFixed(
+                          2,
+                        )}, ${yLabel}: ${pt.y.toFixed(2)})`}
+                      >
+                        <div
+                          className={styles.dot}
+                          style={{
+                            left: `${left}%`,
+                            top: `${top}%`,
+                            background: PILLAR_COLORS[pt.pillar],
+                          }}
+                        >
+                          {idx + 1}
+                        </div>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+
+                <div className={styles.peerReport}>{peer.reportTitle}</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <Modal
         open={!!activeZoomCard}
         width={760}
@@ -342,6 +451,45 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
             allowHistoryBaseline={false}
             readOnly
             onSelectTopic={onSelectTopic}
+            onDragTopicScore={() => {}}
+            onChangeThresholds={() => {}}
+          />
+        )}
+      </Modal>
+
+      <Modal
+        open={!!zoomPeer}
+        width={760}
+        footer={null}
+        title={zoomPeer ? `${zoomPeer.companyName} · ${zoomPeer.reportTitle}` : ''}
+        onCancel={() => setZoomPeer(null)}
+      >
+        {zoomPeer && (
+          <MatrixCanvas
+            topics={zoomPeer.points.map((pt, idx) => ({
+              id: pt.code,
+              code: pt.code,
+              orderNum: idx + 1,
+              name: pt.name,
+              nameEn: pt.name,
+              pillar: pt.pillar,
+              enabled: true,
+              isStatutoryBase: false,
+              sourceTags: ['peer_high_freq'],
+              impactBoundary: ['own'],
+              definition: '',
+              definitionEn: '',
+              iroSummary: '',
+              financialScore: pt.x,
+              impactScore: pt.y,
+              initialFinancialScore: pt.x,
+              initialImpactScore: pt.y,
+            }))}
+            listingMarket={listingMarket}
+            thresholds={zoomPeer.thresholds}
+            scoreScale={5}
+            allowHistoryBaseline={false}
+            readOnly
             onDragTopicScore={() => {}}
             onChangeThresholds={() => {}}
           />

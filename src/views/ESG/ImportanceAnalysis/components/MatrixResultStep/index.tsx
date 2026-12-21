@@ -1,11 +1,7 @@
 import {
-  CheckOutlined,
-  CloseOutlined,
   DownloadOutlined,
-  FileTextOutlined,
   HistoryOutlined,
   ThunderboltOutlined,
-  UploadOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
@@ -16,9 +12,6 @@ import {
   Modal,
   Space,
   Table,
-  Tag,
-  Tooltip,
-  Upload,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import classNames from 'classnames';
@@ -31,9 +24,7 @@ import styles from './index.module.less';
 import { ReferenceMatrixStrip } from './components/ReferenceMatrixStrip';
 import { AuditLogDrawer } from '../AuditLogDrawer';
 import { MatrixCanvas } from '../MatrixCanvas';
-import { PeerMatrixModal } from '../PeerMatrixModal';
 import { exportPhase1WorkpaperExcel } from '../../phase1/exportUtils';
-import { buildDefaultReferenceDocs } from '../../phase1/mockService';
 import {
   PEER_MATRIX_PROFILES,
   synthesizeMatrixFromPeers,
@@ -44,12 +35,10 @@ import {
   resolveDisclosureLevel,
 } from '../../phase1/rules';
 import {
-  AiSuggestionAction,
   MatrixThresholds,
   MatrixVersionKey,
   Phase1AnalysisProject,
   Phase1TopicItem,
-  ReferenceDocItem,
   TopicAuditLogEntry,
   TopicPillar,
 } from '../../phase1/types';
@@ -68,24 +57,7 @@ interface PendingAdjustment {
   acceptAiSuggestion?: boolean;
 }
 
-const ACTION_COLOR: Record<AiSuggestionAction, string> = {
-  add: 'blue',
-  upgrade: 'red',
-  downgrade: 'default',
-  keep: 'green',
-};
-
 const PILLAR_ORDER: TopicPillar[] = ['E', 'S', 'G'];
-
-const getActionLabel = (action: AiSuggestionAction): string => {
-  const map: Record<AiSuggestionAction, string> = {
-    add: I18N.esg.phase1ActionAdd,
-    upgrade: I18N.esg.phase1ActionUpgrade,
-    downgrade: I18N.esg.phase1ActionDowngrade,
-    keep: I18N.esg.phase1ActionKeep,
-  };
-  return map[action];
-};
 
 const getPillarLabel = (pillar: TopicPillar): string => {
   if (pillar === 'E') return I18N.esg.environment;
@@ -99,7 +71,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
 }) => {
   const [selectedTopicId, setSelectedTopicId] = useState<string | undefined>();
   const [auditDrawerOpen, setAuditDrawerOpen] = useState(false);
-  const [peerModalOpen, setPeerModalOpen] = useState(false);
   const [pendingAdj, setPendingAdj] = useState<PendingAdjustment | null>(null);
   const [reasonTags, setReasonTags] = useState<string[]>([]);
   const [reasonText, setReasonText] = useState('');
@@ -109,13 +80,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   const enabledTopics = useMemo(
     () => project.topics.filter(t => t.enabled),
     [project.topics],
-  );
-
-  const referenceDocs = useMemo(
-    () =>
-      project.referenceDocs ??
-      buildDefaultReferenceDocs(project.companyName, project.year),
-    [project.referenceDocs, project.companyName, project.year],
   );
 
   const hasPriorData = useMemo(
@@ -250,24 +214,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     Toast('success', I18N.esg.phase1AdjustSavedTip);
   };
 
-  const handleRejectSuggestion = (topic: Phase1TopicItem) => {
-    if (!topic.aiSuggestion) return;
-    onChange({
-      ...project,
-      topics: project.topics.map(item =>
-        item.id === topic.id && item.aiSuggestion
-          ? {
-              ...item,
-              aiSuggestion: {
-                ...item.aiSuggestion,
-                status: 'rejected' as const,
-              },
-            }
-          : item,
-      ),
-    });
-  };
-
   const handleGenerateAiMatrix = () => {
     setGeneratingFromDocs(true);
     setTimeout(() => {
@@ -284,6 +230,8 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         return {
           ...topic,
           aiScore: { x: nextX, y: nextY },
+          financialScore: nextX,
+          impactScore: nextY,
         };
       });
       const nextProject: Phase1AnalysisProject = {
@@ -465,143 +413,11 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         />
       ),
     },
-    {
-      title: I18N.esg.phase1ColAiSuggestion,
-      key: 'aiSuggestion',
-      width: 132,
-      render: (_, record) => {
-        const sug = record.aiSuggestion;
-        if (!sug) return '-';
-        const tipText = sug.reasons.map(r => r.summary).join('；');
-        if (sug.status !== 'pending') {
-          return (
-            <Tag color={sug.status === 'accepted' ? 'green' : 'default'}>
-              {sug.status === 'accepted'
-                ? I18N.esg.phase1SuggestionAccepted
-                : I18N.esg.phase1SuggestionRejected}
-            </Tag>
-          );
-        }
-        return (
-          <Space size={4}>
-            <Tooltip title={tipText}>
-              <Tag color={ACTION_COLOR[sug.action]}>
-                {getActionLabel(sug.action)}
-              </Tag>
-            </Tooltip>
-            <Button
-              size='small'
-              type='text'
-              icon={<CheckOutlined />}
-              onClick={() =>
-                openAdjustmentDialog({
-                  topic: record,
-                  nextX: sug.suggestedX,
-                  nextY: sug.suggestedY,
-                  triggerType: 'ai_accept',
-                  defaultReasonText: tipText,
-                  acceptAiSuggestion: true,
-                })
-              }
-            />
-            <Button
-              size='small'
-              type='text'
-              icon={<CloseOutlined />}
-              onClick={() => handleRejectSuggestion(record)}
-            />
-          </Space>
-        );
-      },
-    },
   ];
 
   return (
     <div className={styles.wrapper}>
       <div className={styles.matrixSection}>
-        <div className={styles.sourcePanel}>
-          <div className={styles.sourceRow}>
-            <div className={styles.docChips}>
-              <span className={styles.docLabel}>
-                {I18N.esg.phase1RefDocsTitle}
-              </span>
-              {referenceDocs.map(doc => (
-                <Tag
-                  key={doc.id}
-                  closable
-                  icon={<FileTextOutlined />}
-                  onClose={() =>
-                    onChange({
-                      ...project,
-                      referenceDocs: referenceDocs.filter(d => d.id !== doc.id),
-                    })
-                  }
-                >
-                  {doc.name}
-                </Tag>
-              ))}
-            </div>
-            <Space size={8} className={styles.rowActions}>
-              <Upload
-                showUploadList={false}
-                beforeUpload={file => {
-                  const newDoc: ReferenceDocItem = {
-                    id: `doc-${Date.now()}`,
-                    name: file.name,
-                    docType: 'policy',
-                    uploadedAt: dayjs().format('YYYY-MM-DD'),
-                  };
-                  onChange({
-                    ...project,
-                    referenceDocs: [...referenceDocs, newDoc],
-                  });
-                  return false;
-                }}
-              >
-                <Button size='small' icon={<UploadOutlined />}>
-                  {I18N.esg.phase1UploadRefDocBtn}
-                </Button>
-              </Upload>
-              <Button
-                size='small'
-                type='primary'
-                icon={<ThunderboltOutlined />}
-                loading={generatingFromDocs}
-                onClick={handleGenerateAiMatrix}
-              >
-                {I18N.esg.phase1PeerAiGenerateOwnBtn}
-              </Button>
-            </Space>
-          </div>
-          <div className={styles.sourceDivider} />
-          <div className={styles.sourceRow}>
-            <div className={styles.peerStripLeft}>
-              <span className={styles.docLabel}>
-                {I18N.esg.phase1PeerRecommendLabel}
-              </span>
-              {PEER_MATRIX_PROFILES.map(peer => (
-                <Tag
-                  key={peer.id}
-                  className={styles.peerTag}
-                  onClick={() => setPeerModalOpen(true)}
-                >
-                  {peer.companyName}
-                </Tag>
-              ))}
-            </div>
-            <Space size={12} className={styles.rowActions}>
-              <Button
-                size='small'
-                type='link'
-                className={styles.inlineLinkBtn}
-                onClick={() => setPeerModalOpen(true)}
-              >
-                {I18N.esg.phase1PeerCompareChooseBtn}
-              </Button>
-            </Space>
-          </div>
-        </div>
-
         <ReferenceMatrixStrip
           listingMarket={project.listingMarket}
           thresholds={project.thresholds}
@@ -623,6 +439,14 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             </span>
           </Space>
           <Space wrap>
+            <Button
+              size='small'
+              icon={<ThunderboltOutlined />}
+              loading={generatingFromDocs}
+              onClick={handleGenerateAiMatrix}
+            >
+              {I18N.esg.phase1AiGenerateMatrixBtn}
+            </Button>
             <Button
               size='small'
               icon={<HistoryOutlined />}
@@ -688,7 +512,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
                     columns={topicColumns}
                     dataSource={group.items}
                     pagination={false}
-                    scroll={{ x: 580 }}
+                    scroll={{ x: 460 }}
                     rowClassName={record =>
                       record.id === selectedTopicId ? styles.selectedRow : ''
                     }
@@ -746,12 +570,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         open={auditDrawerOpen}
         project={project}
         onClose={() => setAuditDrawerOpen(false)}
-      />
-
-      <PeerMatrixModal
-        open={peerModalOpen}
-        listingMarket={project.listingMarket}
-        onCancel={() => setPeerModalOpen(false)}
       />
     </div>
   );

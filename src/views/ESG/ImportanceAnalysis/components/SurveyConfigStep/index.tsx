@@ -10,6 +10,7 @@ import I18N from '@src/lang/I18N';
 import {
   Button,
   Empty,
+  Form,
   Input,
   InputNumber,
   Modal,
@@ -32,11 +33,14 @@ import { buildDefaultSurveyState } from '../../phase1/mockService';
 import {
   recalculateTopicsFromSurvey,
   rescaleProjectForScoreScale,
+  sortTopicsByEsgRule,
 } from '../../phase1/surveyRecalc';
 import {
   Phase1AnalysisProject,
+  Phase1TopicItem,
   SurveyRoleConfig,
   SurveyStepState,
+  TopicPillar,
 } from '../../phase1/types';
 
 interface SurveyConfigStepProps {
@@ -54,7 +58,13 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
   const [newQuestion, setNewQuestion] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
   const [weightOpen, setWeightOpen] = useState(false);
+  const [addTopicOpen, setAddTopicOpen] = useState(false);
   const [subTab, setSubTab] = useState<'config' | 'responses'>('config');
+  const [topicForm] = Form.useForm<{
+    name: string;
+    pillar: TopicPillar;
+    definition: string;
+  }>();
 
   const enabledTopics = useMemo(
     () => project.topics.filter(t => t.enabled),
@@ -163,6 +173,48 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
       ],
     });
     setNewQuestion('');
+  };
+
+  const handleAddTopic = async () => {
+    const values = await topicForm.validateFields();
+    const nextOrder = project.topics.length + 1;
+    const defaultScore = Number((project.scoreScale * 0.7).toFixed(1));
+    const newTopic: Phase1TopicItem = {
+      id: `mat-custom-${Date.now()}`,
+      code: `MAT-${values.pillar}-C${String(nextOrder).padStart(2, '0')}`,
+      orderNum: nextOrder,
+      name: values.name.trim(),
+      nameEn: values.name.trim(),
+      pillar: values.pillar,
+      enabled: true,
+      isStatutoryBase: false,
+      sourceTags: ['custom'],
+      impactBoundary: ['own'],
+      definition: values.definition.trim(),
+      definitionEn: values.definition.trim(),
+      iroSummary: '',
+      financialScore: defaultScore,
+      impactScore: defaultScore,
+      initialFinancialScore: defaultScore,
+      initialImpactScore: defaultScore,
+    };
+    onChange({
+      ...project,
+      topics: sortTopicsByEsgRule([...project.topics, newTopic]),
+    });
+    setAddTopicOpen(false);
+    topicForm.resetFields();
+    Toast('success', I18N.esg.phase1CustomTopicAddedTip);
+  };
+
+  const handleRemoveTopic = (topicId: string) => {
+    const remaining = project.topics
+      .filter(item => item.id !== topicId)
+      .map((item, idx) => ({ ...item, orderNum: idx + 1 }));
+    onChange({
+      ...project,
+      topics: remaining,
+    });
   };
 
   const handlePublish = () => {
@@ -342,15 +394,41 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
               val2: String(enabledTopics.length),
             })}
           </span>
+          {!readOnly && (
+            <Button
+              size='small'
+              icon={<PlusOutlined />}
+              onClick={() => {
+                topicForm.resetFields();
+                setAddTopicOpen(true);
+              }}
+            >
+              {I18N.esg.phase1AddCustomTopicBtn}
+            </Button>
+          )}
         </div>
         <div className={styles.topicList}>
           {enabledTopics.map((topic, index) => (
             <div key={topic.id} className={styles.topicItem}>
-              <div className={styles.topicHeader}>
-                {I18N.template(I18N.esg.phase1SurveyTopicHeading, {
-                  val1: String(index + 1),
-                  val2: topic.name,
-                })}
+              <div className={styles.topicHeaderRow}>
+                <div className={styles.topicHeader}>
+                  {I18N.template(I18N.esg.phase1SurveyTopicHeading, {
+                    val1: String(index + 1),
+                    val2: topic.name,
+                  })}
+                </div>
+                {!readOnly && (
+                  <Button
+                    type='text'
+                    danger
+                    size='small'
+                    icon={<DeleteOutlined />}
+                    className={styles.topicDeleteBtn}
+                    onClick={() => handleRemoveTopic(topic.id)}
+                  >
+                    {I18N.carbonAccount.delete}
+                  </Button>
+                )}
               </div>
               <div className={styles.topicDefRow}>
                 <span className={styles.topicDefPrefix}>
@@ -482,6 +560,57 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
         projectId={project.id}
         onCancel={() => setShareOpen(false)}
       />
+
+      <Modal
+        open={addTopicOpen}
+        width={520}
+        title={I18N.esg.phase1AddCustomTopicBtn}
+        onCancel={() => setAddTopicOpen(false)}
+        onOk={handleAddTopic}
+      >
+        <Form
+          form={topicForm}
+          layout='vertical'
+          initialValues={{ pillar: 'E' }}
+        >
+          <Form.Item
+            name='name'
+            label={I18N.esg.topicName}
+            rules={[
+              {
+                required: true,
+                message: I18N.esg.phase1TopicNameRequired,
+              },
+            ]}
+          >
+            <Input placeholder={I18N.esg.phase1TopicNamePlaceholder} />
+          </Form.Item>
+          <Form.Item name='pillar' label={I18N.esg.phase1PillarLabel}>
+            <Select
+              options={[
+                { value: 'E', label: I18N.esg.environment },
+                { value: 'S', label: I18N.esg.society },
+                { value: 'G', label: I18N.esg.governance },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
+            name='definition'
+            label={I18N.esg.phase1ColDefinition}
+            rules={[
+              {
+                required: true,
+                message: I18N.esg.phase1DefinitionRequired,
+              },
+            ]}
+          >
+            <Input.TextArea
+              rows={3}
+              placeholder={I18N.esg.phase1DefinitionPlaceholder}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 

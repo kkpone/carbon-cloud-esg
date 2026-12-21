@@ -1,4 +1,8 @@
-import { PlusOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import {
+  DeleteOutlined,
+  PlusOutlined,
+  ThunderboltOutlined,
+} from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
   App,
@@ -104,6 +108,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   const [pillarFilter, setPillarFilter] = useState<TopicPillar | 'ALL'>('ALL');
   const [keyword, setKeyword] = useState('');
   const [aggregating, setAggregating] = useState(false);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
 
   const [addOpen, setAddOpen] = useState(false);
   const [addTab, setAddTab] = useState<'catalog' | 'custom'>('catalog');
@@ -177,6 +182,7 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       const nextTopics = renumberTopics(
         project.topics.filter(item => item.id !== topic.id),
       );
+      setSelectedRowKeys(prev => prev.filter(id => id !== topic.id));
       onChange({ ...project, topics: nextTopics });
     };
 
@@ -190,6 +196,31 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       return;
     }
     applyRemove();
+  };
+
+  const handleBatchDelete = () => {
+    if (selectedRowKeys.length === 0) return;
+    const selectedSet = new Set(selectedRowKeys);
+    const hasStatutory =
+      ruleSpec.requiresArticle7Explanation &&
+      project.topics.some(
+        item => selectedSet.has(item.id) && item.isStatutoryBase,
+      );
+    const applyBatchRemove = () => {
+      const nextTopics = renumberTopics(
+        project.topics.filter(item => !selectedSet.has(item.id)),
+      );
+      setSelectedRowKeys([]);
+      onChange({ ...project, topics: nextTopics });
+    };
+    modal.confirm({
+      icon: null,
+      title: I18N.template(I18N.esg.phase1BatchRemoveConfirmTitle, {
+        val1: String(selectedRowKeys.length),
+      }),
+      content: hasStatutory ? I18N.esg.phase1StatutoryDisableDesc : undefined,
+      onOk: applyBatchRemove,
+    });
   };
 
   const handleAiRegenerate = () => {
@@ -430,6 +461,17 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
         </Space>
         {!readOnly && (
           <Space>
+            {selectedRowKeys.length > 0 && (
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                onClick={handleBatchDelete}
+              >
+                {I18N.template(I18N.esg.phase1BatchDeleteBtn, {
+                  val1: String(selectedRowKeys.length),
+                })}
+              </Button>
+            )}
             <Button
               icon={<ThunderboltOutlined />}
               loading={aggregating}
@@ -447,6 +489,14 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       <Table
         rowKey='id'
         size='middle'
+        rowSelection={
+          !readOnly
+            ? {
+                selectedRowKeys,
+                onChange: keys => setSelectedRowKeys(keys.map(String)),
+              }
+            : undefined
+        }
         columns={columns}
         dataSource={filteredTopics}
         pagination={false}
