@@ -346,7 +346,7 @@ const SCORE_PRESETS: Record<
       suggestedX: 1.9,
       suggestedY: 2.15,
       reasons: [
-        { source: 'policy', summary: '法定基础议题但基地位于工业园区，落入第四象限按第七条说明原因' },
+        { source: 'policy', summary: '交易所指引议题但基地位于工业园区，落入第四象限按第七条说明原因' },
       ],
       status: 'accepted',
     },

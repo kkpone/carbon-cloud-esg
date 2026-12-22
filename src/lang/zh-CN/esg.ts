@@ -1134,4 +1134,6 @@ export default {
   phase1BullseyeTierCore: '高度重要',
   phase1BullseyeTierImportant: '中度重要',
   phase1BullseyeTierGeneral: '一般重要',
+  phase1NoAiMatrixTip: '暂未生成AI建议矩阵',
+  phase1AiMatrixGeneratedTip: '已生成 AI 建议矩阵',
 };

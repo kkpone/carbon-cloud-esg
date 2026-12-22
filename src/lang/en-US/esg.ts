@@ -1175,4 +1175,6 @@ export default {
   phase1BullseyeTierCore: 'High Priority',
   phase1BullseyeTierImportant: 'Medium Priority',
   phase1BullseyeTierGeneral: 'General Priority',
+  phase1NoAiMatrixTip: 'AI matrix not generated yet',
+  phase1AiMatrixGeneratedTip: 'AI suggested matrix generated',
 };

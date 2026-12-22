@@ -1,8 +1,4 @@
-import {
-  DownloadOutlined,
-  HistoryOutlined,
-  ThunderboltOutlined,
-} from '@ant-design/icons';
+import { DownloadOutlined, HistoryOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
   Button,
@@ -109,18 +105,17 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       }));
   }, [project.topics, validSurveyCount]);
 
-  const aiTopics = useMemo<Phase1TopicItem[]>(() => {
-    const synthesized = synthesizeMatrixFromPeers(
-      project.topics,
-      PEER_MATRIX_PROFILES,
-      project.scoreScale,
-    );
-    return project.topics.map((topic, idx) => ({
-      ...topic,
-      financialScore: topic.aiScore?.x ?? synthesized[idx].financialScore,
-      impactScore: topic.aiScore?.y ?? synthesized[idx].impactScore,
-    }));
-  }, [project.topics, project.scoreScale]);
+  const aiTopics = useMemo<Phase1TopicItem[]>(
+    () =>
+      project.topics
+        .filter(t => Boolean(t.aiScore))
+        .map(t => ({
+          ...t,
+          financialScore: t.aiScore!.x,
+          impactScore: t.aiScore!.y,
+        })),
+    [project.topics],
+  );
 
   const selectedTopicName = useMemo(
     () => enabledTopics.find(t => t.id === selectedTopicId)?.name,
@@ -209,6 +204,10 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   };
 
   const handleGenerateAiMatrix = () => {
+    if (enabledTopics.length === 0) {
+      Toast('warn', I18N.esg.phase1GenerateSurveyNeedTopicsTip);
+      return;
+    }
     setGeneratingFromDocs(true);
     setTimeout(() => {
       const synthesized = synthesizeMatrixFromPeers(
@@ -224,8 +223,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
         return {
           ...topic,
           aiScore: { x: nextX, y: nextY },
-          financialScore: nextX,
-          impactScore: nextY,
         };
       });
       const nextProject: Phase1AnalysisProject = {
@@ -235,7 +232,7 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
       nextProject.processStatement = buildAutoProcessStatement(nextProject);
       onChange(nextProject);
       setGeneratingFromDocs(false);
-      Toast('success', I18N.esg.phase1PeerAiSynthesizedTip);
+      Toast('success', I18N.esg.phase1AiMatrixGeneratedTip);
     }, 350);
   };
 
@@ -411,10 +408,12 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
           surveyTopics={surveyTopics}
           aiTopics={aiTopics}
           validSurveyCount={validSurveyCount}
+          generatingAi={generatingFromDocs}
           selectedTopicId={selectedTopicId}
           selectedTopicName={selectedTopicName}
           onSelectTopic={setSelectedTopicId}
           onAdoptVersion={handleAdoptVersionIntoFinal}
+          onGenerateAiMatrix={handleGenerateAiMatrix}
         />
 
         <div className={styles.actionRow}>
@@ -424,14 +423,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
             </span>
           </Space>
           <Space wrap>
-            <Button
-              size='small'
-              icon={<ThunderboltOutlined />}
-              loading={generatingFromDocs}
-              onClick={handleGenerateAiMatrix}
-            >
-              {I18N.esg.phase1AiGenerateMatrixBtn}
-            </Button>
             <Button
               size='small'
               icon={<HistoryOutlined />}

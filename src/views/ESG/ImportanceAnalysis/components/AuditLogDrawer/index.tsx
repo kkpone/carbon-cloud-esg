@@ -1,11 +1,10 @@
 import { DownloadOutlined, HistoryOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
-import { Button, Drawer, Empty, Tag, Timeline } from 'antd';
+import { Button, Drawer, Empty, Timeline } from 'antd';
 import { FC } from 'react';
 
 import styles from './index.module.less';
 import { exportPhase1WorkpaperExcel } from '../../phase1/exportUtils';
-import { getDisclosureLabel } from '../../phase1/rules';
 import { Phase1AnalysisProject } from '../../phase1/types';
 
 interface AuditLogDrawerProps {
@@ -60,20 +59,6 @@ export const AuditLogDrawer: FC<AuditLogDrawerProps> = ({
                 <span>
                   Y: {log.beforeY.toFixed(2)} → {log.afterY.toFixed(2)}
                 </span>
-              </div>
-              <div className={styles.disclosureDiff}>
-                <Tag>{getDisclosureLabel(log.beforeDisclosure)}</Tag>
-                <span>→</span>
-                <Tag color='cyan'>
-                  {getDisclosureLabel(log.afterDisclosure)}
-                </Tag>
-              </div>
-              <div className={styles.reasonTags}>
-                {log.reasonTags.map(tag => (
-                  <Tag key={tag} color='blue'>
-                    {tag}
-                  </Tag>
-                ))}
               </div>
               {log.reasonText && (
                 <div className={styles.reasonText}>{log.reasonText}</div>

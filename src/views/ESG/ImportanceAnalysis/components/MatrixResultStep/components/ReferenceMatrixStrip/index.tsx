@@ -2,6 +2,7 @@ import {
   DownOutlined,
   ExpandOutlined,
   InfoCircleOutlined,
+  ThunderboltOutlined,
   UpOutlined,
 } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
@@ -27,9 +28,6 @@ import {
 } from '../../../../phase1/peerMatrices';
 import {
   getAxisLabels,
-  getDisclosureLabel,
-  getDisclosureTagColor,
-  resolveDisclosureLevel,
 } from '../../../../phase1/rules';
 import {
   AiSuggestionAction,
@@ -48,10 +46,12 @@ interface ReferenceMatrixStripProps {
   surveyTopics: Phase1TopicItem[];
   aiTopics: Phase1TopicItem[];
   validSurveyCount: number;
+  generatingAi?: boolean;
   selectedTopicId?: string;
   selectedTopicName?: string;
   onSelectTopic: (topicId: string) => void;
   onAdoptVersion: (version: Exclude<MatrixVersionKey, 'final'>) => void;
+  onGenerateAiMatrix: () => void;
 }
 
 const PILLAR_COLORS: Record<TopicPillar, string> = {
@@ -95,10 +95,12 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
   surveyTopics,
   aiTopics,
   validSurveyCount,
+  generatingAi = false,
   selectedTopicId,
   selectedTopicName,
   onSelectTopic,
   onAdoptVersion,
+  onGenerateAiMatrix,
 }) => {
   const [activeGroup, setActiveGroup] = useState<'reference' | 'peer'>(
     'reference',
@@ -135,7 +137,7 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
       key: 'ai_suggested',
       title: I18N.esg.phase1MatrixVerAiShort,
       topics: aiTopics,
-      emptyText: I18N.esg.phase1NoPriorMatrixTip,
+      emptyText: I18N.esg.phase1NoAiMatrixTip,
       showAiReason: true,
     },
   ];
@@ -172,19 +174,6 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
       dataIndex: 'impactScore',
       width: 84,
       render: (v: number) => v.toFixed(2),
-    },
-    {
-      title: I18N.esg.phase1ColDisclosure,
-      key: 'disclosure',
-      width: 150,
-      render: (_, record) => {
-        const level = resolveDisclosureLevel(record, listingMarket, thresholds);
-        return (
-          <Tag color={getDisclosureTagColor(level)}>
-            {getDisclosureLabel(level)}
-          </Tag>
-        );
-      },
     },
     {
       title: I18N.esg.phase1AiReasonColTitle,
@@ -258,7 +247,7 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
                 <div className={styles.cardHeader}>
                   <span className={styles.cardTitle}>{card.title}</span>
                   <Space size={8}>
-                    {card.showAiReason && (
+                    {card.showAiReason && !isEmpty && (
                       <Button
                         size='small'
                         type='link'
@@ -288,7 +277,19 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
                     <Empty
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
                       description={card.emptyText}
-                    />
+                    >
+                      {card.showAiReason && (
+                        <Button
+                          size='small'
+                          type='primary'
+                          icon={<ThunderboltOutlined />}
+                          loading={generatingAi}
+                          onClick={onGenerateAiMatrix}
+                        >
+                          {I18N.esg.phase1AiGenerateMatrixBtn}
+                        </Button>
+                      )}
+                    </Empty>
                   </div>
                 ) : (
                   <div className={styles.plot}>
@@ -333,7 +334,18 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
                 )}
 
                 <div className={styles.cardFooter}>
-                  <span />
+                  {card.showAiReason && !isEmpty ? (
+                    <Button
+                      size='small'
+                      icon={<ThunderboltOutlined />}
+                      loading={generatingAi}
+                      onClick={onGenerateAiMatrix}
+                    >
+                      {I18N.esg.phase1AiGenerateMatrixBtn}
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
                   <Button
                     size='small'
                     disabled={isEmpty}
