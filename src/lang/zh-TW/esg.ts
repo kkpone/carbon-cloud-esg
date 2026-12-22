@@ -1128,4 +1128,6 @@ export default {
   phase1AiRegenerateConfirmTitle: '確認重新 AI 生成議題？',
   phase1AiRegenerateConfirmDesc:
     '目前列表已有議題資料，重新生成將覆蓋現有議題清單及手動修改內容，是否繼續？',
+  phase1TopicsEmptyTitle: '暫無議題資料',
+  phase1GenerateSurveyNeedTopicsTip: '請先在議題管理中生成或新增議題',
 };

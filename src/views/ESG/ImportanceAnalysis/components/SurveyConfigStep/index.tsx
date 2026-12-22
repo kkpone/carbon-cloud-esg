@@ -80,6 +80,10 @@ export const SurveyConfigStep: FC<SurveyConfigStepProps> = ({
   );
 
   const handleGenerateSurvey = () => {
+    if (enabledTopics.length === 0) {
+      Toast('warn', I18N.esg.phase1GenerateSurveyNeedTopicsTip);
+      return;
+    }
     const generated: SurveyStepState = {
       ...buildDefaultSurveyState(
         project.companyName,

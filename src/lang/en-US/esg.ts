@@ -1169,4 +1169,6 @@ export default {
   phase1AiRegenerateConfirmTitle: 'Regenerate topics with AI?',
   phase1AiRegenerateConfirmDesc:
     'This list already contains topics. Regenerating will overwrite the current topics and your manual edits. Continue?',
+  phase1TopicsEmptyTitle: 'No topics yet',
+  phase1GenerateSurveyNeedTopicsTip: 'Please generate or add topics first',
 };

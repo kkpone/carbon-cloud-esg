@@ -20,7 +20,7 @@ import { sortSourceTags, TOPIC_CATALOG } from './topicCatalog';
 
 import { PEER_MATRIX_PROFILES, synthesizeMatrixFromPeers } from './peerMatrices';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v10';
+const STORAGE_KEY = 'esg_importance_phase1_projects_v11';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -625,12 +625,6 @@ export const createDefaultPublishedSurveySampleProject =
 
 export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
   const now = dayjs().format('YYYY-MM-DD HH:mm');
-  const topics = buildCandidateTopicsByMarket(
-    'hkex',
-    'fresh_multi_source',
-    'renewable',
-    false,
-  );
   const project: Phase1AnalysisProject = {
     id: 'p1-demo-draft-2026',
     name: '星澜新能源 2026 年度重要性议题分析',
@@ -647,7 +641,7 @@ export const createDefaultDraftSampleProject = (): Phase1AnalysisProject => {
     currentStep: 0,
     status: 'draft',
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
-    topics,
+    topics: [],
     survey: undefined,
     referenceDocs: buildDefaultReferenceDocs('星澜新能源科技有限公司', 2026),
     auditLogs: [],
@@ -744,12 +738,6 @@ export const createPhase1ProjectFromModal = (params: {
   const resolvedStrategy: NonSurveyInitStrategy = hasPrior
     ? 'history_matrix'
     : 'fresh_multi_source';
-  const topics = buildCandidateTopicsByMarket(
-    params.listingMarket,
-    resolvedStrategy,
-    params.industrySector || 'resource_mfg',
-    hasPrior,
-  );
   const project: Phase1AnalysisProject = {
     id,
     name:
@@ -769,7 +757,7 @@ export const createPhase1ProjectFromModal = (params: {
     currentStep: 0,
     status: 'draft',
     thresholds: { ...DEFAULT_THRESHOLDS_5 },
-    topics,
+    topics: [],
     survey: undefined,
     referenceDocs: hasPrior
       ? buildDefaultReferenceDocs(params.companyName, params.year)

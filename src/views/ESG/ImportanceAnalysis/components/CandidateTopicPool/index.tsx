@@ -465,70 +465,97 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
 
   return (
     <div className={styles.poolWrapper}>
-      <div className={styles.toolbar}>
-        <Space>
-          <Input.Search
-            allowClear
-            placeholder={I18N.esg.phase1SearchTopicPlaceholder}
-            value={keyword}
-            onChange={e => setKeyword(e.target.value)}
-            style={{ width: 220 }}
-          />
-          <Select
-            value={pillarFilter}
-            style={{ width: 120 }}
-            options={[
-              { value: 'ALL', label: I18N.esg.phase1FilterAllPillars },
-              { value: 'E', label: I18N.esg.environment },
-              { value: 'S', label: I18N.esg.society },
-              { value: 'G', label: I18N.esg.governance },
-            ]}
-            onChange={setPillarFilter}
-          />
-        </Space>
-        {!readOnly && (
-          <Space>
-            {selectedRowKeys.length > 0 && (
-              <Button
-                danger
-                icon={<DeleteOutlined />}
-                onClick={handleBatchDelete}
-              >
-                {I18N.template(I18N.esg.phase1BatchDeleteBtn, {
-                  val1: String(selectedRowKeys.length),
-                })}
-              </Button>
+      {activeTopics.length === 0 ? (
+        <div className={styles.emptyInit}>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={I18N.esg.phase1TopicsEmptyTitle}
+          >
+            {!readOnly && (
+              <Space size={12}>
+                <Button
+                  type='primary'
+                  icon={<ThunderboltOutlined />}
+                  loading={aggregating}
+                  onClick={handleAiRegenerate}
+                >
+                  {I18N.esg.phase1AiAggregateBtn}
+                </Button>
+                <Button icon={<PlusOutlined />} onClick={openAddModal}>
+                  {I18N.esg.phase1AddCustomTopicBtn}
+                </Button>
+              </Space>
             )}
-            <Button
-              icon={<ThunderboltOutlined />}
-              loading={aggregating}
-              onClick={handleAiRegenerate}
-            >
-              {I18N.esg.phase1AiAggregateBtn}
-            </Button>
-            <Button icon={<PlusOutlined />} onClick={openAddModal}>
-              {I18N.esg.phase1AddCustomTopicBtn}
-            </Button>
-          </Space>
-        )}
-      </div>
+          </Empty>
+        </div>
+      ) : (
+        <>
+          <div className={styles.toolbar}>
+            <Space>
+              <Input.Search
+                allowClear
+                placeholder={I18N.esg.phase1SearchTopicPlaceholder}
+                value={keyword}
+                onChange={e => setKeyword(e.target.value)}
+                style={{ width: 220 }}
+              />
+              <Select
+                value={pillarFilter}
+                style={{ width: 120 }}
+                options={[
+                  { value: 'ALL', label: I18N.esg.phase1FilterAllPillars },
+                  { value: 'E', label: I18N.esg.environment },
+                  { value: 'S', label: I18N.esg.society },
+                  { value: 'G', label: I18N.esg.governance },
+                ]}
+                onChange={setPillarFilter}
+              />
+            </Space>
+            {!readOnly && (
+              <Space>
+                {selectedRowKeys.length > 0 && (
+                  <Button
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={handleBatchDelete}
+                  >
+                    {I18N.template(I18N.esg.phase1BatchDeleteBtn, {
+                      val1: String(selectedRowKeys.length),
+                    })}
+                  </Button>
+                )}
+                <Button
+                  icon={<ThunderboltOutlined />}
+                  loading={aggregating}
+                  onClick={handleAiRegenerate}
+                >
+                  {I18N.esg.phase1AiAggregateBtn}
+                </Button>
+                <Button icon={<PlusOutlined />} onClick={openAddModal}>
+                  {I18N.esg.phase1AddCustomTopicBtn}
+                </Button>
+              </Space>
+            )}
+          </div>
 
-      <Table
-        rowKey='id'
-        size='middle'
-        scroll={{ x: 960 }}
-        rowSelection={
-          !readOnly
-            ? {
-                selectedRowKeys,
-                onChange: keys => setSelectedRowKeys(keys.map(String)),
-              }
-            : undefined
-        }
-        columns={columns}
-        dataSource={filteredTopics}
-        pagination={false}
-      />
+          <Table
+            rowKey='id'
+            size='middle'
+            scroll={{ x: 960 }}
+            rowSelection={
+              !readOnly
+                ? {
+                    selectedRowKeys,
+                    onChange: keys => setSelectedRowKeys(keys.map(String)),
+                  }
+                : undefined
+            }
+            columns={columns}
+            dataSource={filteredTopics}
+            pagination={false}
+          />
+        </>
+      )}
 
       <Modal
         open={addOpen}

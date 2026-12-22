@@ -1128,4 +1128,6 @@ export default {
   phase1AiRegenerateConfirmTitle: '确认重新 AI 生成议题？',
   phase1AiRegenerateConfirmDesc:
     '当前列表已有议题数据，重新生成将覆盖现有议题清单及手动修改内容，是否继续？',
+  phase1TopicsEmptyTitle: '暂无议题数据',
+  phase1GenerateSurveyNeedTopicsTip: '请先在议题管理中生成或添加议题',
 };
