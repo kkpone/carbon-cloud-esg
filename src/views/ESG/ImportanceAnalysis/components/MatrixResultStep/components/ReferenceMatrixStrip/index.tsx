@@ -111,8 +111,6 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
   const [reasonsOpen, setReasonsOpen] = useState(false);
 
   const { xLabel, yLabel } = getAxisLabels(listingMarket);
-  const tx = (thresholds.x / scoreScale) * 100;
-  const ty = ((scoreScale - thresholds.y) / scoreScale) * 100;
 
   const cards: Array<{
     key: Exclude<MatrixVersionKey, 'final'>;
@@ -294,16 +292,9 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
                   </div>
                 ) : (
                   <div className={styles.plot}>
-                    <div
-                      className={styles.q1}
-                      style={{
-                        left: `${tx}%`,
-                        width: `${100 - tx}%`,
-                        height: `${ty}%`,
-                      }}
-                    />
-                    <div className={styles.lineX} style={{ left: `${tx}%` }} />
-                    <div className={styles.lineY} style={{ top: `${ty}%` }} />
+                    <div className={styles.q1} />
+                    <div className={styles.lineX} />
+                    <div className={styles.lineY} />
                     {enabledItems.map(topic => {
                       const rawLeft = (topic.financialScore / scoreScale) * 100;
                       const rawTop =
@@ -359,10 +350,7 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
 
       {!collapsed && activeGroup === 'peer' && (
         <div className={styles.grid}>
-          {PEER_MATRIX_PROFILES.map(peer => {
-            const peerTx = (peer.thresholds.x / 5) * 100;
-            const peerTy = ((5 - peer.thresholds.y) / 5) * 100;
-            return (
+          {PEER_MATRIX_PROFILES.map(peer => (
               <div key={peer.id} className={styles.card}>
                 <div className={styles.cardHeader}>
                   <Space size={6} wrap>
@@ -383,22 +371,9 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
                 </div>
 
                 <div className={styles.plot}>
-                  <div
-                    className={styles.q1}
-                    style={{
-                      left: `${peerTx}%`,
-                      width: `${100 - peerTx}%`,
-                      height: `${peerTy}%`,
-                    }}
-                  />
-                  <div
-                    className={styles.lineX}
-                    style={{ left: `${peerTx}%` }}
-                  />
-                  <div
-                    className={styles.lineY}
-                    style={{ top: `${peerTy}%` }}
-                  />
+                  <div className={styles.q1} />
+                  <div className={styles.lineX} />
+                  <div className={styles.lineY} />
                   {peer.points.map((pt, idx) => {
                     const left = Math.min(94, Math.max(6, (pt.x / 5) * 100));
                     const top = Math.min(
@@ -429,8 +404,7 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
 
                 <div className={styles.peerReport}>{peer.reportTitle}</div>
               </div>
-            );
-          })}
+          ))}
         </div>
       )}
 
@@ -448,11 +422,9 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
             thresholds={thresholds}
             scoreScale={scoreScale}
             selectedTopicId={selectedTopicId}
-            allowHistoryBaseline={false}
             readOnly
             onSelectTopic={onSelectTopic}
             onDragTopicScore={() => {}}
-            onChangeThresholds={() => {}}
           />
         )}
       </Modal>
@@ -488,10 +460,8 @@ export const ReferenceMatrixStrip: FC<ReferenceMatrixStripProps> = ({
             listingMarket={listingMarket}
             thresholds={zoomPeer.thresholds}
             scoreScale={5}
-            allowHistoryBaseline={false}
             readOnly
             onDragTopicScore={() => {}}
-            onChangeThresholds={() => {}}
           />
         )}
       </Modal>

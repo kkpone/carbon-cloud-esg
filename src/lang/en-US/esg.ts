@@ -853,7 +853,7 @@ export default {
   phase1ColSource: 'Source',
   phase1ColBoundary: 'Boundary',
   phase1ColDefinition: 'Topic Definition',
-  phase1StatutoryBadge: 'Statutory',
+  phase1StatutoryBadge: 'Exchange Guide',
   phase1StatutoryDisableTitle: 'Exclude statutory topic?',
   phase1StatutoryDisableDesc:
     'This topic is in the exchange statutory pool. Keep it to generate an Article 7 explanation if assessed as non-material.',
@@ -1171,4 +1171,8 @@ export default {
     'This list already contains topics. Regenerating will overwrite the current topics and your manual edits. Continue?',
   phase1TopicsEmptyTitle: 'No topics yet',
   phase1GenerateSurveyNeedTopicsTip: 'Please generate or add topics first',
+  phase1ViewBullseye: 'Sector Bullseye',
+  phase1BullseyeTierCore: 'High Priority',
+  phase1BullseyeTierImportant: 'Medium Priority',
+  phase1BullseyeTierGeneral: 'General Priority',
 };

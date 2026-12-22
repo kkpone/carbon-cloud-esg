@@ -26,7 +26,7 @@ export type AiSuggestionAction = 'add' | 'upgrade' | 'downgrade' | 'keep';
 
 export type AiSuggestionStatus = 'pending' | 'accepted' | 'rejected';
 
-export type MatrixViewMode = 'quadrant' | 'nine_grid';
+export type MatrixViewMode = 'quadrant' | 'nine_grid' | 'sector_bullseye';
 
 export type MatrixVersionKey = 'final' | 'prior_year' | 'ai_suggested' | 'survey';
 

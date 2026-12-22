@@ -10,7 +10,6 @@ import { DownloadOutlined } from '@ant-design/icons';
 import I18N from '@src/lang/I18N';
 import {
   Button,
-  InputNumber,
   Segmented,
   Space,
   Switch,
@@ -39,11 +38,9 @@ interface MatrixCanvasProps {
   thresholds: MatrixThresholds;
   scoreScale: 5 | 10;
   selectedTopicId?: string;
-  allowHistoryBaseline?: boolean;
   readOnly?: boolean;
   onSelectTopic?: (topicId: string) => void;
   onDragTopicScore: (topicId: string, nextX: number, nextY: number) => void;
-  onChangeThresholds: (next: MatrixThresholds) => void;
 }
 
 const PILLAR_COLORS: Record<TopicPillar, string> = {
@@ -169,63 +166,17 @@ const DraggableBubble: FC<DraggableBubbleProps> = ({
   );
 };
 
-interface DraggableThresholdHandleProps {
-  axis: 'x' | 'y';
-  posPct: number;
-  disabled?: boolean;
-}
-
-const DraggableThresholdHandle: FC<DraggableThresholdHandleProps> = ({
-  axis,
-  posPct,
-  disabled = false,
-}) => {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: `threshold-${axis}`,
-      data: { type: 'threshold', axis },
-      disabled,
-    });
-
-  const style =
-    axis === 'x'
-      ? {
-          left: `${posPct}%`,
-          transform: transform ? `translateX(${transform.x}px)` : undefined,
-        }
-      : {
-          top: `${posPct}%`,
-          transform: transform ? `translateY(${transform.y}px)` : undefined,
-        };
-
-  return (
-    <div
-      ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className={classNames(
-        axis === 'x' ? styles.thresholdLineX : styles.thresholdLineY,
-        { [styles.thresholdDragging]: isDragging },
-      )}
-      style={style}
-    />
-  );
-};
-
 export const MatrixCanvas: FC<MatrixCanvasProps> = ({
   topics,
   listingMarket,
   thresholds,
   scoreScale,
   selectedTopicId,
-  allowHistoryBaseline = true,
   readOnly = false,
   onSelectTopic,
   onDragTopicScore,
-  onChangeThresholds,
 }) => {
   const [viewMode, setViewMode] = useState<MatrixViewMode>('quadrant');
-  const [showArrows, setShowArrows] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [exporting, setExporting] = useState(false);
   const plotRef = useRef<HTMLDivElement>(null);
@@ -238,10 +189,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
   );
 
   const enabledTopics = useMemo(() => topics.filter(t => t.enabled), [topics]);
-  const hasPrevYearData = useMemo(
-    () => allowHistoryBaseline && enabledTopics.some(t => Boolean(t.prevYear)),
-    [allowHistoryBaseline, enabledTopics],
-  );
   const { xLabel, yLabel } = getAxisLabels(listingMarket);
 
   const labelPlacements = useMemo(
@@ -258,7 +205,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
 
     const data = event.active.data.current as
       | { type: 'topic'; topicId: string }
-      | { type: 'threshold'; axis: 'x' | 'y' }
       | undefined;
 
     if (!data) return;
@@ -272,23 +218,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
       const nextY = clampScore(target.impactScore + dyScore, scoreScale);
       if (nextX !== target.financialScore || nextY !== target.impactScore) {
         onDragTopicScore(target.id, nextX, nextY);
-      }
-      return;
-    }
-
-    if (data.type === 'threshold') {
-      if (data.axis === 'x') {
-        const nextX = clampScore(
-          thresholds.x + (event.delta.x / rect.width) * scoreScale,
-          scoreScale,
-        );
-        onChangeThresholds({ ...thresholds, x: nextX });
-      } else {
-        const nextY = clampScore(
-          thresholds.y - (event.delta.y / rect.height) * scoreScale,
-          scoreScale,
-        );
-        onChangeThresholds({ ...thresholds, y: nextY });
       }
     }
   };
@@ -381,8 +310,145 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
     );
   };
 
-  const thresholdXPct = (thresholds.x / scoreScale) * 100;
-  const thresholdYPct = ((scoreScale - thresholds.y) / scoreScale) * 100;
+  const renderSectorBullseye = () => {
+    const innerR = 115;
+    const midR = 230;
+    const outerR = 345;
+    const ox = 400;
+    const oy = 0;
+
+    const rings = [
+      {
+        key: 'outer',
+        r: outerR,
+        fill: 'rgba(241, 245, 249, 0.72)',
+        label: I18N.esg.phase1BullseyeTierGeneral,
+        labelX: 82,
+        labelY: 368,
+      },
+      {
+        key: 'mid',
+        r: midR,
+        fill: 'rgba(12, 191, 159, 0.1)',
+        label: I18N.esg.phase1BullseyeTierImportant,
+        labelX: 162,
+        labelY: 252,
+      },
+      {
+        key: 'inner',
+        r: innerR,
+        fill: 'rgba(12, 191, 159, 0.22)',
+        label: I18N.esg.phase1BullseyeTierCore,
+        labelX: 294,
+        labelY: 94,
+      },
+    ];
+
+    return (
+      <div className={styles.plotShell}>
+        <div className={styles.yAxisTitle}>{yLabel}</div>
+        <div className={styles.plotMain}>
+          <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+            <div ref={plotRef} className={styles.plotArea}>
+              <svg
+                className={styles.bullseyeLayer}
+                viewBox='0 0 400 400'
+                preserveAspectRatio='none'
+              >
+                <rect x='0' y='0' width='400' height='400' fill='#fafbfc' />
+                {rings.map(ring => (
+                  <g key={ring.key}>
+                    <path
+                      d={`M ${ox} ${oy} L ${ox - ring.r} ${oy} A ${ring.r} ${ring.r} 0 0 0 ${ox} ${ring.r} Z`}
+                      fill={ring.fill}
+                      stroke='#cbd5e1'
+                      strokeWidth='1'
+                    />
+                  </g>
+                ))}
+                <line
+                  x1={ox}
+                  y1={oy}
+                  x2='80'
+                  y2='320'
+                  stroke='#cbd5e1'
+                  strokeWidth='1'
+                />
+                <line
+                  x1={ox}
+                  y1={oy}
+                  x2='220'
+                  y2='380'
+                  stroke='#cbd5e1'
+                  strokeWidth='1'
+                />
+                <line
+                  x1={ox}
+                  y1={oy}
+                  x2='20'
+                  y2='180'
+                  stroke='#cbd5e1'
+                  strokeWidth='1'
+                />
+                {rings.map(ring => (
+                  <text
+                    key={`label-${ring.key}`}
+                    x={ring.labelX}
+                    y={ring.labelY}
+                    fill='#0f4c46'
+                    fontSize='11'
+                    fontWeight='600'
+                    opacity='0.85'
+                  >
+                    {ring.label}
+                  </text>
+                ))}
+              </svg>
+
+              {showLabels &&
+                enabledTopics.map(topic => {
+                  const pos = labelPlacements[topic.id];
+                  if (!pos) return null;
+                  return (
+                    <div
+                      key={`bull-label-${topic.id}`}
+                      className={classNames(styles.bubbleLabel, {
+                        [styles.bubbleLabelSelected]:
+                          selectedTopicId === topic.id,
+                      })}
+                      style={{
+                        left: `${pos.labelX}%`,
+                        top: `${pos.labelY}%`,
+                      }}
+                    >
+                      {topic.orderNum}.{topic.name}
+                    </div>
+                  );
+                })}
+
+              {enabledTopics.map(topic => {
+                const xPct = (topic.financialScore / scoreScale) * 100;
+                const yPct =
+                  ((scoreScale - topic.impactScore) / scoreScale) * 100;
+                return (
+                  <DraggableBubble
+                    key={topic.id}
+                    topic={topic}
+                    xPct={xPct}
+                    yPct={yPct}
+                    selected={selectedTopicId === topic.id}
+                    disabled={readOnly}
+                    onSelect={() => onSelectTopic?.(topic.id)}
+                  />
+                );
+              })}
+            </div>
+          </DndContext>
+          <div className={styles.xAxisTitle}>{xLabel}</div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className={styles.canvasCard}>
@@ -392,31 +458,20 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
           options={[
             { value: 'quadrant', label: I18N.esg.fourQuadrantDiagram },
             { value: 'nine_grid', label: I18N.esg.phase1ViewNineGrid },
+            { value: 'sector_bullseye', label: I18N.esg.phase1ViewBullseye },
           ]}
           onChange={val => setViewMode(val as MatrixViewMode)}
         />
         <Space wrap size={8}>
-          {viewMode === 'quadrant' && (
-            <>
-              {hasPrevYearData && (
-                <span className={styles.toggleItem}>
-                  {I18N.esg.phase1ToggleArrows}
-                  <Switch
-                    size='small'
-                    checked={showArrows}
-                    onChange={setShowArrows}
-                  />
-                </span>
-              )}
-              <span className={styles.toggleItem}>
-                {I18N.esg.phase1ToggleLabels}
-                <Switch
-                  size='small'
-                  checked={showLabels}
-                  onChange={setShowLabels}
-                />
-              </span>
-            </>
+          {(viewMode === 'quadrant' || viewMode === 'sector_bullseye') && (
+            <span className={styles.toggleItem}>
+              {I18N.esg.phase1ToggleLabels}
+              <Switch
+                size='small'
+                checked={showLabels}
+                onChange={setShowLabels}
+              />
+            </span>
           )}
           <Button
             size='small'
@@ -428,39 +483,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
           </Button>
         </Space>
       </div>
-
-      {viewMode === 'quadrant' && (
-        <div className={styles.thresholdBar}>
-          <span>{I18N.esg.phase1ThresholdX}:</span>
-          <InputNumber
-            size='small'
-            min={0.5}
-            max={scoreScale - 0.5}
-            step={0.1}
-            disabled={readOnly}
-            value={thresholds.x}
-            onChange={val => {
-              if (typeof val === 'number') {
-                onChangeThresholds({ ...thresholds, x: val });
-              }
-            }}
-          />
-          <span>{I18N.esg.phase1ThresholdY}:</span>
-          <InputNumber
-            size='small'
-            min={0.5}
-            max={scoreScale - 0.5}
-            step={0.1}
-            disabled={readOnly}
-            value={thresholds.y}
-            onChange={val => {
-              if (typeof val === 'number') {
-                onChangeThresholds({ ...thresholds, y: val });
-              }
-            }}
-          />
-        </div>
-      )}
 
       <div ref={exportRef} className={styles.exportStage}>
         <div className={styles.legendRow}>
@@ -476,12 +498,6 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
             <i style={{ background: PILLAR_COLORS.G }} />
             {I18N.esg.governance}
           </span>
-          {viewMode === 'quadrant' && hasPrevYearData && showArrows && (
-            <span className={styles.legendItem}>
-              <i className={styles.prevLegendDot} />
-              {I18N.esg.phase1PrevYearBaseline}
-            </span>
-          )}
         </div>
 
         {viewMode === 'quadrant' && (
@@ -490,110 +506,21 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
             <div className={styles.plotMain}>
               <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
                 <div ref={plotRef} className={styles.plotArea}>
-                  <div
-                    className={styles.quadrantBgTopLeft}
-                    style={{
-                      width: `${thresholdXPct}%`,
-                      height: `${thresholdYPct}%`,
-                    }}
-                  >
+                  <div className={styles.quadrantBgTopLeft}>
                     <span>{I18N.esg.phase1Quadrant2}</span>
                   </div>
-                  <div
-                    className={styles.quadrantBgTopRight}
-                    style={{
-                      left: `${thresholdXPct}%`,
-                      width: `${100 - thresholdXPct}%`,
-                      height: `${thresholdYPct}%`,
-                    }}
-                  >
+                  <div className={styles.quadrantBgTopRight}>
                     <span>{I18N.esg.phase1Quadrant1}</span>
                   </div>
-                  <div
-                    className={styles.quadrantBgBottomLeft}
-                    style={{
-                      top: `${thresholdYPct}%`,
-                      width: `${thresholdXPct}%`,
-                      height: `${100 - thresholdYPct}%`,
-                    }}
-                  >
+                  <div className={styles.quadrantBgBottomLeft}>
                     <span>{I18N.esg.phase1Quadrant4}</span>
                   </div>
-                  <div
-                    className={styles.quadrantBgBottomRight}
-                    style={{
-                      left: `${thresholdXPct}%`,
-                      top: `${thresholdYPct}%`,
-                      width: `${100 - thresholdXPct}%`,
-                      height: `${100 - thresholdYPct}%`,
-                    }}
-                  >
+                  <div className={styles.quadrantBgBottomRight}>
                     <span>{I18N.esg.phase1Quadrant3}</span>
                   </div>
 
-                  <DraggableThresholdHandle
-                    axis='x'
-                    posPct={thresholdXPct}
-                    disabled={readOnly}
-                  />
-                  <DraggableThresholdHandle
-                    axis='y'
-                    posPct={thresholdYPct}
-                    disabled={readOnly}
-                  />
-
-                  {hasPrevYearData && showArrows && (
-                    <svg
-                      className={styles.arrowLayer}
-                      viewBox='0 0 100 100'
-                      preserveAspectRatio='none'
-                    >
-                      <defs>
-                        <marker
-                          id='phase1-arrow'
-                          markerWidth='5'
-                          markerHeight='5'
-                          refX='4'
-                          refY='2.5'
-                          orient='auto'
-                        >
-                          <path d='M0,0 L5,2.5 L0,5 Z' fill='#64748b' />
-                        </marker>
-                      </defs>
-                      {enabledTopics
-                        .filter(t => t.prevYear)
-                        .map(t => {
-                          const x1 = ((t.prevYear?.x || 0) / scoreScale) * 100;
-                          const y1 =
-                            ((scoreScale - (t.prevYear?.y || 0)) / scoreScale) *
-                            100;
-                          const x2 = (t.financialScore / scoreScale) * 100;
-                          const y2 =
-                            ((scoreScale - t.impactScore) / scoreScale) * 100;
-                          if (
-                            Math.abs(x2 - x1) < 0.4 &&
-                            Math.abs(y2 - y1) < 0.4
-                          ) {
-                            return null;
-                          }
-                          return (
-                            <g key={`arrow-${t.id}`}>
-                              <circle cx={x1} cy={y1} r='1.1' fill='#cbd5e1' />
-                              <line
-                                x1={x1}
-                                y1={y1}
-                                x2={x2}
-                                y2={y2}
-                                stroke='#64748b'
-                                strokeWidth='0.45'
-                                strokeDasharray='1.2 1'
-                                markerEnd='url(#phase1-arrow)'
-                              />
-                            </g>
-                          );
-                        })}
-                    </svg>
-                  )}
+                  <div className={styles.axisMidX} />
+                  <div className={styles.axisMidY} />
 
                   {showLabels &&
                     enabledTopics.map(topic => {
@@ -640,6 +567,7 @@ export const MatrixCanvas: FC<MatrixCanvasProps> = ({
         )}
 
         {viewMode === 'nine_grid' && renderNineGrid()}
+        {viewMode === 'sector_bullseye' && renderSectorBullseye()}
       </div>
     </div>
   );

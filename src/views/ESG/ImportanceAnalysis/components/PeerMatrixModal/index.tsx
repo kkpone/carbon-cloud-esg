@@ -22,18 +22,11 @@ const PILLAR_COLORS: Record<TopicPillar, string> = {
   G: '#4b86d4',
 };
 
-const renderMiniMatrix = (peer: PeerMatrixProfile) => {
-  const tx = (peer.thresholds.x / 5) * 100;
-  const ty = ((5 - peer.thresholds.y) / 5) * 100;
-
-  return (
-    <div className={styles.miniPlot}>
-      <div
-        className={styles.miniQ1}
-        style={{ left: `${tx}%`, width: `${100 - tx}%`, height: `${ty}%` }}
-      />
-      <div className={styles.miniLineX} style={{ left: `${tx}%` }} />
-      <div className={styles.miniLineY} style={{ top: `${ty}%` }} />
+const renderMiniMatrix = (peer: PeerMatrixProfile) => (
+  <div className={styles.miniPlot}>
+    <div className={styles.miniQ1} />
+    <div className={styles.miniLineX} />
+    <div className={styles.miniLineY} />
       {peer.points.map((pt, idx) => {
         const left = (pt.x / 5) * 100;
         const top = ((5 - pt.y) / 5) * 100;
@@ -57,9 +50,8 @@ const renderMiniMatrix = (peer: PeerMatrixProfile) => {
           </Tooltip>
         );
       })}
-    </div>
-  );
-};
+  </div>
+);
 
 export const PeerMatrixModal: FC<PeerMatrixModalProps> = ({
   open,

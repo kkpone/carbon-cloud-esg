@@ -814,7 +814,7 @@ export default {
   phase1ColSource: '议题来源',
   phase1ColBoundary: '影响边界',
   phase1ColDefinition: '议题定义',
-  phase1StatutoryBadge: '法定基础',
+  phase1StatutoryBadge: '交易所指引',
   phase1StatutoryDisableTitle: '确认取消纳入法定基础议题？',
   phase1StatutoryDisableDesc:
     '该议题属于交易所基础议题，若经评估不具重要性建议保留并在附录说明原因。',
@@ -1130,4 +1130,8 @@ export default {
     '当前列表已有议题数据，重新生成将覆盖现有议题清单及手动修改内容，是否继续？',
   phase1TopicsEmptyTitle: '暂无议题数据',
   phase1GenerateSurveyNeedTopicsTip: '请先在议题管理中生成或添加议题',
+  phase1ViewBullseye: '扇形靶心图',
+  phase1BullseyeTierCore: '高度重要',
+  phase1BullseyeTierImportant: '中度重要',
+  phase1BullseyeTierGeneral: '一般重要',
 };

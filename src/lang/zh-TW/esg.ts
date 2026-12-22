@@ -814,7 +814,7 @@ export default {
   phase1ColSource: '議題來源',
   phase1ColBoundary: '影響邊界',
   phase1ColDefinition: '議題定義',
-  phase1StatutoryBadge: '法定基礎',
+  phase1StatutoryBadge: '交易所指引',
   phase1StatutoryDisableTitle: '確認取消納入法定基礎議題？',
   phase1StatutoryDisableDesc:
     '該議題屬於交易所基礎議題，若經評估不具重要性建議保留並在附錄說明原因。',
@@ -1130,4 +1130,8 @@ export default {
     '目前列表已有議題資料，重新生成將覆蓋現有議題清單及手動修改內容，是否繼續？',
   phase1TopicsEmptyTitle: '暫無議題資料',
   phase1GenerateSurveyNeedTopicsTip: '請先在議題管理中生成或新增議題',
+  phase1ViewBullseye: '扇形靶心圖',
+  phase1BullseyeTierCore: '高度重要',
+  phase1BullseyeTierImportant: '中度重要',
+  phase1BullseyeTierGeneral: '一般重要',
 };

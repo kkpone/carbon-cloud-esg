@@ -35,7 +35,6 @@ import {
   resolveDisclosureLevel,
 } from '../../phase1/rules';
 import {
-  MatrixThresholds,
   MatrixVersionKey,
   Phase1AnalysisProject,
   Phase1TopicItem,
@@ -80,11 +79,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
   const enabledTopics = useMemo(
     () => project.topics.filter(t => t.enabled),
     [project.topics],
-  );
-
-  const hasPriorData = useMemo(
-    () => enabledTopics.some(t => Boolean(t.prevYear)),
-    [enabledTopics],
   );
 
   const validSurveyCount = useMemo(
@@ -307,15 +301,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
     );
   };
 
-  const handleChangeThresholds = (nextThresholds: MatrixThresholds) => {
-    const nextProject: Phase1AnalysisProject = {
-      ...project,
-      thresholds: nextThresholds,
-    };
-    nextProject.processStatement = buildAutoProcessStatement(nextProject);
-    onChange(nextProject);
-  };
-
   const topicColumns: ColumnsType<Phase1TopicItem> = [
     {
       title: I18N.esg.topicName,
@@ -475,7 +460,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
               thresholds={project.thresholds}
               scoreScale={project.scoreScale}
               selectedTopicId={selectedTopicId}
-              allowHistoryBaseline={hasPriorData}
               onSelectTopic={setSelectedTopicId}
               onDragTopicScore={(topicId, nextX, nextY) => {
                 const target = project.topics.find(t => t.id === topicId);
@@ -488,7 +472,6 @@ export const MatrixResultStep: FC<MatrixResultStepProps> = ({
                   defaultReasonText: '',
                 });
               }}
-              onChangeThresholds={handleChangeThresholds}
             />
           </div>
           <div className={styles.tableCol}>
