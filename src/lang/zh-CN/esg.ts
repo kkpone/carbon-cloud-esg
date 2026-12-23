@@ -526,30 +526,48 @@ export default {
   preResearchSelectPeersWithReportsTitle: '对标企业与 ESG 报告',
   preResearchPeerAddedWithReportTip:
     '已添加「{val1}」并同步查询到 {val2} 年度 ESG 报告',
-  preResearchGapCompareTitle: '选择合规与评级对比体系',
+  preResearchGapCompareTitle: 'ESG披露与评级对标体系选择',
   preResearchGapCompareDesc:
     '勾选需要对比的监管指引或评级体系，再点击「AI诊断」生成差距清单',
+  preResearchGapGroupRegulatory: '监管与合规要求',
+  preResearchGapGroupDisclosure: '披露准则/框架',
+  preResearchGapGroupRating: '评级与评价体系',
   preResearchGapFrameworkAShare: '沪深北交易所《上市公司可持续发展报告指引》',
   preResearchGapFrameworkAShareDesc:
     '上海、深圳、北京证券交易所上市公司自律监管指引（可持续发展报告）',
   preResearchGapFrameworkHkex: '香港联交所《环境、社会及管治报告守则》',
   preResearchGapFrameworkHkexDesc:
     '香港交易所《ESG报告守则》及气候相关信息披露规定',
+  preResearchGapFrameworkEuCsrd: '欧盟 CSRD（企业可持续发展报告指令）',
+  preResearchGapFrameworkEuCsrdDesc:
+    '欧盟《企业可持续发展报告指令》及欧洲可持续发展报告准则（ESRS）',
   preResearchGapFrameworkMof: '财政部《企业可持续披露准则——基本准则（试行）》',
   preResearchGapFrameworkMofDesc:
     '中华人民共和国财政部《企业可持续披露准则——基本准则（试行）》及气候准则应用指南',
   preResearchGapFrameworkIssb: 'ISSB《国际财务报告可持续披露准则》（IFRS S1/S2）',
   preResearchGapFrameworkIssbDesc:
     '国际可持续准则理事会 IFRS S1 一般要求与 IFRS S2 气候相关披露准则',
+  preResearchGapFrameworkGri: 'GRI 可持续发展报告标准',
+  preResearchGapFrameworkGriDesc:
+    '全球报告倡议组织 GRI 通用标准（GRI 1/2/3）及行业/议题标准',
   preResearchGapFrameworkEv: 'EcoVadis 企业社会责任评级',
   preResearchGapFrameworkEvDesc:
     'EcoVadis 四大主题评级（环境/劳工/商业道德/可持续采购）',
-  preResearchGapSelectAtLeastOneFramework: '请至少选择 1 项合规或评级对比体系',
+  preResearchGapFrameworkMsci: 'MSCI ESG 评级',
+  preResearchGapFrameworkMsciDesc:
+    '明晟 MSCI ESG 评级方法论及关键议题表现指标',
+  preResearchGapFrameworkCdp: 'CDP 气候变化信息披露',
+  preResearchGapFrameworkCdpDesc:
+    '全球环境信息研究中心 CDP 气候变化/水安全问卷与评级体系',
+  preResearchGapFrameworkSbti: 'SBTi 科学碳目标倡议',
+  preResearchGapFrameworkSbtiDesc:
+    '科学碳目标倡议（SBTi）近期减排目标与企业净零标准',
+  preResearchGapSelectAtLeastOneFramework: '请至少选择 1 项 ESG 披露或评级对标体系',
   preResearchGapAiDiagnoseBtn: 'AI诊断',
   preResearchGapEmptyTip:
-    '请先勾选上方合规或评级对比体系并上传自身历史资料，点击右上角「AI诊断」生成差距诊断表',
+    '请先勾选上方 ESG 披露与评级对标体系并上传自身历史资料，点击右上角「AI诊断」生成差距诊断表',
   preResearchGapFilterFramework: '对比体系',
-  preResearchGapSelectedFrameworksCount: '已选 {val1} 项对比体系',
+  preResearchGapSelectedFrameworksCount: '已选 {val1} 项对标体系',
   preResearchGapColIdDimension: '编号与维度',
   preResearchGapColSourceAttr: '来源标准与属性',
   preResearchGapColSource: '来源标准',

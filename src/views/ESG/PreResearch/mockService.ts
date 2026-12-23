@@ -602,12 +602,222 @@ export const buildGeneratedGaps = (
     },
   ];
 
+  const euCsrdItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-CSRD-01',
+      esg_pillar: 'G',
+      framework: 'eu_csrd',
+      topic_name: '欧盟 CSRD：ESRS 双重重要性评估与 IRO 识别过程',
+      standard_source: '欧盟 CSRD / ESRS 2（IRO-1 披露要求）',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '系统披露影响重要性与财务重要性的评估方法、阈值设定、利益相关方参与及价值链上下游 IRO 识别清单',
+      client_status: 'partial',
+      evidence_ref: '上年报告 P10-P12：已绘制重要性矩阵，但未披露定量阈值与价值链边界映射',
+      gap_description:
+        '缺少符合 ESRS 2 要求的 IRO 评估流程底稿与影响/财务双重判定阈值说明',
+      priority: 'P0',
+      action_suggestion:
+        '完善双重重要性评估方法论披露，明确自有运营与上下游价值链的 IRO 边界及管理响应',
+      owner_dept: hasDept('董事', '董事会办公室（证券部）'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-CSRD-02',
+      esg_pillar: 'E',
+      framework: 'eu_csrd',
+      topic_name: '欧盟 CSRD：ESRS E1 气候转型计划与欧盟分类法对齐',
+      standard_source: '欧盟 CSRD / ESRS E1 气候变化',
+      requirement_type: '强制披露',
+      requirement_detail:
+        '披露与 1.5°C 路径一致的气候转型计划、锁定排放评估、范围一/二/三全口径排放及减排资本开支',
+      client_status: 'missing',
+      evidence_ref: '上年报告未披露欧盟分类法绿色营收/资本开支占比及 1.5°C 转型计划',
+      gap_description:
+        '面向欧洲客户与监管要求缺少 ESRS E1 气候转型计划与碳减排资金投入披露',
+      priority: 'P0',
+      action_suggestion:
+        '制定与 1.5°C 路径衔接的脱碳路线图，并补充绿色资本开支（CapEx）与减排举措量化进展',
+      owner_dept: hasDept('EHS', 'EHS安环部'),
+      selectedForInterview: true,
+    },
+  ];
+
+  const griItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-GRI-01',
+      esg_pillar: 'G',
+      framework: 'gri',
+      topic_name: 'GRI 通用准则：实质性议题确定过程与内容索引',
+      standard_source: 'GRI 1 / GRI 2 / GRI 3（实质性议题 2021）',
+      requirement_type: '符合要求',
+      requirement_detail:
+        '按 GRI 3 披露实质性议题识别步骤、负面影响管理方法及完整 GRI 内容索引表',
+      client_status: 'partial',
+      evidence_ref: '上年报告附录已列 GRI 索引，但缺少 GRI 2-25 补救负面影响机制与申诉闭环说明',
+      gap_description:
+        'GRI 通用准则关键项（治理报酬、负面影响补救、政策承诺）覆盖不完整，影响“遵循 GRI 编制”声明',
+      priority: 'P1',
+      action_suggestion:
+        '逐项核对 GRI 2 强制披露清单并补全内容索引页码，补充申诉渠道与补救处理机制',
+      owner_dept: hasDept('董事', '董事会办公室（证券部）'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-GRI-02',
+      esg_pillar: 'S',
+      framework: 'gri',
+      topic_name: 'GRI 403 / 405：职业健康安全管理与员工多元化指标',
+      standard_source: 'GRI 403（职业健康与安全）/ GRI 405（多元化与平等机会）',
+      requirement_type: '议题披露',
+      requirement_detail:
+        '按员工与非员工（承包商）拆分披露工伤率、职业健康安全覆盖率及按性别/年龄划分的管理层多元化数据',
+      client_status: 'partial',
+      evidence_ref: '上年报告 P42：仅披露自有员工工伤率，未单独区分承包商安全数据与高管多元化比例',
+      gap_description:
+        '缺少承包商安全绩效统计及分职级性别薪酬比率，未完全满足 GRI 403/405 口径要求',
+      priority: 'P1',
+      action_suggestion:
+        '联合 EHS 与人力资源部建立承包商安全台账及分职级多元化指标统计模板',
+      owner_dept: hasDept('人力', '人力资源部'),
+      selectedForInterview: true,
+    },
+  ];
+
+  const msciItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-MSCI-01',
+      esg_pillar: 'E',
+      framework: 'msci',
+      topic_name: 'MSCI ESG 评级：碳排放强度表现与清洁技术收入占比',
+      standard_source: 'MSCI ESG Ratings · 气候变化与清洁技术机遇主题',
+      requirement_type: '评级核心项',
+      requirement_detail:
+        '公开近三年碳排放强度下降趋势、可再生电力占比以及绿色/低碳产品营收占比与研发投入',
+      client_status: 'partial',
+      evidence_ref: '上年报告已列当年排放总量，但缺少三年强度同比趋势及清洁技术收入量化占比',
+      gap_description:
+        'MSCI 高度依赖公开定量数据打分，缺少连续三年排放强度与低碳产品收入口径会直接拉低环境分',
+      priority: 'P1',
+      action_suggestion:
+        '补充近三年单位营收碳排放强度趋势表，并量化绿色节能产品收入占比与专利成果',
+      owner_dept: hasDept('研发', '研发中心'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-MSCI-02',
+      esg_pillar: 'G',
+      framework: 'msci',
+      topic_name: 'MSCI ESG 评级：商业道德审计与董事会独立性',
+      standard_source: 'MSCI ESG Ratings · 公司治理与企业行为主题',
+      requirement_type: '评级核心项',
+      requirement_detail:
+        '披露高管反腐败审核机制、匿名举报与举报人防报复制度、董事会独立董事比例及薪酬委员会独立性',
+      client_status: 'partial',
+      evidence_ref: '上年报告提及廉洁培训，但未披露反腐败审计覆盖率及独立董事占比明细',
+      gap_description:
+        '缺少高管反腐败专项审计与匿名举报处理闭环数据，存在 MSCI 治理项扣分风险',
+      priority: 'P1',
+      action_suggestion:
+        '公开商业道德政策全文或核心条款、年度反腐败审计覆盖比例及违规举报处置机制',
+      owner_dept: hasDept('质量', '质量与合规部'),
+      selectedForInterview: true,
+    },
+  ];
+
+  const cdpItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-CDP-01',
+      esg_pillar: 'E',
+      framework: 'cdp',
+      topic_name: 'CDP 气候变化问卷：范围一/二/三盘查与第三方核查',
+      standard_source: 'CDP 气候变化问卷 · C6/C7 排放数据与核查模块',
+      requirement_type: '评级核心项',
+      requirement_detail:
+        '按温室气体核算体系（GHG Protocol）披露市场法与位置法范围二排放、相关范围三类别及第三方核查声明',
+      client_status: 'missing',
+      evidence_ref: '上年报告未区分位置法与市场法范围二排放，未附 ISO 14064 第三方核查声明',
+      gap_description:
+        '缺少第三方核查声明与范围三核算说明，CDP 问卷难以突破管理级（B级）门槛',
+      priority: 'P0',
+      action_suggestion:
+        '开展年度温室气体排放 ISO 14064 第三方核查，同时核算并披露核心范围三排放类别',
+      owner_dept: hasDept('EHS', 'EHS安环部'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-CDP-02',
+      esg_pillar: 'E',
+      framework: 'cdp',
+      topic_name: 'CDP 气候变化问卷：气候风险财务量化与高管激励挂钩',
+      standard_source: 'CDP 气候变化问卷 · C1 治理 / C2 风险与机遇模块',
+      requirement_type: '评级核心项',
+      requirement_detail:
+        '披露高管薪酬与气候目标挂钩机制、重大物理及转型风险的潜在财务影响金额区间与应对成本',
+      client_status: 'missing',
+      evidence_ref: '上年报告仅定性描述极端天气风险，未披露财务影响估算及高管气候绩效挂钩说明',
+      gap_description:
+        '气候风险缺少金额级财务量化评估，且无管理层气候激励机制说明，制约 CDP 评分提升',
+      priority: 'P1',
+      action_suggestion:
+        '推动将碳减排/能耗指标纳入高管年度绩效考核，并测算碳关税与极端天气的潜在财务影响区间',
+      owner_dept: hasDept('董事', '董事会办公室（证券部）'),
+      selectedForInterview: true,
+    },
+  ];
+
+  const sbtiItems: GapDiagnosisItem[] = [
+    {
+      gap_id: 'GAP-SBTI-01',
+      esg_pillar: 'E',
+      framework: 'sbti',
+      topic_name: 'SBTi 科学碳目标：基准年排放清单与 1.5°C 近期减排目标',
+      standard_source: 'SBTi 企业净零标准 · 近期目标（Near-Term）设定准则',
+      requirement_type: '目标认证项',
+      requirement_detail:
+        '确立覆盖至少 95% 范围一/二排放的基准年清单，设定 5-10 年内符合 1.5°C 温控路径的绝对减排目标',
+      client_status: 'missing',
+      evidence_ref: '当前仅提出相对强度节能目标，尚未确立 SBTi 口径基准年与绝对减排路径',
+      gap_description:
+        '缺少全集团基准年碳排放盘查及科学碳目标（SBTi）测算模型，无法响应国际品牌客户减碳承诺要求',
+      priority: 'P1',
+      action_suggestion:
+        '完成全集团基准年范围一/二/三碳盘查，基于 1.5°C 路径测算 2030 年近期减排目标与实施路线图',
+      owner_dept: hasDept('EHS', 'EHS安环部'),
+      selectedForInterview: true,
+    },
+    {
+      gap_id: 'GAP-SBTI-02',
+      esg_pillar: 'E',
+      framework: 'sbti',
+      topic_name: 'SBTi 科学碳目标：范围三占超 40% 门槛评估与供应商参与目标',
+      standard_source: 'SBTi 企业净零标准 · 范围三目标边界准则',
+      requirement_type: '目标认证项',
+      requirement_detail:
+        '当范围三排放占总排放比例达到或超过 40% 时，必须设定覆盖至少 67% 范围三排放的减排或供应商参与目标',
+      client_status: 'missing',
+      evidence_ref: '尚未开展范围三 15 类别筛查，未设定重点供应商科学碳目标推动比例',
+      gap_description:
+        '制造业外购商品与服务通常占排放主体，缺少范围三占比筛查与供应商降碳目标难以通过 SBTi 审核',
+      priority: 'P2',
+      action_suggestion:
+        '优先开展范围三类别 1（外购商品与服务）筛查，识别高排放核心供应商并推动其披露碳排放数据',
+      owner_dept: hasDept('采购', '采购与供应链部'),
+      selectedForInterview: true,
+    },
+  ];
+
   const frameworkMap: Record<GapCompareFramework, GapDiagnosisItem[]> = {
     a_share: aShareItems,
     hkex: hkexItems,
+    eu_csrd: euCsrdItems,
     mof: mofItems,
     issb: issbItems,
+    gri: griItems,
     ecovadis: evItems,
+    msci: msciItems,
+    cdp: cdpItems,
+    sbti: sbtiItems,
   };
 
   return selectedFrameworks.flatMap(fw => frameworkMap[fw] || []);

@@ -11,9 +11,14 @@ export type GapPriority = 'P0' | 'P1' | 'P2';
 export type GapCompareFramework =
   | 'a_share'
   | 'hkex'
+  | 'eu_csrd'
   | 'mof'
   | 'issb'
-  | 'ecovadis';
+  | 'gri'
+  | 'ecovadis'
+  | 'msci'
+  | 'cdp'
+  | 'sbti';
 
 export type InterviewStageGroup =
   | 'governance_policy'

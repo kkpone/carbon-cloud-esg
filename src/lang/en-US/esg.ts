@@ -551,9 +551,12 @@ export default {
   preResearchSelectPeersWithReportsTitle: 'Benchmark Peers & ESG Reports',
   preResearchPeerAddedWithReportTip:
     'Added "{val1}" and matched its {val2} ESG report',
-  preResearchGapCompareTitle: 'Select Compliance & Rating Frameworks',
+  preResearchGapCompareTitle: 'ESG Disclosure & Rating Benchmarks',
   preResearchGapCompareDesc:
     'Select regulatory or rating frameworks to compare, then click AI Diagnose to generate the gap matrix',
+  preResearchGapGroupRegulatory: 'Regulatory & Compliance Requirements',
+  preResearchGapGroupDisclosure: 'Disclosure Standards & Frameworks',
+  preResearchGapGroupRating: 'Ratings & Assessment Systems',
   preResearchGapFrameworkAShare:
     'SSE / SZSE / BSE Listed Company Sustainability Reporting Guidelines',
   preResearchGapFrameworkAShareDesc:
@@ -561,6 +564,9 @@ export default {
   preResearchGapFrameworkHkex: 'HKEX ESG Reporting Code',
   preResearchGapFrameworkHkexDesc:
     'Main Board ESG Reporting Code & Climate-related Disclosure Requirements',
+  preResearchGapFrameworkEuCsrd: 'EU CSRD',
+  preResearchGapFrameworkEuCsrdDesc:
+    'EU Corporate Sustainability Reporting Directive & ESRS',
   preResearchGapFrameworkMof:
     'MOF Corporate Sustainability Disclosure Standards - Basic Standard (Trial)',
   preResearchGapFrameworkMofDesc:
@@ -569,16 +575,28 @@ export default {
     'ISSB Sustainability Disclosure Standards (IFRS S1/S2)',
   preResearchGapFrameworkIssbDesc:
     'ISSB IFRS S1 General Requirements & IFRS S2 Climate-related Disclosures',
+  preResearchGapFrameworkGri: 'GRI Standards',
+  preResearchGapFrameworkGriDesc:
+    'Global Reporting Initiative Universal (GRI 1/2/3), Sector & Topic Standards',
   preResearchGapFrameworkEv: 'EcoVadis Sustainability Rating',
   preResearchGapFrameworkEvDesc:
     'EcoVadis 4 Themes (Environment / Labor / Ethics / Sustainable Procurement)',
+  preResearchGapFrameworkMsci: 'MSCI ESG Ratings',
+  preResearchGapFrameworkMsciDesc:
+    'MSCI ESG Rating methodology and key issue performance indicators',
+  preResearchGapFrameworkCdp: 'CDP Climate Disclosure',
+  preResearchGapFrameworkCdpDesc:
+    'CDP Climate Change / Water Security questionnaire and scoring framework',
+  preResearchGapFrameworkSbti: 'SBTi Science Based Targets',
+  preResearchGapFrameworkSbtiDesc:
+    'Science Based Targets initiative Near-Term and Corporate Net-Zero Standard',
   preResearchGapSelectAtLeastOneFramework:
-    'Please select at least 1 compliance or rating framework',
+    'Please select at least 1 ESG disclosure or rating benchmark',
   preResearchGapAiDiagnoseBtn: 'AI Diagnose',
   preResearchGapEmptyTip:
-    'Select compliance or rating frameworks above and click AI Diagnose to generate the gap table.',
+    'Select ESG disclosure or rating benchmarks above and click AI Diagnose to generate the gap table.',
   preResearchGapFilterFramework: 'Framework',
-  preResearchGapSelectedFrameworksCount: '{val1} frameworks selected',
+  preResearchGapSelectedFrameworksCount: '{val1} benchmarks selected',
   preResearchGapColIdDimension: 'ID & Dimension',
   preResearchGapColSourceAttr: 'Source Standard & Attribute',
   preResearchGapColSource: 'Source Standard',

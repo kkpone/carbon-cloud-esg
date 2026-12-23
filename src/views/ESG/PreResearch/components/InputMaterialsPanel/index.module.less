@@ -234,7 +234,31 @@
 .gapCompareSection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
+}
+
+.gapFrameworkGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gapFrameworkGroupTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #04252b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  &::before {
+    content: '';
+    width: 3px;
+    height: 13px;
+    border-radius: 2px;
+    background: #026961;
+    display: inline-block;
+  }
 }
 
 .gapFrameworkGrid {
