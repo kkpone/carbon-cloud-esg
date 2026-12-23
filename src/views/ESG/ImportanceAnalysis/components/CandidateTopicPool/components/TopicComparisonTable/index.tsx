@@ -313,16 +313,23 @@ export const TopicComparisonTable: FC<TopicComparisonTableProps> = ({
         return (
           <div className={styles.changeCell}>
             <div className={styles.changeTopRow}>
-              <Tag
-                color={getChangeTypeTagColor(changeType)}
-                className={styles.changeTag}
-              >
-                {getChangeTypeLabel(changeType)}
-              </Tag>
               <Select
                 size='small'
+                variant='borderless'
                 className={styles.changeSelect}
                 value={changeType}
+                popupMatchSelectWidth={false}
+                labelRender={({ value }) => {
+                  const ct = (value as TopicComparisonChangeType) || 'keep';
+                  return (
+                    <Tag
+                      color={getChangeTypeTagColor(ct)}
+                      className={styles.changeTag}
+                    >
+                      {getChangeTypeLabel(ct)}
+                    </Tag>
+                  );
+                }}
                 options={[
                   { value: 'keep', label: I18N.esg.phase1CompChangeKeep },
                   { value: 'merge', label: I18N.esg.phase1CompChangeMerge },
@@ -561,7 +568,7 @@ export const TopicComparisonTable: FC<TopicComparisonTableProps> = ({
             icon={<DownloadOutlined />}
             onClick={() => exportTopicComparisonExcel(project)}
           >
-            {I18N.esg.phase1ExportWorkpaperBtn}
+            {I18N.esg.phase1ExportExcelBtn}
           </Button>
         </Space>
       </div>

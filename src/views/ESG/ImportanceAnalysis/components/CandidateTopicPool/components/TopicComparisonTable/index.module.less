@@ -95,7 +95,11 @@
 }
 
 .changeSelect {
-  width: 148px;
+  min-width: 112px;
+
+  :global(.ant-select-selector) {
+    padding-inline-start: 0 !important;
+  }
 }
 
 .linkedSelect {
