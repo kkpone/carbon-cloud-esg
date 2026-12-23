@@ -9,7 +9,13 @@ import {
   resolveQuadrantIndex,
 } from './rules';
 import { getSasbIndustryLabel } from './topicCatalog';
-import { Phase1AnalysisProject } from './types';
+import {
+  formatCircledOrder,
+  formatLinkedPriorSummary,
+  getChangeTypeLabel,
+  getRemovedPriorYearTopics,
+} from './topicComparison';
+import { Phase1AnalysisProject, TopicPillar } from './types';
 
 const getListingMarketExportLabel = (
   market: Phase1AnalysisProject['listingMarket'],
@@ -204,5 +210,92 @@ export const exportPhase1WorkpaperExcel = (project: Phase1AnalysisProject) => {
     `${sanitizeFileName(project.companyName)}_${
       project.year
     }_${I18N.esg.phase1ExportFileSuffix}.xls`,
+  );
+};
+
+export const exportTopicComparisonExcel = (project: Phase1AnalysisProject) => {
+  const enabledTopics = project.topics.filter(t => t.enabled);
+  const priorYearTopics = project.priorYearTopics || [];
+  const priorYear = project.year - 1;
+  const changeColHeader = I18N.template(I18N.esg.phase1CompColChange, {
+    val1: String(priorYear),
+  });
+
+  const pillars: Array<{ key: TopicPillar; label: string }> = [
+    { key: 'E', label: I18N.esg.environment },
+    { key: 'S', label: I18N.esg.society },
+    { key: 'G', label: I18N.esg.governance },
+  ];
+
+  const sheets = pillars.map(({ key, label }) => {
+    const rows = enabledTopics
+      .filter(t => t.pillar === key)
+      .map(topic => {
+        const comp = topic.comparison;
+        const changeType = comp?.changeType || 'keep';
+        const typeLabel = getChangeTypeLabel(changeType);
+        const linkedText = formatLinkedPriorSummary(
+          changeType,
+          comp?.linkedPriorTopicIds,
+          priorYearTopics,
+          topic.name,
+        );
+        const detailParts = [
+          typeLabel,
+          linkedText,
+          comp?.changeSummary?.trim() || '',
+        ].filter(Boolean);
+        const changeCell =
+          changeType === 'keep' && !comp?.changeSummary?.trim()
+            ? typeLabel
+            : detailParts.join('；');
+        const basisCell = (comp?.benchmarkBasis || []).join('\n');
+        return [topic.name, topic.definition, changeCell, basisCell];
+      });
+    return {
+      name: label,
+      headers: [
+        I18N.esg.topicName,
+        I18N.esg.phase1CompColDefinition,
+        changeColHeader,
+        I18N.esg.phase1CompColBasis,
+      ],
+      rows: rows.length > 0 ? rows : [['-', '-', '-', '-']],
+    };
+  });
+
+  const removedTopics = getRemovedPriorYearTopics(
+    priorYearTopics,
+    project.topics,
+  );
+  if (removedTopics.length > 0) {
+    sheets.push({
+      name: I18N.template(I18N.esg.phase1CompRemovedSheetName, {
+        val1: String(priorYear),
+      }),
+      headers: [
+        I18N.esg.phase1CompPriorOrderCol,
+        I18N.esg.phase1PillarLabel,
+        I18N.esg.topicName,
+        I18N.esg.phase1CompRemovedReasonCol,
+      ],
+      rows: removedTopics.map(item => [
+        formatCircledOrder(item.orderNum),
+        item.pillar,
+        item.name,
+        project.removedTopicReasons?.[item.id] || '-',
+      ]),
+    });
+  }
+
+  const xml = buildSpreadsheetXml(sheets);
+  const blob = new Blob([xml], {
+    type: 'application/vnd.ms-excel;charset=utf-8',
+  });
+  saveAs(
+    blob,
+    `${sanitizeFileName(project.companyName)}_${
+      project.year
+    }_${I18N.esg.phase1CompExportFileSuffix}.xls`,
   );
 };

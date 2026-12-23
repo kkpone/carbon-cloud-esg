@@ -25,7 +25,9 @@ import { FC, useMemo, useState } from 'react';
 import { Toast } from '@/utils';
 
 import styles from './index.module.less';
+import { TopicComparisonTable } from './components/TopicComparisonTable';
 import { buildCandidateTopicsByMarket } from '../../phase1/mockService';
+import { generateTopicComparisonForProject } from '../../phase1/topicComparison';
 import { LISTING_RULES } from '../../phase1/rules';
 import {
   CatalogTopicTemplate,
@@ -115,6 +117,9 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
   onChange,
 }) => {
   const { modal } = App.useApp();
+  const [activeSubTab, setActiveSubTab] = useState<'list' | 'comparison'>(
+    'list',
+  );
   const [pillarFilter, setPillarFilter] = useState<TopicPillar | 'ALL'>('ALL');
   const [keyword, setKeyword] = useState('');
   const [aggregating, setAggregating] = useState(false);
@@ -242,16 +247,23 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
             project.topics.some(t => Boolean(t.prevYear)),
         );
         setSelectedRowKeys([]);
+        const generatedTopics = renumberTopics(
+          buildCandidateTopicsByMarket(
+            project.listingMarket,
+            hasPrior ? 'history_matrix' : 'fresh_multi_source',
+            project.industrySector || 'resource_mfg',
+            hasPrior,
+          ),
+        );
+        const compResult = generateTopicComparisonForProject({
+          ...project,
+          topics: generatedTopics,
+        });
         onChange({
           ...project,
-          topics: renumberTopics(
-            buildCandidateTopicsByMarket(
-              project.listingMarket,
-              hasPrior ? 'history_matrix' : 'fresh_multi_source',
-              project.industrySector || 'resource_mfg',
-              hasPrior,
-            ),
-          ),
+          topics: compResult.topics,
+          priorYearTopics: compResult.priorYearTopics,
+          removedTopicReasons: compResult.removedTopicReasons,
         });
         setAggregating(false);
         Toast(
@@ -463,8 +475,8 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
       : []),
   ];
 
-  return (
-    <div className={styles.poolWrapper}>
+  const renderTopicList = () => (
+    <div className={styles.listContent}>
       {activeTopics.length === 0 ? (
         <div className={styles.emptyInit}>
           <Empty
@@ -556,6 +568,36 @@ export const CandidateTopicPool: FC<CandidateTopicPoolProps> = ({
           />
         </>
       )}
+    </div>
+  );
+
+  return (
+    <div className={styles.poolWrapper}>
+      <Tabs
+        className={styles.subTabs}
+        activeKey={activeSubTab}
+        onChange={key => setActiveSubTab(key as 'list' | 'comparison')}
+        items={[
+          {
+            key: 'list',
+            label: I18N.template(I18N.esg.phase1TopicSubTabList, {
+              val1: String(activeTopics.length),
+            }),
+            children: renderTopicList(),
+          },
+          {
+            key: 'comparison',
+            label: I18N.esg.phase1TopicSubTabComparison,
+            children: (
+              <TopicComparisonTable
+                project={project}
+                readOnly={readOnly}
+                onChange={onChange}
+              />
+            ),
+          },
+        ]}
+      />
 
       <Modal
         open={addOpen}

@@ -19,8 +19,9 @@ import {
 import { sortSourceTags, TOPIC_CATALOG } from './topicCatalog';
 
 import { PEER_MATRIX_PROFILES, synthesizeMatrixFromPeers } from './peerMatrices';
+import { generateTopicComparisonForProject } from './topicComparison';
 
-const STORAGE_KEY = 'esg_importance_phase1_projects_v11';
+const STORAGE_KEY = 'esg_importance_phase1_projects_v12';
 
 export const DEFAULT_THRESHOLDS_5: MatrixThresholds = {
   x: 3.8,
@@ -579,6 +580,10 @@ export const createDefaultPhase1SampleProject = (): Phase1AnalysisProject => {
   };
   project.topics = recalculateTopicsFromSurvey(project, false);
   project.processStatement = buildAutoProcessStatement(project);
+  const compResult = generateTopicComparisonForProject(project);
+  project.topics = compResult.topics;
+  project.priorYearTopics = compResult.priorYearTopics;
+  project.removedTopicReasons = compResult.removedTopicReasons;
   return project;
 };
 
@@ -620,6 +625,10 @@ export const createDefaultPublishedSurveySampleProject =
     };
     project.topics = recalculateTopicsFromSurvey(project, true);
     project.processStatement = buildAutoProcessStatement(project);
+    const compResult = generateTopicComparisonForProject(project);
+    project.topics = compResult.topics;
+    project.priorYearTopics = compResult.priorYearTopics;
+    project.removedTopicReasons = compResult.removedTopicReasons;
     return project;
   };
 

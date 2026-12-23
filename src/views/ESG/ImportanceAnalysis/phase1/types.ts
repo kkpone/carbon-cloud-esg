@@ -87,6 +87,26 @@ export interface TopicAuditLogEntry {
   triggerType: 'ai_accept' | 'table_edit' | 'canvas_drag' | 'threshold_drag';
 }
 
+export type TopicComparisonChangeType =
+  | 'keep'
+  | 'merge'
+  | 'rename_optimize'
+  | 'add';
+
+export interface PriorYearTopicItem {
+  id: string;
+  orderNum: number;
+  name: string;
+  pillar: TopicPillar;
+}
+
+export interface TopicComparisonInfo {
+  changeType: TopicComparisonChangeType;
+  linkedPriorTopicIds?: string[];
+  changeSummary?: string;
+  benchmarkBasis?: string[];
+}
+
 export interface Phase1TopicItem {
   id: string;
   code: string;
@@ -111,6 +131,7 @@ export interface Phase1TopicItem {
   disclosureOverride?: DisclosureLevelType;
   prevYear?: TopicPrevYearBaseline;
   aiSuggestion?: TopicAiSuggestion;
+  comparison?: TopicComparisonInfo;
 }
 
 export interface MatrixThresholds {
@@ -211,6 +232,8 @@ export interface Phase1AnalysisProject {
   approvedAt?: string;
   thresholds: MatrixThresholds;
   topics: Phase1TopicItem[];
+  priorYearTopics?: PriorYearTopicItem[];
+  removedTopicReasons?: Record<string, string>;
   auditLogs: TopicAuditLogEntry[];
   survey?: SurveyStepState;
   referenceDocs?: ReferenceDocItem[];
